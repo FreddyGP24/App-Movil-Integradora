@@ -33,4 +33,6 @@ flutter drive --driver=test_driver/staging_driver.dart --target=integration_test
 
 El titular introduce sus credenciales directamente en el teléfono cuando aparece el acceso. Después, la prueba consulta cada paciente en su laboratorio, exige 404 al intentar consultar el paciente del otro laboratorio, cierra sesión y exige 401 al reutilizar el token revocado. Guarda capturas y resultados sin credenciales en `build/evidence/tt03/`.
 
+La cuenta de aceptación debe tener acceso a ambos laboratorios ficticios. Puedes prellenar su correo con `--dart-define=TT03_TEST_ACCOUNT=correo`; la contraseña siempre se escribe en el dispositivo. La prueba revoca primero cualquier sesión previa del teléfono.
+
 La captura de resultados, narración y firma pertenecen a sus historias respectivas; este recorrido de aceptación verifica acceso y consulta. Los datos de la prueba son ficticios.
