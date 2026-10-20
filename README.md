@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # wrapper_seed
 
 A new Flutter project.
@@ -15,3 +16,7 @@ A few resources to get you started if this is your first Flutter project:
 For help getting started with Flutter development, view the
 [online documentation](https://docs.flutter.dev/), which offers tutorials,
 samples, guidance on mobile development, and a full API reference.
+=======
+# App-Movil-Integradora
+Para alojar la aplicacion Movil
+>>>>>>> 84c16b7f46fb10b860c475c154c9568abe7bb171
