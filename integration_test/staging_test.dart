@@ -10,10 +10,14 @@ import 'package:labflow_mobile/services/app_controller.dart';
 // El titular introduce su contraseña en el teléfono. Nunca se compila ni se registra.
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  binding.shouldPropagateDevicePointerEvents = true;
   testWidgets('TT-03: registro web, aislamiento A/B y revocación desde Android', (
     tester,
   ) async {
+    final previousPointerMode = binding.shouldPropagateDevicePointerEvents;
+    binding.shouldPropagateDevicePointerEvents = true;
+    addTearDown(() {
+      binding.shouldPropagateDevicePointerEvents = previousPointerMode;
+    });
     expect(
       AppConfig.apiBaseUrl,
       'https://labflow-saas-production.up.railway.app/api/v1',
@@ -138,6 +142,7 @@ void main() {
     expect(replay.data?['error']?['codigo'], 'NO_AUTENTICADO');
     await binding.takeScreenshot('sesion-cerrada-android');
     binding.reportData = {
+      ...?binding.reportData,
       'task': 'TT-03.05',
       'api_base': AppConfig.apiBaseUrl,
       'results': results,

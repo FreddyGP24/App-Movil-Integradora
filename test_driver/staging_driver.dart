@@ -9,8 +9,10 @@ Future<void> main() async {
       return true;
     },
     responseDataCallback: (data) async {
+      final summary = Map<String, dynamic>.from(data ?? {})
+        ..remove('screenshots');
       await writeResponseData(
-        data,
+        summary,
         destinationDirectory: 'build/evidence/tt03',
         testOutputFilename: 'android-result',
       );
