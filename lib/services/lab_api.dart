@@ -1,0 +1,98 @@
+import 'package:cross_file/cross_file.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../models/models.dart';
+import 'api_client.dart';
+
+class LabApi {
+  const LabApi(this._client);
+  final ApiClient _client;
+
+  Future<List<Patient>> patients({String query = ''}) async {
+    final json = await _client.get('/patients', query: query.trim().isEmpty ? null : {'q': query.trim()});
+    return (json['data'] as List<dynamic>? ?? []).map((item) => Patient.fromJson(Map<String, dynamic>.from(item as Map))).toList();
+  }
+
+  Future<(Patient, List<OrderSummary>)> patient(String id) async {
+    final json = await _client.get('/patients/$id');
+    final patient = Patient.fromJson(Map<String, dynamic>.from(json['patient'] as Map));
+    final orders = (json['orders'] as List<dynamic>? ?? [])
+        .map((item) => OrderSummary.fromJson(Map<String, dynamic>.from(item as Map), patientId: patient.id, patientName: patient.fullName))
+        .toList();
+    return (patient, orders);
+  }
+
+  Future<List<OrderSummary>> orders() async {
+    final json = await _client.get('/orders');
+    return (json['data'] as List<dynamic>? ?? []).map((item) => OrderSummary.fromJson(Map<String, dynamic>.from(item as Map))).toList();
+  }
+
+  Future<CaptureOrder> captureOrder(String id) async {
+    final json = await _client.get('/orders/$id/capture');
+    return CaptureOrder.fromJson(Map<String, dynamic>.from(json['order'] as Map));
+  }
+
+  Future<NarrativeDraft> interpretNarrative({required String patientId, required String transcript, String? orderId, String? detailId}) async {
+    final json = await _client.post('/narratives/interpret', data: {
+      'patient_id': patientId,
+      'order_id': orderId,
+      'detail_id': detailId,
+      'transcript': transcript,
+    });
+    final draft = Map<String, dynamic>.from(json['draft'] as Map);
+    return NarrativeDraft(
+      patientId: draft['patient_id'] as String,
+      orderId: draft['order_id'] as String?,
+      detailId: draft['detail_id'] as String?,
+      transcript: draft['transcript'] as String,
+      interpretation: Map<String, dynamic>.from(draft['interpretation'] as Map),
+      reviewToken: json['review_token'] as String,
+    );
+  }
+
+  Future<void> saveNarrative(NarrativeDraft draft) async {
+    await _client.post('/narratives/validate', data: {
+      'patient_id': draft.patientId,
+      'order_id': draft.orderId,
+      'detail_id': draft.detailId,
+      'transcript': draft.transcript,
+      'interpretation': draft.interpretation,
+      'review_token': draft.reviewToken,
+      'chemist_confirmed': true,
+    });
+  }
+
+  Future<ResultsReview> reviewResults(String orderId, List<Map<String, dynamic>> results) async {
+    final json = await _client.post('/orders/$orderId/validate-results', data: {'results': results});
+    return ResultsReview(
+      results: (json['normalized_results'] as List<dynamic>).map((item) => Map<String, dynamic>.from(item as Map)).toList(),
+      evaluations: (json['evaluations'] as List<dynamic>).map((item) => Map<String, dynamic>.from(item as Map)).toList(),
+      hasWarnings: json['has_warnings'] == true,
+      reviewToken: json['review_token'] as String,
+    );
+  }
+
+  Future<Map<String, dynamic>> releaseResults({required String orderId, required ResultsReview review, required String signatureMode, required bool confirmWarnings}) {
+    return _client.post('/orders/$orderId/release', data: {
+      'results': review.results,
+      'review_token': review.reviewToken,
+      'signature_mode': signatureMode,
+      'confirm_warnings': confirmWarnings,
+    });
+  }
+
+  Future<void> emailReport(String orderId, String email) async {
+    await _client.post('/orders/$orderId/email', data: {'email': email.trim()});
+  }
+
+  Future<void> shareReport(String orderId) async {
+    final bytes = await _client.bytes('/orders/$orderId/report');
+    final file = XFile.fromData(bytes, mimeType: 'application/pdf');
+    await SharePlus.instance.share(ShareParams(
+      subject: 'Resultados de laboratorio',
+      text: 'Reporte generado por LIDIA LabFlow.',
+      files: [file],
+      fileNameOverrides: ['Resultados_LabFlow_$orderId.pdf'],
+    ));
+  }
+}

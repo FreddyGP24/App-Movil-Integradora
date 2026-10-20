@@ -1,0 +1,96 @@
+import 'package:flutter/material.dart';
+
+import '../services/api_client.dart';
+import '../services/app_controller.dart';
+
+class LoginScreen extends StatefulWidget {
+  const LoginScreen({super.key, required this.controller});
+  final AppController controller;
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _laboratory = TextEditingController();
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  bool _busy = false;
+  bool _obscure = true;
+
+  @override
+  void dispose() { _laboratory.dispose(); _email.dispose(); _password.dispose(); super.dispose(); }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _busy = true);
+    try {
+      await widget.controller.login(laboratory: _laboratory.text, email: _email.text, password: _password.text);
+    } on ApiException catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message), backgroundColor: Colors.red.shade700));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 460),
+              child: Form(
+                key: _formKey,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Container(
+                    width: 72, height: 72,
+                    decoration: BoxDecoration(color: Theme.of(context).colorScheme.primary, borderRadius: BorderRadius.circular(22)),
+                    child: const Icon(Icons.biotech_rounded, size: 40, color: Colors.white),
+                  ),
+                  const SizedBox(height: 24),
+                  Text('LIDIA LabFlow', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 8),
+                  const Text('Acceso seguro para personal químico', style: TextStyle(color: Color(0xFF64748B))),
+                  const SizedBox(height: 32),
+                  TextFormField(
+                    controller: _laboratory,
+                    textCapitalization: TextCapitalization.none,
+                    decoration: const InputDecoration(labelText: 'Código del laboratorio', prefixIcon: Icon(Icons.domain_outlined), hintText: 'ejemplo-lab'),
+                    validator: (value) => (value == null || value.trim().isEmpty) ? 'Escribe el código del laboratorio.' : null,
+                  ),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: _email,
+                    keyboardType: TextInputType.emailAddress,
+                    autocorrect: false,
+                    decoration: const InputDecoration(labelText: 'Correo', prefixIcon: Icon(Icons.alternate_email)),
+                    validator: (value) => (value == null || !value.contains('@')) ? 'Escribe un correo válido.' : null,
+                  ),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: _password,
+                    obscureText: _obscure,
+                    decoration: InputDecoration(
+                      labelText: 'Contraseña',
+                      prefixIcon: const Icon(Icons.lock_outline),
+                      suffixIcon: IconButton(icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined), onPressed: () => setState(() => _obscure = !_obscure)),
+                    ),
+                    validator: (value) => (value == null || value.isEmpty) ? 'Escribe tu contraseña.' : null,
+                    onFieldSubmitted: (_) => _submit(),
+                  ),
+                  const SizedBox(height: 22),
+                  ElevatedButton(onPressed: _busy ? null : _submit, child: _busy ? const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Text('Iniciar sesión', style: TextStyle(fontWeight: FontWeight.bold))),
+                  const SizedBox(height: 20),
+                  const Row(children: [Icon(Icons.shield_outlined, size: 18, color: Color(0xFF0F766E)), SizedBox(width: 8), Expanded(child: Text('La sesión se guarda cifrada en el dispositivo.', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))))]),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
