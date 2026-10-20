@@ -9,6 +9,7 @@ import 'package:labflow_mobile/services/app_controller.dart';
 // El titular introduce su contraseña en el teléfono. Nunca se compila ni se registra.
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  binding.shouldPropagateDevicePointerEvents = true;
   testWidgets(
     'TT-03: registro web, aislamiento A/B y revocación desde Android',
     (tester) async {
@@ -32,6 +33,7 @@ void main() {
       // ignore: avoid_print
       print('ACCEPTANCE_WAITING_FOR_USER_LOGIN');
       await until(() => controller.signedIn, seconds: 300);
+      binding.shouldPropagateDevicePointerEvents = false;
       if (controller.authenticated) controller.chooseLaboratory();
       await tester.pumpAndSettle();
       await binding.convertFlutterSurfaceToImage();
@@ -51,7 +53,11 @@ void main() {
       ];
       for (final control in controls) {
         final lab = controller.laboratories.singleWhere(
-          (l) => l.name == 'Laboratorio ficticio TT-03 ${control.$1}',
+          (l) =>
+              l.id ==
+              (control.$1 == 'A'
+                  ? '01a1586b-334c-7322-93be-b043af6cc7a0'
+                  : '01a1586b-35cf-727b-8c39-a92afe86efc9'),
         );
         await tester.tap(find.text(lab.name));
         await until(() => controller.authenticated);
