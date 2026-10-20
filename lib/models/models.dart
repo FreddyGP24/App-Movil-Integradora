@@ -1,3 +1,13 @@
+class Laboratory {
+  const Laboratory({required this.id, required this.name, required this.role});
+  final String id;
+  final String name;
+  final String role;
+  factory Laboratory.fromJson(Map<String, dynamic> json) => Laboratory(
+    id: json['id'] as String, name: json['nombre'] as String, role: json['rol'] as String,
+  );
+}
+
 class UserProfile {
   const UserProfile({required this.id, required this.name, required this.email, required this.role, required this.laboratory, required this.hasDigitalSignature});
   final String id;
@@ -27,12 +37,12 @@ class Patient {
   final String? email;
   factory Patient.fromJson(Map<String, dynamic> json) => Patient(
         id: json['id'] as String,
-        fullName: (json['full_name'] ?? '') as String,
-        birthDate: (json['birth_date'] ?? '') as String,
-        age: (json['age'] as num?)?.toInt() ?? 0,
-        gender: (json['gender'] ?? '') as String,
-        phone: json['phone'] as String?,
-        email: json['email'] as String?,
+        fullName: (json['full_name'] ?? '${json['nombres'] ?? ''} ${json['apellidos'] ?? ''}').toString().trim(),
+        birthDate: (json['fecha_nacimiento'] ?? json['birth_date'] ?? '') as String,
+        age: ((json['edad'] ?? json['age']) as num?)?.toInt() ?? 0,
+        gender: (json['genero'] ?? json['gender'] ?? '') as String,
+        phone: (json['telefono'] ?? json['phone']) as String?,
+        email: (json['correo'] ?? json['email']) as String?,
       );
 }
 
@@ -49,10 +59,10 @@ class OrderSummary {
   final String? emailedAt;
   factory OrderSummary.fromJson(Map<String, dynamic> json, {String? patientId, String? patientName}) => OrderSummary(
         id: json['id'] as String,
-        status: (json['status'] ?? '') as String,
-        patientId: (json['patient_id'] ?? patientId ?? '') as String,
-        patientName: (json['patient_name'] ?? patientName ?? '') as String,
-        createdAt: (json['created_at'] ?? '') as String,
+        status: (json['estatus'] ?? json['status'] ?? '') as String,
+        patientId: (json['paciente']?['id'] ?? json['patient_id'] ?? patientId ?? '') as String,
+        patientName: (json['paciente']?['nombre_completo'] ?? json['patient_name'] ?? patientName ?? '') as String,
+        createdAt: (json['fecha_creacion'] ?? json['created_at'] ?? '') as String,
         reportAvailable: json['report_available'] == true,
         doctor: json['doctor'] as String?,
         signatureType: json['signature_type'] as String?,

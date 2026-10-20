@@ -1,4 +1,3 @@
-import 'package:cross_file/cross_file.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../models/models.dart';
@@ -9,22 +8,35 @@ class LabApi {
   final ApiClient _client;
 
   Future<List<Patient>> patients({String query = ''}) async {
-    final json = await _client.get('/patients', query: query.trim().isEmpty ? null : {'q': query.trim()});
-    return (json['data'] as List<dynamic>? ?? []).map((item) => Patient.fromJson(Map<String, dynamic>.from(item as Map))).toList();
+    return (await _collection('/pacientes', query: query.trim().isEmpty ? null : {'q': query.trim()}))
+        .map(Patient.fromJson).toList();
   }
 
   Future<(Patient, List<OrderSummary>)> patient(String id) async {
-    final json = await _client.get('/patients/$id');
-    final patient = Patient.fromJson(Map<String, dynamic>.from(json['patient'] as Map));
-    final orders = (json['orders'] as List<dynamic>? ?? [])
+    final json = await _client.get('/pacientes/$id');
+    final patient = Patient.fromJson(Map<String, dynamic>.from(json['data'] as Map));
+    final orderItems = await _collection('/ordenes', query: {'paciente_id': id});
+    final orders = orderItems
         .map((item) => OrderSummary.fromJson(Map<String, dynamic>.from(item as Map), patientId: patient.id, patientName: patient.fullName))
         .toList();
     return (patient, orders);
   }
 
   Future<List<OrderSummary>> orders() async {
-    final json = await _client.get('/orders');
-    return (json['data'] as List<dynamic>? ?? []).map((item) => OrderSummary.fromJson(Map<String, dynamic>.from(item as Map))).toList();
+    return (await _collection('/ordenes')).map(OrderSummary.fromJson).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> _collection(String path, {Map<String, dynamic>? query}) async {
+    final items = <Map<String, dynamic>>[];
+    var page = 1;
+    while (true) {
+      final response = await _client.get(path, query: {...?query, 'pagina': page, 'por_pagina': 100});
+      final batch = (response['data'] as List<dynamic>).map((v) => Map<String, dynamic>.from(v as Map)).toList();
+      items.addAll(batch);
+      final total = (response['meta']?['total'] as num?)?.toInt() ?? items.length;
+      if (items.length >= total || batch.isEmpty) return items;
+      page++;
+    }
   }
 
   Future<CaptureOrder> captureOrder(String id) async {

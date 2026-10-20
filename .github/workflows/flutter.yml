@@ -1,0 +1,26 @@
+name: Flutter
+
+on:
+  push:
+    branches: [main, 'fix/TT-03.05-*']
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: flutter/flutter
+          ref: '3.47.4'
+          path: .flutter-sdk
+      - name: Add Flutter to PATH
+        run: echo "$GITHUB_WORKSPACE/.flutter-sdk/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get
+      - run: flutter test
+      - run: flutter analyze --no-fatal-infos lib test integration_test test_driver

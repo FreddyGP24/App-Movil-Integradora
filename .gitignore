@@ -9,3 +9,4 @@
 /android/local.properties
 *.jks
 key.properties
+.flutter-sdk/
