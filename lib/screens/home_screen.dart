@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/app_controller.dart';
+import '../widgets/common.dart';
 import 'orders_screen.dart';
 import 'patients_screen.dart';
 
@@ -60,7 +61,11 @@ class _Profile extends StatelessWidget {
         subtitle: Text(user.hasDigitalSignature ? 'Puedes firmar reportes desde el móvil.' : 'Configúrala primero desde la aplicación web.'),
       )),
       const SizedBox(height: 20),
-      OutlinedButton.icon(onPressed: controller.logout, icon: const Icon(Icons.logout), label: const Text('Cerrar sesión')),
+      OutlinedButton.icon(onPressed: controller.chooseLaboratory, icon: const Icon(Icons.domain), label: const Text('Cambiar laboratorio')),
+      OutlinedButton.icon(onPressed: () async {
+        try { await controller.logout(); }
+        catch (error) { if (context.mounted) showApiError(context, error); }
+      }, icon: const Icon(Icons.logout), label: const Text('Cerrar sesión')),
     ]));
   }
 }

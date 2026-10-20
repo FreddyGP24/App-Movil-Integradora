@@ -5,17 +5,18 @@ import '../core/app_config.dart';
 import 'secure_store.dart';
 
 class ApiException implements Exception {
-  ApiException(this.message, {this.statusCode, this.errors = const {}});
+  ApiException(this.message, {this.statusCode, this.code, this.errors = const {}});
   final String message;
   final int? statusCode;
+  final String? code;
   final Map<String, List<String>> errors;
   @override
   String toString() => message;
 }
 
 class ApiClient {
-  ApiClient(this._store) {
-    _dio = Dio(BaseOptions(
+  ApiClient(this._store, {Dio? dio}) {
+    _dio = dio ?? Dio(BaseOptions(
       baseUrl: AppConfig.apiBaseUrl,
       connectTimeout: const Duration(seconds: 15),
       sendTimeout: const Duration(seconds: 35),
@@ -28,11 +29,21 @@ class ApiClient {
         if (token != null) options.headers['Authorization'] = 'Bearer $token';
         handler.next(options);
       },
+      onError: (error, handler) async {
+        if (error.response?.statusCode == 401 && !error.requestOptions.path.endsWith('/auth/login')) {
+          final current = await _store.readToken();
+          if (current != null && error.requestOptions.headers['Authorization'] == 'Bearer $current') {
+            await onUnauthorized?.call();
+          }
+        }
+        handler.next(error);
+      },
     ));
   }
 
   final SecureStore _store;
   late final Dio _dio;
+  Future<void> Function()? onUnauthorized;
 
   Future<Map<String, dynamic>> get(String path, {Map<String, dynamic>? query}) async {
     try {
@@ -60,9 +71,13 @@ class ApiClient {
     final body = response?.data;
     var message = 'No fue posible comunicarse con el servidor.';
     final errors = <String, List<String>>{};
+    String? code;
     if (body is Map) {
-      message = body['message']?.toString() ?? message;
-      final rawErrors = body['errors'];
+      final detail = body['error'] is Map ? body['error'] as Map : body;
+      code = detail['codigo']?.toString();
+      message = detail['mensaje']?.toString() ?? detail['message']?.toString() ?? message;
+      if (code == 'NO_AUTENTICADO') message = 'La sesión o las credenciales no son válidas. Inicia sesión de nuevo.';
+      final rawErrors = detail['campos'] ?? detail['errors'];
       if (rawErrors is Map) {
         for (final entry in rawErrors.entries) {
           final value = entry.value;
@@ -70,6 +85,6 @@ class ApiClient {
         }
       }
     }
-    return ApiException(message, statusCode: response?.statusCode, errors: errors);
+    return ApiException(message, statusCode: response?.statusCode, code: code, errors: errors);
   }
 }

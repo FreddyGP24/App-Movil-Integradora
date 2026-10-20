@@ -12,20 +12,19 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _laboratory = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _busy = false;
   bool _obscure = true;
 
   @override
-  void dispose() { _laboratory.dispose(); _email.dispose(); _password.dispose(); super.dispose(); }
+  void dispose() { _email.dispose(); _password.dispose(); super.dispose(); }
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _busy = true);
     try {
-      await widget.controller.login(laboratory: _laboratory.text, email: _email.text, password: _password.text);
+      await widget.controller.login(email: _email.text, password: _password.text);
     } on ApiException catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message), backgroundColor: Colors.red.shade700));
     } finally {
@@ -55,13 +54,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 8),
                   const Text('Acceso seguro para personal químico', style: TextStyle(color: Color(0xFF64748B))),
                   const SizedBox(height: 32),
-                  TextFormField(
-                    controller: _laboratory,
-                    textCapitalization: TextCapitalization.none,
-                    decoration: const InputDecoration(labelText: 'Código del laboratorio', prefixIcon: Icon(Icons.domain_outlined), hintText: 'ejemplo-lab'),
-                    validator: (value) => (value == null || value.trim().isEmpty) ? 'Escribe el código del laboratorio.' : null,
-                  ),
-                  const SizedBox(height: 14),
                   TextFormField(
                     controller: _email,
                     keyboardType: TextInputType.emailAddress,
