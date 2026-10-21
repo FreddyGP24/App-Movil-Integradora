@@ -1,113 +1,464 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
-
 import '../models/models.dart';
 import 'api_client.dart';
 import 'lab_api.dart';
 import 'secure_store.dart';
 
 class AppController extends ChangeNotifier {
-  AppController({SecureStore? secureStore, ApiClient? client})
-      : store = secureStore ?? SecureStore() {
+  AppController({
+    SecureStore? secureStore,
+    ApiClient? client,
+    DateTime Function()? now,
+  }) : store = secureStore ?? SecureStore(),
+       _now = now ?? DateTime.now {
     apiClient = client ?? ApiClient(store);
-    apiClient.onUnauthorized = _forgetSession;
+    apiClient.onUnauthorized = () =>
+        _endSession('Tu sesión ya no es válida. Inicia sesión de nuevo.');
+    apiClient.beforeAuthorizedRequest = checkExpiration;
     labApi = LabApi(apiClient);
   }
 
   final SecureStore store;
+  final DateTime Function() _now;
   late final ApiClient apiClient;
   late final LabApi labApi;
   UserProfile? user;
   List<Laboratory> laboratories = [];
   String? activeTenantId;
   String? initializationError;
+  String? sessionMessage;
   bool initializing = true;
+  bool clearingSession = false;
+  bool cleanupRequired = false;
+  bool selectingLaboratory = false;
+  int navigationVersion = 0;
+  int _version = 0;
+  bool _disposed = false;
+  _SessionContext? _context;
+  Timer? _expiryTimer;
+  Future<void>? _ending;
+  Future<void> _storageQueue = Future.value();
 
   bool get signedIn => user != null;
-  bool get authenticated => signedIn && activeTenantId != null;
+  bool get authenticated =>
+      signedIn && activeTenantId != null && !selectingLaboratory;
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  void _checkVersion(int version) {
+    if (_disposed || version != _version) {
+      throw ApiException(
+        'La sesión cambió. Vuelve a iniciar sesión.',
+        code: 'CONTEXTO_CAMBIADO',
+        statusCode: 409,
+      );
+    }
+  }
+
+  void _available() {
+    if (cleanupRequired) {
+      throw ApiException(
+        SecureStore.errorMessage,
+        code: 'ALMACENAMIENTO_SEGURO',
+      );
+    }
+    if (_disposed || _ending != null || selectingLaboratory) {
+      throw ApiException(
+        'Espera a que termine la operación actual.',
+        code: 'CONTEXTO_CAMBIADO',
+        statusCode: 409,
+      );
+    }
+  }
+
+  Future<T> _storage<T>(Future<T> Function() operation) {
+    final next = _storageQueue.then((_) async {
+      try {
+        return await operation();
+      } on ApiException {
+        rethrow;
+      } catch (_) {
+        throw ApiException(
+          SecureStore.errorMessage,
+          code: 'ALMACENAMIENTO_SEGURO',
+        );
+      }
+    });
+    _storageQueue = next.then<void>(
+      (_) {},
+      onError: (Object _, StackTrace _) {},
+    );
+    return next;
+  }
 
   Future<void> initialize() async {
+    _available();
+    final version = ++_version;
     initializationError = null;
     initializing = true;
-    if (await store.readToken() != null) {
-      try {
-        _readContext(_data(await apiClient.get('/auth/me')));
-      } on ApiException catch (error) {
-        if (error.statusCode == 401 || error.statusCode == 403) {
-          await _forgetSession();
+    _clearContext();
+    try {
+      final token = await _storage(store.readToken);
+      _checkVersion(version);
+      if (token != null) {
+        final data = _data(await apiClient.get('/auth/me', token: token));
+        _checkVersion(version);
+        final next = _parse(data, token: token);
+        if (!next.expiresAt.isAfter(_now())) {
+          await _endSession('Tu sesión venció. Vuelve a iniciar sesión.');
         } else {
-          initializationError = error.message;
+          _activate(next);
         }
       }
+    } on ApiException catch (error) {
+      if (version != _version) return;
+      if (error.statusCode == 401) {
+        await _endSession('Tu sesión ya no es válida. Inicia sesión de nuevo.');
+      } else {
+        initializationError = error.message;
+      }
+    } catch (_) {
+      if (version == _version) {
+        initializationError =
+            'No se pudo recuperar la sesión. Intenta de nuevo.';
+      }
+    } finally {
+      if (version == _version) {
+        initializing = false;
+        _notify();
+      }
     }
-    initializing = false;
-    notifyListeners();
   }
 
   Future<void> login({required String email, required String password}) async {
-    await _acceptSession(_data(await apiClient.post('/auth/login', data: {
-      'correo': email.trim().toLowerCase(),
-      'password': password,
-      'dispositivo': 'Flutter Android ${await store.deviceId()}',
-    })));
+    _available();
+    final version = ++_version;
+    final device = await _storage(store.deviceId);
+    _checkVersion(version);
+    final data = _data(
+      await apiClient.post(
+        '/auth/login',
+        data: {
+          'correo': email.trim().toLowerCase(),
+          'password': password,
+          'dispositivo': 'Flutter Android $device',
+        },
+      ),
+    );
+    final token = data['token'];
+    try {
+      _checkVersion(version);
+      final next = _parse(data);
+      if (!next.expiresAt.isAfter(_now())) throw _expired();
+      await _save(next, version);
+      _checkVersion(version);
+      if (!next.expiresAt.isAfter(_now())) {
+        await _endSession('Tu sesión venció. Vuelve a iniciar sesión.');
+        throw _expired();
+      }
+      sessionMessage = null;
+      _activate(next);
+      _notify();
+    } catch (_) {
+      if (token is String) await apiClient.revoke(token);
+      rethrow;
+    }
+  }
+
+  Future<void> _save(_SessionContext next, int version) async {
+    try {
+      await _storage(() async {
+        _checkVersion(version);
+        await store.writeToken(next.token);
+      });
+    } on ApiException catch (error) {
+      if (error.code == 'ALMACENAMIENTO_SEGURO' && version == _version) {
+        await _endSession(SecureStore.errorMessage);
+      }
+      rethrow;
+    }
   }
 
   Future<void> selectLaboratory(String id) async {
-    await _acceptSession(_data(await apiClient.post('/auth/tenant', data: {'tenant_id': id})));
+    _available();
+    if (_context != null && !_context!.expiresAt.isAfter(_now())) {
+      await checkExpiration();
+    }
+    _available();
+    final current = _context;
+    if (current == null) throw _expired();
+    if (!current.laboratories.any((lab) => lab.id == id)) {
+      throw ApiException(
+        'No tienes acceso a ese laboratorio.',
+        statusCode: 403,
+        code: 'SIN_PERMISO',
+      );
+    }
+    if (current.tenantId == id) {
+      activeTenantId = id;
+      _activate(current);
+      navigationVersion++;
+      _notify();
+      return;
+    }
+    final version = ++_version;
+    selectingLaboratory = true;
+    sessionMessage = null;
+    apiClient.suspendSession();
+    _notify();
+    String? issuedToken;
+    try {
+      final data = _data(
+        await apiClient.post(
+          '/auth/tenant',
+          data: {'tenant_id': id},
+          token: current.token,
+        ),
+      );
+      issuedToken = data['token'] as String?;
+      _checkVersion(version);
+      final next = _parse(data);
+      if (next.user.id != current.user.id ||
+          next.tenantId != id ||
+          !next.expiresAt.isAfter(_now())) {
+        throw ApiException(
+          'No se pudo confirmar el laboratorio seleccionado.',
+          code: 'RESPUESTA_INVALIDA',
+        );
+      }
+      await _save(next, version);
+      _checkVersion(version);
+      if (!next.expiresAt.isAfter(_now())) throw _expired();
+      selectingLaboratory = false;
+      _activate(next);
+      _notify();
+    } catch (error) {
+      if (issuedToken != null) await apiClient.revoke(issuedToken);
+      if (version != _version) rethrow;
+      if (issuedToken == null &&
+          error is ApiException &&
+          {403, 409, 422, 429}.contains(error.statusCode) &&
+          current.expiresAt.isAfter(_now())) {
+        selectingLaboratory = false;
+        apiClient.resumeSession(tenantId: current.tenantId);
+        sessionMessage = error.message;
+        _notify();
+      } else {
+        await _endSession(
+          error is ApiException && error.code == 'ALMACENAMIENTO_SEGURO'
+              ? error.message
+              : 'No se pudo confirmar el cambio de laboratorio. Inicia sesión de nuevo.',
+          revokeToken: current.token,
+        );
+      }
+      rethrow;
+    }
   }
 
   void chooseLaboratory() {
+    if (clearingSession || selectingLaboratory) return;
     activeTenantId = null;
-    notifyListeners();
+    navigationVersion++;
+    // Las solicitudes iniciadas en el espacio anterior dejan de ser válidas.
+    apiClient.resumeSession(tenantId: _context?.tenantId);
+    _notify();
   }
 
-  Future<void> logout() async {
-    try {
-      await apiClient.post('/auth/logout');
-    } on ApiException catch (error) {
-      if (error.statusCode != 401) rethrow;
-    }
-    await _forgetSession();
+  void _activate(_SessionContext next) {
+    _context = next;
+    user = next.user;
+    laboratories = next.laboratories;
+    activeTenantId = next.tenantId;
+    initializationError = null;
+    initializing = false;
+    navigationVersion++;
+    apiClient.resumeSession(tenantId: next.tenantId);
+    _armExpiry();
   }
 
-  Future<void> _acceptSession(Map<String, dynamic> data) async {
-    final token = data['token'];
-    if (token is! String || token.isEmpty) {
-      throw ApiException('El servidor no devolvió una sesión válida.');
-    }
-    await store.writeToken(token);
-    _readContext(data);
-    notifyListeners();
-  }
-
-  void _readContext(Map<String, dynamic> data) {
-    laboratories = (data['laboratorios'] as List<dynamic>)
-        .map((value) => Laboratory.fromJson(Map<String, dynamic>.from(value as Map)))
-        .toList();
-    activeTenantId = data['tenant_activo_id'] as String?;
-    Laboratory? active;
-    for (final lab in laboratories) {
-      if (lab.id == activeTenantId) active = lab;
-    }
-    if (active == null) activeTenantId = null;
-    final account = Map<String, dynamic>.from(data['cuenta'] as Map);
-    user = UserProfile(
-      id: account['id'] as String,
-      name: account['nombre'] as String,
-      email: account['correo'] as String,
-      role: active?.role ?? '',
-      laboratory: active?.name ?? '',
-      hasDigitalSignature: false,
-    );
-  }
-
-  Future<void> _forgetSession() async {
-    await store.clearToken();
+  void _clearContext() {
+    _expiryTimer?.cancel();
+    _context = null;
     user = null;
     activeTenantId = null;
     laboratories = [];
-    notifyListeners();
   }
 
-  Map<String, dynamic> _data(Map<String, dynamic> response) =>
-      Map<String, dynamic>.from(response['data'] as Map);
+  void _armExpiry() {
+    _expiryTimer?.cancel();
+    final remaining = _context?.expiresAt.difference(_now());
+    if (remaining == null) return;
+    final delay = remaining.isNegative
+        ? Duration.zero
+        : remaining > const Duration(days: 1)
+        ? const Duration(days: 1)
+        : remaining;
+    _expiryTimer = Timer(delay, () async {
+      await checkExpiration();
+      if (!_disposed && _context != null) _armExpiry();
+    });
+  }
+
+  Future<void> checkExpiration() async {
+    if (_context != null && !_context!.expiresAt.isAfter(_now())) {
+      await _endSession('Tu sesión venció. Vuelve a iniciar sesión.');
+    }
+  }
+
+  ApiException _expired() => ApiException(
+    'Tu sesión venció. Vuelve a iniciar sesión.',
+    statusCode: 401,
+    code: 'NO_AUTENTICADO',
+  );
+
+  Future<void> logout() =>
+      _endSession('Sesión cerrada.', revokeToken: _context?.token);
+  Future<void> retrySessionCleanup() =>
+      _endSession(sessionMessage ?? 'Inicia sesión de nuevo.');
+
+  Future<void> _endSession(String message, {String? revokeToken}) {
+    if (_ending != null) return _ending!;
+    final done = Completer<void>();
+    _ending = done.future;
+    _version++;
+    navigationVersion++;
+    apiClient.suspendSession();
+    _clearContext();
+    initializing = false;
+    selectingLaboratory = false;
+    initializationError = null;
+    clearingSession = true;
+    sessionMessage = message;
+    _notify();
+    unawaited(_finishEnd(done, message, revokeToken));
+    return done.future;
+  }
+
+  Future<void> _finishEnd(
+    Completer<void> done,
+    String message,
+    String? token,
+  ) async {
+    final remote = token == null ? Future.value(true) : apiClient.revoke(token);
+    var failed = false;
+    try {
+      await _storage(store.clearToken);
+    } on ApiException {
+      failed = true;
+    }
+    final confirmed = await remote;
+    sessionMessage = confirmed
+        ? message
+        : 'Sesión cerrada en este dispositivo. No se pudo confirmar el cierre en el servidor.';
+    cleanupRequired = failed;
+    clearingSession = false;
+    _ending = null;
+    _notify();
+    done.complete();
+  }
+
+  Map<String, dynamic> _data(Map<String, dynamic> response) {
+    final data = response['data'];
+    if (data is! Map<String, dynamic>) {
+      throw ApiException(
+        'El servidor devolvió una respuesta inválida.',
+        code: 'RESPUESTA_INVALIDA',
+      );
+    }
+    return data;
+  }
+
+  _SessionContext _parse(Map<String, dynamic> data, {String? token}) {
+    try {
+      token ??= data['token'] as String?;
+      final rawAccount = data['cuenta'];
+      final rawLabs = data['laboratorios'];
+      final rawExpiry = data['expira_at'];
+      final tenant = data['tenant_activo_id'];
+      if (token == null ||
+          token.isEmpty ||
+          RegExp(r'\s').hasMatch(token) ||
+          (data.containsKey('token') && data['tipo_token'] != 'Bearer') ||
+          rawAccount is! Map ||
+          rawLabs is! List ||
+          rawExpiry is! String ||
+          !RegExp(r'(Z|[+-]\d{2}:\d{2})$').hasMatch(rawExpiry) ||
+          !data.containsKey('tenant_activo_id') ||
+          (tenant != null && (tenant is! String || tenant.isEmpty))) {
+        throw const FormatException();
+      }
+      final expiration = DateTime.parse(rawExpiry);
+      for (final key in ['id', 'nombre', 'correo']) {
+        if (rawAccount[key] is! String ||
+            (rawAccount[key] as String).trim().isEmpty) {
+          throw const FormatException();
+        }
+      }
+      final labs = rawLabs.map((value) {
+        if (value is! Map ||
+            value['id'] is! String ||
+            (value['id'] as String).isEmpty ||
+            value['nombre'] is! String ||
+            (value['nombre'] as String).trim().isEmpty ||
+            !{'DUENO', 'QUIMICO', 'RECEPCION'}.contains(value['rol'])) {
+          throw const FormatException();
+        }
+        return Laboratory.fromJson(Map<String, dynamic>.from(value));
+      }).toList();
+      if (labs.map((lab) => lab.id).toSet().length != labs.length) {
+        throw const FormatException();
+      }
+      Laboratory? active;
+      for (final lab in labs) {
+        if (lab.id == tenant) active = lab;
+      }
+      if (tenant != null && active == null) throw const FormatException();
+      return _SessionContext(
+        token,
+        expiration.toUtc(),
+        tenant as String?,
+        UserProfile(
+          id: rawAccount['id'] as String,
+          name: rawAccount['nombre'] as String,
+          email: rawAccount['correo'] as String,
+          role: active?.role ?? '',
+          laboratory: active?.name ?? '',
+          hasDigitalSignature: false,
+        ),
+        List.unmodifiable(labs),
+      );
+    } catch (_) {
+      throw ApiException(
+        'El servidor no devolvió una sesión válida. Intenta más tarde.',
+        code: 'RESPUESTA_INVALIDA',
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _version++;
+    _expiryTimer?.cancel();
+    apiClient.close();
+    super.dispose();
+  }
+}
+
+class _SessionContext {
+  const _SessionContext(
+    this.token,
+    this.expiresAt,
+    this.tenantId,
+    this.user,
+    this.laboratories,
+  );
+  final String token;
+  final DateTime expiresAt;
+  final String? tenantId;
+  final UserProfile user;
+  final List<Laboratory> laboratories;
 }

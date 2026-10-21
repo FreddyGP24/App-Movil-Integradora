@@ -1,3 +1,4 @@
+import 'widget_network.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
@@ -9,23 +10,43 @@ import 'package:labflow_mobile/services/secure_store.dart';
 
 class MemoryStore extends SecureStore {
   String? token;
-  @override Future<String?> readToken() async => token;
-  @override Future<void> writeToken(String value) async { token = value; }
-  @override Future<void> clearToken() async { token = null; }
-  @override Future<String> deviceId() async => 'test-device';
+  @override
+  Future<String?> readToken() async => token;
+  @override
+  Future<void> writeToken(String value) async {
+    token = value;
+  }
+
+  @override
+  Future<void> clearToken() async {
+    token = null;
+  }
+
+  @override
+  Future<String> deviceId() async => 'test-device';
 }
 
 class Backend implements HttpClientAdapter {
   bool failLogout = false;
   final requests = <RequestOptions>[];
   @override
-  Future<ResponseBody> fetch(RequestOptions request, Stream<Uint8List>? stream, Future<dynamic>? cancel) async {
+  Future<ResponseBody> fetch(
+    RequestOptions request,
+    Stream<Uint8List>? stream,
+    Future<dynamic>? cancel,
+  ) async {
     requests.add(request);
     final token = request.headers['Authorization']?.toString();
     final lab = request.data is Map ? request.data['tenant_id'] : null;
     final data = {
       'token': lab == null ? 'initial' : 'token-$lab',
-      'cuenta': {'id': 'account', 'nombre': 'Cuenta ficticia', 'correo': 'qa@example.test'},
+      'tipo_token': 'Bearer',
+      'expira_at': '2099-01-01T00:00:00Z',
+      'cuenta': {
+        'id': 'account',
+        'nombre': 'Cuenta ficticia',
+        'correo': 'qa@example.test',
+      },
       'tenant_activo_id': lab,
       'laboratorios': [
         {'id': 'a', 'nombre': 'Laboratorio A', 'rol': 'QUIMICO'},
@@ -36,24 +57,68 @@ class Backend implements HttpClientAdapter {
     Object? body = {'data': data};
     if (request.path == '/auth/logout') {
       status = failLogout ? 503 : 204;
-      body = failLogout ? {'error': {'codigo': 'ERROR_INTERNO', 'mensaje': 'Temporalmente no disponible', 'campos': {}}} : null;
+      body = failLogout
+          ? {
+              'error': {
+                'codigo': 'ERROR_INTERNO',
+                'mensaje': 'Temporalmente no disponible',
+                'campos': {},
+              },
+            }
+          : null;
     } else if (request.path.startsWith('/pacientes/')) {
-      body = {'data': {'id': 'patient-a', 'nombres': 'Paciente A', 'apellidos': 'Ficticio', 'fecha_nacimiento': '1990-01-01', 'edad': 36, 'genero': 'Otro'}};
+      body = {
+        'data': {
+          'id': 'patient-a',
+          'nombres': 'Paciente A',
+          'apellidos': 'Ficticio',
+          'fecha_nacimiento': '1990-01-01',
+          'edad': 36,
+          'genero': 'Otro',
+        },
+      };
     } else if (request.path == '/pacientes') {
-      body = {'data': [
-        {'id': token == 'Bearer token-a' ? 'patient-a' : 'patient-b', 'nombres': token == 'Bearer token-a' ? 'Paciente A' : 'Paciente B', 'apellidos': 'Ficticio',
-         'fecha_nacimiento': '1990-01-01', 'edad': 36, 'genero': 'Otro'},
-      ], 'meta': {'total': 1, 'pagina': 1, 'por_pagina': 25}};
+      body = {
+        'data': [
+          {
+            'id': token == 'Bearer token-a' ? 'patient-a' : 'patient-b',
+            'nombres': token == 'Bearer token-a' ? 'Paciente A' : 'Paciente B',
+            'apellidos': 'Ficticio',
+            'fecha_nacimiento': '1990-01-01',
+            'edad': 36,
+            'genero': 'Otro',
+          },
+        ],
+        'meta': {'total': 1, 'pagina': 1, 'por_pagina': 25},
+      };
     } else if (request.path == '/ordenes') {
-      body = {'data': [], 'meta': {'total': 0, 'pagina': 1, 'por_pagina': 25}};
+      body = {
+        'data': [],
+        'meta': {'total': 0, 'pagina': 1, 'por_pagina': 25},
+      };
     } else if (request.path == '/denied') {
       status = 422;
-      body = {'error': {'codigo': 'VALIDACION', 'mensaje': 'Revisa los campos', 'campos': {'correo': ['Inválido']}}};
+      body = {
+        'error': {
+          'codigo': 'VALIDACION',
+          'mensaje': 'Revisa los campos',
+          'campos': {
+            'correo': ['Inválido'],
+          },
+        },
+      };
     }
-    return ResponseBody.fromString(body == null ? '' : jsonEncode(body), status,
-        headers: {Headers.contentTypeHeader: ['application/json']});
+    return ResponseBody.fromString(
+      body == null ? '' : jsonEncode(body),
+      status,
+      headers: {
+        Headers.contentTypeHeader: ['application/json'],
+      },
+    );
   }
-  @override void close({bool force = false}) {}
+
+  @override
+  void close({bool force = false}) {}
 }
 
 void main() {
@@ -63,38 +128,60 @@ void main() {
   setUp(() {
     store = MemoryStore();
     backend = Backend();
-    final dio = Dio(BaseOptions(baseUrl: 'https://example.test/api/v1'))..httpClientAdapter = backend;
-    controller = AppController(secureStore: store, client: ApiClient(store, dio: dio));
+    final dio = Dio(BaseOptions(baseUrl: 'https://example.test/api/v1'))
+      ..httpClientAdapter = backend;
+    controller = AppController(
+      secureStore: store,
+      client: ApiClient(store, dio: dio),
+    );
   });
 
-  test('login v1 requires selection; rotation and failed logout preserve server session', () async {
-    await controller.initialize();
-    await controller.login(email: ' QA@EXAMPLE.TEST ', password: 'ficticia');
-    expect(controller.signedIn, true);
-    expect(controller.authenticated, false);
-    expect(backend.requests.last.data, {'correo': 'qa@example.test', 'password': 'ficticia', 'dispositivo': 'Flutter Android test-device'});
-    expect(store.token, 'initial');
-    await controller.selectLaboratory('a');
-    expect(controller.user!.laboratory, 'Laboratorio A');
-    expect(store.token, 'token-a');
-    backend.failLogout = true;
-    await expectLater(controller.logout(), throwsA(isA<ApiException>()));
-    expect(controller.authenticated, true);
-    expect(store.token, 'token-a');
-    backend.failLogout = false;
-    await controller.logout();
-    expect(store.token, isNull);
-    expect(controller.signedIn, false);
-  });
+  tearDown(() => controller.dispose());
+
+  test(
+    'login v1 requires selection; logout clears local access even on server failure',
+    () async {
+      await controller.initialize();
+      await controller.login(email: ' QA@EXAMPLE.TEST ', password: 'ficticia');
+      expect(controller.signedIn, true);
+      expect(controller.authenticated, false);
+      expect(backend.requests.last.data, {
+        'correo': 'qa@example.test',
+        'password': 'ficticia',
+        'dispositivo': 'Flutter Android test-device',
+      });
+      expect(store.token, 'initial');
+      await controller.selectLaboratory('a');
+      expect(controller.user!.laboratory, 'Laboratorio A');
+      expect(store.token, 'token-a');
+      backend.failLogout = true;
+      await controller.logout();
+      expect(controller.authenticated, false);
+      expect(store.token, isNull);
+      expect(controller.sessionMessage, contains('No se pudo confirmar'));
+      backend.failLogout = false;
+      await controller.logout();
+      expect(store.token, isNull);
+      expect(controller.signedIn, false);
+    },
+  );
 
   test('v1 error code and field messages reach the client', () async {
-    await expectLater(controller.apiClient.get('/denied'), throwsA(
-      isA<ApiException>().having((e) => e.code, 'code', 'VALIDACION')
-        .having((e) => e.errors['correo'], 'fields', ['Inválido']),
-    ));
+    await expectLater(
+      controller.apiClient.get('/denied'),
+      throwsA(
+        isA<ApiException>().having((e) => e.code, 'code', 'VALIDACION').having(
+          (e) => e.errors['correo'],
+          'fields',
+          ['Inválido'],
+        ),
+      ),
+    );
   });
 
-  testWidgets('switching laboratories discards the previous patient screen', (tester) async {
+  testWidgets('switching laboratories discards the previous patient screen', (
+    tester,
+  ) async {
     await tester.runAsync(() async {
       await controller.initialize();
       await controller.login(email: 'qa@example.test', password: 'ficticia');
@@ -102,41 +189,53 @@ void main() {
     await tester.pumpWidget(LabFlowApp(controller: controller));
     expect(find.text('Elegir laboratorio'), findsOneWidget);
     await tester.tap(find.text('Laboratorio A'));
-    await tester.runAsync(() async { await Future<void>.delayed(const Duration(milliseconds: 100)); });
-    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await pumpNetwork(tester);
     expect(find.text('Paciente A Ficticio'), findsOneWidget);
     await tester.tap(find.text('Perfil'));
-    await tester.pumpAndSettle();
+    await pumpNetwork(tester);
     await tester.tap(find.text('Cambiar laboratorio'));
-    await tester.pumpAndSettle();
+    await pumpNetwork(tester);
     await tester.tap(find.text('Laboratorio B'));
-    await tester.runAsync(() async { await Future<void>.delayed(const Duration(milliseconds: 100)); });
-    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await pumpNetwork(tester);
     expect(find.text('Paciente B Ficticio'), findsOneWidget);
     expect(find.text('Paciente A Ficticio'), findsNothing);
     await tester.tap(find.text('Perfil'));
-    await tester.pumpAndSettle();
+    await pumpNetwork(tester);
     await tester.tap(find.text('Cerrar sesión'));
-    await tester.runAsync(() async { await Future<void>.delayed(const Duration(milliseconds: 100)); });
-    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await pumpNetwork(tester);
     expect(find.text('Iniciar sesión'), findsOneWidget);
   });
 
-  testWidgets('logout also removes a pushed patient detail route', (tester) async {
+  testWidgets('logout also removes a pushed patient detail route', (
+    tester,
+  ) async {
     await tester.runAsync(() async {
       await controller.initialize();
       await controller.login(email: 'qa@example.test', password: 'ficticia');
       await controller.selectLaboratory('a');
     });
     await tester.pumpWidget(LabFlowApp(controller: controller));
-    await tester.runAsync(() async { await Future<void>.delayed(const Duration(milliseconds: 100)); });
-    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await pumpNetwork(tester);
     await tester.tap(find.text('Paciente A Ficticio'));
-    await tester.runAsync(() async { await Future<void>.delayed(const Duration(milliseconds: 100)); });
-    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await pumpNetwork(tester);
     expect(find.text('Expediente del paciente'), findsOneWidget);
     await tester.runAsync(controller.logout);
-    await tester.pumpAndSettle();
+    await pumpNetwork(tester);
     expect(find.text('Iniciar sesión'), findsOneWidget);
     expect(find.text('Expediente del paciente'), findsNothing);
     expect(find.text('Paciente A Ficticio'), findsNothing);
