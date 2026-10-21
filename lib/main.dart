@@ -1,5 +1,5 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
-
 import 'core/app_config.dart';
 import 'core/app_theme.dart';
 import 'screens/home_screen.dart';
@@ -15,38 +15,112 @@ Future<void> main() async {
   runApp(LabFlowApp(controller: controller));
 }
 
-class LabFlowApp extends StatelessWidget {
+class LabFlowApp extends StatefulWidget {
   const LabFlowApp({super.key, required this.controller});
   final AppController controller;
+  @override
+  State<LabFlowApp> createState() => _LabFlowAppState();
+}
+
+class _LabFlowAppState extends State<LabFlowApp> with WidgetsBindingObserver {
+  AppController get controller => widget.controller;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(controller.checkExpiration());
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
     builder: (context, _) => MaterialApp(
-      // A revoked session or laboratory change also discards pushed patient routes.
-      key: ValueKey('${controller.user?.id}:${controller.activeTenantId}'),
+      key: ValueKey(controller.navigationVersion),
       title: 'LIDIA LabFlow',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
+      builder: (context, child) => Column(
+        children: [
+          if (controller.authenticated)
+            Material(
+              color: Theme.of(context).colorScheme.primaryContainer,
+              child: SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: Text(
+                      'Laboratorio activo: ${controller.user!.laboratory}',
+                      key: const Key('active-laboratory'),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          Expanded(child: child!),
+        ],
+      ),
       home: _home(),
     ),
   );
 
   Widget _home() {
-    if (controller.initializing) {
+    if (controller.initializing ||
+        controller.clearingSession ||
+        controller.selectingLaboratory) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
+    if (controller.cleanupRequired) {
+      return _retry(
+        'No se pudo borrar el acceso guardado. Desbloquea el dispositivo e intenta de nuevo.',
+        controller.retrySessionCleanup,
+      );
+    }
     if (controller.initializationError != null) {
-      return Scaffold(body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text(controller.initializationError!),
-        FilledButton(onPressed: controller.initialize, child: const Text('Reintentar')),
-      ])));
+      return _retry(controller.initializationError!, controller.initialize);
     }
     if (controller.authenticated) {
-      return HomeScreen(key: ValueKey(controller.activeTenantId), controller: controller);
+      return HomeScreen(
+        key: ValueKey(controller.navigationVersion),
+        controller: controller,
+      );
     }
     return controller.signedIn
         ? LaboratoryScreen(controller: controller)
         : LoginScreen(controller: controller);
   }
+
+  Widget _retry(String message, Future<void> Function() action) => Scaffold(
+    body: Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(message),
+            const SizedBox(height: 16),
+            FilledButton(onPressed: action, child: const Text('Reintentar')),
+          ],
+        ),
+      ),
+    ),
+  );
 }
