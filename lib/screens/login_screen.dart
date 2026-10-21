@@ -3,10 +3,18 @@ import 'package:flutter/services.dart';
 
 import '../services/api_client.dart';
 import '../services/app_controller.dart';
+import '../services/google_identity.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key, required this.controller});
+  const LoginScreen({
+    super.key,
+    required this.controller,
+    this.googleIdentityProvider,
+    this.onGoogleIdentity,
+  });
   final AppController controller;
+  final GoogleIdentityProvider? googleIdentityProvider;
+  final Future<void> Function(GoogleIdToken)? onGoogleIdentity;
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
@@ -17,6 +25,8 @@ class _LoginScreenState extends State<LoginScreen> {
   final _password = TextEditingController();
   bool _busy = false;
   bool _obscure = true;
+  late final _google = widget.googleIdentityProvider ?? GoogleIdentityService();
+  bool _googleBusy = false;
 
   @override
   void dispose() {
@@ -48,6 +58,51 @@ class _LoginScreenState extends State<LoginScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _continueWithGoogle() async {
+    if (_busy) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _busy = true;
+      _googleBusy = true;
+    });
+    try {
+      final identity = await _google.authenticate();
+      if (!mounted) return;
+      if (identity == null) {
+        _showGoogleMessage(
+          'Acceso con Google cancelado. Puedes intentar de nuevo.',
+        );
+      } else if (widget.onGoogleIdentity case final exchange?) {
+        await exchange(identity);
+      } else {
+        // HU-06.02 connects this identity to the LIDIA session controller.
+        _showGoogleMessage(
+          'Cuenta de Google seleccionada. Aún no has iniciado sesión en LIDIA.',
+        );
+      }
+    } on GoogleAccessException catch (error) {
+      _showGoogleMessage(error.message);
+    } on ApiException catch (error) {
+      _showGoogleMessage(error.message);
+    } catch (_) {
+      _showGoogleMessage('No se pudo completar el acceso. Intenta de nuevo.');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _googleBusy = false;
+        });
+      }
+    }
+  }
+
+  void _showGoogleMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -135,7 +190,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 22),
                     ElevatedButton(
                       onPressed: _busy ? null : _submit,
-                      child: _busy
+                      child: _busy && !_googleBusy
                           ? const SizedBox.square(
                               dimension: 22,
                               child: CircularProgressIndicator(
@@ -147,6 +202,17 @@ class _LoginScreenState extends State<LoginScreen> {
                               'Iniciar sesión',
                               style: TextStyle(fontWeight: FontWeight.bold),
                             ),
+                    ),
+                    const SizedBox(height: 14),
+                    OutlinedButton(
+                      key: const Key('continue-with-google'),
+                      onPressed: _busy ? null : _continueWithGoogle,
+                      child: _googleBusy
+                          ? const SizedBox.square(
+                              dimension: 22,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Text('Continuar con Google'),
                     ),
                     const SizedBox(height: 20),
                     const Row(

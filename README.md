@@ -87,3 +87,11 @@ Tareas: [HU-05](https://app.clickup.com/t/86bchrq62),
 [HU-05.03](https://app.clickup.com/t/86bchxk1b),
 [HU-05.04](https://app.clickup.com/t/86bchxk1d) y
 [HU-05.05](https://app.clickup.com/t/86bchxk1c).
+
+## HU-06.01: preparar Google en Android
+
+El botón **Continuar con Google** solicita una identidad mediante el SDK Android.
+Este primer paso conserva el acceso por contraseña y no crea una sesión LIDIA;
+el intercambio con el backend pertenece a HU-06.02. Configurar el Client ID web,
+registrar la firma Android y comprobar el APK físico según la
+[guía de HU-06.01](docs/HU-06.01-google-android.md).
