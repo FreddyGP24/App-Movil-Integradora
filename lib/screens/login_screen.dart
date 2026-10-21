@@ -77,10 +77,9 @@ class _LoginScreenState extends State<LoginScreen> {
       } else if (widget.onGoogleIdentity case final exchange?) {
         await exchange(identity);
       } else {
-        // HU-06.02 connects this identity to the LIDIA session controller.
-        _showGoogleMessage(
-          'Cuenta de Google seleccionada. Aún no has iniciado sesión en LIDIA.',
-        );
+        await widget.controller.loginWithGoogle(identity);
+        if (mounted) _password.clear();
+        TextInput.finishAutofillContext(shouldSave: false);
       }
     } on GoogleAccessException catch (error) {
       _showGoogleMessage(error.message);

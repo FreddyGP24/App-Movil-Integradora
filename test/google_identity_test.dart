@@ -177,7 +177,7 @@ void main() {
         home: LoginScreen(
           controller: harness.controller,
           googleIdentityProvider: provider(sdk),
-          onGoogleIdentity: onIdentity,
+          onGoogleIdentity: onIdentity ?? (_) async {},
         ),
       ),
     );
@@ -185,17 +185,14 @@ void main() {
   }
 
   testWidgets(
-    'HU-06.01 Google button works without password and cannot create a LIDIA session',
+    'HU-06.01 provider stage works without password and cannot create a LIDIA session',
     (tester) async {
       final sdk = Sdk();
       final harness = await showLogin(tester, sdk);
       await tester.tap(find.text('Continuar con Google'));
       await tester.pumpAndSettle();
       expect(sdk.authentications, 1);
-      expect(
-        find.textContaining('Aún no has iniciado sesión en LIDIA'),
-        findsOneWidget,
-      );
+      expect(find.text('Iniciar sesión'), findsOneWidget);
       expect(harness.controller.signedIn, isFalse);
       expect(harness.store.token, isNull);
       expect(harness.server.requests, isEmpty);

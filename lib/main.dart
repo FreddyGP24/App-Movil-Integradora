@@ -6,6 +6,7 @@ import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/laboratory_screen.dart';
 import 'services/app_controller.dart';
+import 'services/google_identity.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,8 +17,13 @@ Future<void> main() async {
 }
 
 class LabFlowApp extends StatefulWidget {
-  const LabFlowApp({super.key, required this.controller});
+  const LabFlowApp({
+    super.key,
+    required this.controller,
+    this.googleIdentityProvider,
+  });
   final AppController controller;
+  final GoogleIdentityProvider? googleIdentityProvider;
   @override
   State<LabFlowApp> createState() => _LabFlowAppState();
 }
@@ -105,7 +111,10 @@ class _LabFlowAppState extends State<LabFlowApp> with WidgetsBindingObserver {
     }
     return controller.signedIn
         ? LaboratoryScreen(controller: controller)
-        : LoginScreen(controller: controller);
+        : LoginScreen(
+            controller: controller,
+            googleIdentityProvider: widget.googleIdentityProvider,
+          );
   }
 
   Widget _retry(String message, Future<void> Function() action) => Scaffold(

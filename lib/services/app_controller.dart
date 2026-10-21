@@ -4,6 +4,7 @@ import '../models/models.dart';
 import 'api_client.dart';
 import 'lab_api.dart';
 import 'secure_store.dart';
+import 'google_identity.dart';
 
 class AppController extends ChangeNotifier {
   AppController({
@@ -133,19 +134,32 @@ class AppController extends ChangeNotifier {
     }
   }
 
-  Future<void> login({required String email, required String password}) async {
+  Future<void> login({required String email, required String password}) =>
+      _login('/auth/login', {
+        'correo': email.trim().toLowerCase(),
+        'password': password,
+      });
+
+  Future<void> loginWithGoogle(GoogleIdToken identity) {
+    if (identity.idToken.isEmpty || identity.idToken.length > 16384) {
+      throw ApiException(
+        'Google no pudo confirmar tu identidad. Intenta de nuevo.',
+        code: 'VALIDACION',
+        statusCode: 422,
+      );
+    }
+    return _login('/auth/google', {'id_token': identity.idToken});
+  }
+
+  Future<void> _login(String path, Map<String, dynamic> credentials) async {
     _available();
     final version = ++_version;
     final device = await _storage(store.deviceId);
     _checkVersion(version);
     final data = _data(
       await apiClient.post(
-        '/auth/login',
-        data: {
-          'correo': email.trim().toLowerCase(),
-          'password': password,
-          'dispositivo': 'Flutter Android $device',
-        },
+        path,
+        data: {...credentials, 'dispositivo': 'Flutter Android $device'},
       ),
     );
     final token = data['token'];
@@ -408,7 +422,8 @@ class AppController extends ChangeNotifier {
         }
         return Laboratory.fromJson(Map<String, dynamic>.from(value));
       }).toList();
-      if (labs.map((lab) => lab.id).toSet().length != labs.length) {
+      if (labs.isEmpty ||
+          labs.map((lab) => lab.id).toSet().length != labs.length) {
         throw const FormatException();
       }
       Laboratory? active;
