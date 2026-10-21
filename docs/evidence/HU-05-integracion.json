@@ -1,0 +1,119 @@
+{
+  "task": "HU-05",
+  "branch": "fix/HU-05",
+  "status": "implementation_validated_for_delivery",
+  "repository": "FreddyGP24/App-Movil-Integradora",
+  "implementation_commit": "0a9d09bb1c935a5b1229b3e6c330fb8b0ae291fd",
+  "base_main_commit": "3d529666e648bdbc477bf1ccff7410604cbff65a",
+  "application_root": ".",
+  "integration_decision": "Freddy autorizó integrar HU-05 en la app actual de la raíz, conservando TT-03 y las ramas locales anteriores.",
+  "historical_local_tip": "1531236",
+  "subtasks": [
+    {
+      "id": "HU-05.01",
+      "clickup": "86bchxk15",
+      "result": "Origen o /api/v1 normalizados, HTTPS obligatorio salvo debug de desarrollo local explícito, cliente común sin redirecciones ni credenciales a otro origen. Android consultó Railway sin credenciales y recibió 401 NO_AUTENTICADO."
+    },
+    {
+      "id": "HU-05.02",
+      "clickup": "86bchxk16",
+      "result": "Formulario sin envíos duplicados, correo normalizado, contraseña exacta y mensajes seguros. Login válido contra Laravel desechable; regresiones de credenciales incorrectas y ausencia de conexión."
+    },
+    {
+      "id": "HU-05.03",
+      "clickup": "86bchxk1b",
+      "result": "Token seguro aislado por servidor/entorno; identidad revalidada por auth/me. Reapertura del mismo APK entre PID 4507 y 4665 conservó acceso, luego revocó y borró su token."
+    },
+    {
+      "id": "HU-05.04",
+      "clickup": "86bchxk1d",
+      "result": "Membresías autorizadas, confirmación de cuenta y laboratorio, token rotado y tenant del servidor en cabeceras. Cambio A→B nativo con indicador visible y descarte de datos/401 tardíos."
+    },
+    {
+      "id": "HU-05.05",
+      "clickup": "86bchxk1c",
+      "result": "Salida revoca e intenta borrar el token; elimina identidad y rutas de inmediato. Vencimiento/401 vuelve al login; fallo de borrado exige limpieza antes de volver a entrar. Sin red se informa revocación no confirmada."
+    }
+  ],
+  "checks": [
+    {
+      "command": "flutter pub get --offline",
+      "exit_code": 0,
+      "result": "Dependencias desde el lockfile; pubspec.lock no cambió."
+    },
+    {
+      "command": "flutter test --no-pub --reporter expanded (antes de integrar)",
+      "exit_code": 0,
+      "result": "5 pruebas de la app actual correctas."
+    },
+    {
+      "command": "flutter test --no-pub --reporter expanded (versión final)",
+      "exit_code": 0,
+      "result": "28 pruebas correctas.",
+      "local_log": "build/HU-05-tests-final.log"
+    },
+    {
+      "command": "flutter analyze --no-pub --no-fatal-infos lib test integration_test test_driver tool",
+      "exit_code": 0,
+      "result": "Sin errores ni avisos nuevos de HU-05. 3 informaciones previas en capture_results_screen.dart y narrative_screen.dart, sin modificar esos archivos.",
+      "local_log": "build/HU-05-analyze.log"
+    },
+    {
+      "command": "flutter test integration_test/hu05_test.dart -d emulator-5554 --no-pub --dart-define=API_BASE_URL=http://127.0.0.1:18053/api/v1 --dart-define=API_ENVIRONMENT=development --dart-define=API_ALLOW_LOCAL_HTTP=true --dart-define=LOGIN_DISPOSABLE_DATABASE=true",
+      "exit_code": 0,
+      "result": "4 recorridos Android correctos: A→B, logout, revocación externa real y vencimiento con reloj móvil controlado.",
+      "local_log": "build/HU-05-android.log"
+    },
+    {
+      "command": "flutter build apk --debug --target tool/hu05_session_probe.dart --no-pub --dart-define=API_BASE_URL=http://127.0.0.1:18053/api/v1 --dart-define=API_ENVIRONMENT=development --dart-define=API_ALLOW_LOCAL_HTTP=true --dart-define=LOGIN_DISPOSABLE_DATABASE=true; adb install -r (una vez), am start, force-stop, am start",
+      "exit_code": 0,
+      "result": "HU05_CURRENT_WRITE_PASS PID 4507; HU05_CURRENT_RESTORE_PASS PID 4665. Sin reinstalar entre procesos; cierre y clave segura eliminada al terminar."
+    },
+    {
+      "command": "flutter test integration_test/hu05_https_test.dart -d emulator-5554 --no-pub --dart-define=API_BASE_URL=https://labflow-saas-production.up.railway.app/api/v1 --dart-define=API_ENVIRONMENT=production --dart-define=RUN_REMOTE_CONNECTION_CHECK=true",
+      "exit_code": 0,
+      "result": "1 prueba Android HTTPS correcta: GET auth/me sin credenciales devuelve 401 NO_AUTENTICADO.",
+      "local_log": "build/HU-05-https.log"
+    },
+    {
+      "command": "git diff --cached --check",
+      "exit_code": 0,
+      "result": "Sin errores antes del commit de implementación."
+    }
+  ],
+  "tooling": "Flutter 3.47.4 y Dart 3.13.3 del SDK instalado. En Windows se invocó dart.exe flutter_tools.snapshot --no-version-check para los comandos Flutter.",
+  "environments": {
+    "local_backend_commit": "9457b862cfb083853254489963f06a8810bc1e0f",
+    "local_api": "http://127.0.0.1:18053/api/v1",
+    "local_database": "SQLite desechable lidia_saas_validation_HU-05.03.sqlite",
+    "fixtures": "SharedApiFixturesSeeder y membresía ficticia adicional de cuenta A en B.",
+    "android_avd": "flutter_emulator",
+    "android_package": "com.lidia.labflow_mobile",
+    "local_setup": "<backend>/storage/app/private/HU-05.03-validation/{bootstrap,prepare,add-second-lab,router}.php",
+    "physical_device_used": false,
+    "development_database_changed": false,
+    "schema_migrations_added": false,
+    "production_credentials_used": false,
+    "railway_modified": false,
+    "unrevoked_fixture_tokens_at_end": 0,
+    "disposable_sqlite_removed": true,
+    "temporary_api_stopped": true,
+    "adb_reverse_removed": true,
+    "temporary_emulator_closed": true
+  },
+  "delivery": {
+    "target_branch": "fix/HU-05",
+    "pull_request_base": "main",
+    "merged_to_main": false,
+    "github_account_verified": "FreddyGP24",
+    "access": "Conector GitHub devuelve 404 por su acceso al repositorio. Git y API REST con la credencial ya conectada de FreddyGP24 verificaron permiso de escritura sin exponer el token.",
+    "migration": "Sin cambios de esquema. La nueva clave segura por servidor/entorno pide iniciar sesión de nuevo tras actualizar desde el almacenamiento anterior.",
+    "limitations": [
+      "La aceptación autenticada en Railway sobre esta versión integrada y la revisión final permanecen en la historia HU-05.",
+      "La comprobación remota de esta entrega solo consultó auth/me sin token, sin enviar cuentas ficticias.",
+      "iOS no se probó de forma nativa desde Windows.",
+      "No se volvió a ejecutar PHPUnit en esta entrega porque no se modificó el backend; se validó Laravel real mediante los recorridos locales.",
+      "Las ramas antiguas siguen locales. No se revierte main ni se incorporan sus historiales anteriores a la app actual."
+    ]
+  }
+}
