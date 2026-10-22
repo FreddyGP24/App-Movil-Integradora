@@ -5,6 +5,7 @@ import '../services/order_actions.dart';
 import '../widgets/common.dart';
 import '../widgets/laboratory_query.dart';
 import '../widgets/order_action_button.dart';
+import 'sample_scanner_screen.dart';
 
 class SampleDetailScreen extends StatelessWidget {
   const SampleDetailScreen({
@@ -55,6 +56,12 @@ class SampleDetailScreen extends StatelessWidget {
                 const Text(
                   'Recipiente no vigente',
                   style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+              if (data.order.samples.any(
+                (value) => value.status == 'rechazada',
+              ))
+                const Text(
+                  'La orden contiene una muestra rechazada. La captura está bloqueada.',
                 ),
               Card(
                 child: Padding(
@@ -111,21 +118,32 @@ class SampleDetailScreen extends StatelessWidget {
                     title: Text(study.name),
                   ),
                 ),
-              if (onScan != null &&
-                  OrderActionService.available(
-                    controller,
-                    data.order,
-                    OrderAction.scan,
-                    sample: sample,
-                    hasNativeHandler: true,
-                  ))
+              if (OrderActionService.available(
+                controller,
+                data.order,
+                OrderAction.scan,
+                sample: sample,
+                hasNativeHandler: true,
+              ))
                 OrderActionButton(
                   key: const Key('sample-scan'),
                   controller: controller,
                   order: data.order,
                   sample: sample,
                   action: OrderAction.scan,
-                  onTarget: onScan,
+                  onTarget:
+                      onScan ??
+                      (target) async {
+                        await Navigator.of(context).push<void>(
+                          MaterialPageRoute(
+                            builder: (_) => SampleScannerScreen(
+                              controller: controller,
+                              expectedTarget: target,
+                            ),
+                          ),
+                        );
+                        if (context.mounted) await reload();
+                      },
                   icon: Icons.qr_code_scanner,
                   label: 'Escanear etiqueta',
                   service: actionService,

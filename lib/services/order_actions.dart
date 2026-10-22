@@ -46,6 +46,7 @@ class OrderActionService {
     if (action == OrderAction.report) return order.actions.reports;
     return {'DUENO', 'QUIMICO'}.contains(controller.user?.role) &&
         order.actions.capture &&
+        !order.samples.any((value) => value.status == 'rechazada') &&
         {'pendiente', 'parcial'}.contains(order.summary.status) &&
         (sample == null ||
             (sample.current &&

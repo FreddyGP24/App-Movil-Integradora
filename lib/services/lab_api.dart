@@ -2,6 +2,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../models/models.dart';
 import '../models/order_consultation.dart';
+import '../models/sample_resolution.dart';
 import 'api_client.dart';
 
 class LabApi {
@@ -119,6 +120,51 @@ class LabApi {
       );
     }
     return SampleConsultation(order: order, sample: matches.single);
+  }
+
+  Future<SampleConsultation> resolveSample(
+    String code, {
+    required String laboratoryId,
+  }) async {
+    if (!SampleResolution.validCode(code) || laboratoryId.isEmpty) {
+      throw ApiException(
+        'Escribe el código completo, sin espacios (máximo 50 caracteres).',
+        statusCode: 422,
+        code: 'CODIGO_INVALIDO',
+      );
+    }
+    final response = await _client.get(
+      '/muestras/resolver',
+      query: {'codigo': code},
+    );
+    try {
+      final identity = SampleResolution(response, code);
+      if (!identity.current ||
+          !{
+            'preparada',
+            'recolectada',
+            'recibida',
+            'procesada',
+          }.contains(identity.status)) {
+        throw ApiException(
+          'La muestra está rechazada, cancelada o no está vigente. Revisa otra etiqueta.',
+          statusCode: 422,
+          code: 'MUESTRA_NO_VIGENTE',
+        );
+      }
+      final result = await sampleConsultation(
+        identity.orderId,
+        identity.sampleId,
+        laboratoryId: laboratoryId,
+      );
+      if (!identity.matches(result)) throw const FormatException();
+      return result;
+    } on FormatException {
+      throw ApiException(
+        'La identidad de la etiqueta no coincide con la muestra. Reintenta la consulta.',
+        code: 'RESPUESTA_INVALIDA',
+      );
+    }
   }
 
   Future<List<Map<String, dynamic>>> _collection(
