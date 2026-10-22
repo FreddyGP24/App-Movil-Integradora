@@ -1,7 +1,11 @@
+import 'dart:typed_data';
+
+import 'package:crypto/crypto.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../models/models.dart';
 import '../models/order_consultation.dart';
+import '../models/report_catalog.dart';
 import 'api_client.dart';
 
 class LabApi {
@@ -100,6 +104,59 @@ class LabApi {
         code: 'RESPUESTA_INVALIDA',
       );
     }
+  }
+
+  Future<ReportCatalog> reportCatalog(
+    String orderId, {
+    required String laboratoryId,
+  }) async {
+    if (orderId.isEmpty || laboratoryId.isEmpty) {
+      throw ApiException('Selecciona una orden del laboratorio.');
+    }
+    final response = await _client.get(
+      '/ordenes/${Uri.encodeComponent(orderId)}/reportes',
+    );
+    try {
+      return ReportCatalog.fromResponse(
+        response,
+        orderId: orderId,
+        tenantId: laboratoryId,
+      );
+    } on FormatException {
+      throw ApiException(
+        'El servidor devolvió versiones de reporte incoherentes.',
+        code: 'RESPUESTA_INVALIDA',
+      );
+    }
+  }
+
+  Future<Uint8List> authorizedReportPdf(
+    String orderId,
+    ReportVersion shown, {
+    required String laboratoryId,
+  }) async {
+    final fresh = await reportCatalog(orderId, laboratoryId: laboratoryId);
+    final current = fresh.versions.where((version) => version.id == shown.id);
+    if (current.length != 1 ||
+        current.single.number != shown.number ||
+        current.single.sha256 != shown.sha256 ||
+        current.single.pdfPath != shown.pdfPath) {
+      throw ApiException(
+        'La versión cambió o ya no está disponible. Actualiza el listado.',
+        statusCode: 409,
+        code: 'VERSION_CAMBIADA',
+      );
+    }
+    final bytes = await _client.pdfBytes(
+      shown.pdfPath.replaceFirst('/api/v1', ''),
+    );
+    if (sha256.convert(bytes).toString() != shown.sha256) {
+      throw ApiException(
+        'El PDF no coincide con la versión autorizada.',
+        code: 'RESPUESTA_INVALIDA',
+      );
+    }
+    return bytes;
   }
 
   Future<SampleConsultation> sampleConsultation(

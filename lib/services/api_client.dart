@@ -262,6 +262,40 @@ class ApiClient {
     }
   }
 
+  /// Report bytes never follow redirects to storage or accept an HTML login page.
+  Future<Uint8List> pdfBytes(String path) async {
+    try {
+      final response = await _dio.get<List<int>>(
+        path,
+        options: _options(
+          type: ResponseType.bytes,
+        ).copyWith(headers: {'Accept': 'application/pdf'}),
+      );
+      final type = response.headers.value(Headers.contentTypeHeader);
+      if (type?.split(';').first.trim().toLowerCase() != 'application/pdf') {
+        throw ApiException(
+          'El servidor no devolvió un PDF autorizado.',
+          code: 'RESPUESTA_INVALIDA',
+        );
+      }
+      final bytes = Uint8List.fromList(response.data ?? const <int>[]);
+      if (bytes.length < 5 ||
+          bytes[0] != 0x25 ||
+          bytes[1] != 0x50 ||
+          bytes[2] != 0x44 ||
+          bytes[3] != 0x46 ||
+          bytes[4] != 0x2d) {
+        throw ApiException(
+          'El servidor devolvió un PDF inválido.',
+          code: 'RESPUESTA_INVALIDA',
+        );
+      }
+      return bytes;
+    } on DioException catch (error) {
+      throw _convert(error);
+    }
+  }
+
   ApiException _convert(DioException error) {
     if (error.error is ApiException) return error.error as ApiException;
     final status = error.response?.statusCode;

@@ -6,6 +6,7 @@ import '../widgets/common.dart';
 import '../widgets/laboratory_query.dart';
 import '../widgets/order_action_button.dart';
 import 'sample_detail_screen.dart';
+import 'report_versions_screen.dart';
 
 class OrderDetailScreen extends StatelessWidget {
   const OrderDetailScreen({
@@ -164,6 +165,23 @@ class OrderDetailScreen extends StatelessWidget {
                 label: 'Abrir reporte',
                 icon: Icons.picture_as_pdf_outlined,
                 service: actionService,
+              ),
+            if (controller.authenticated &&
+                controller.activeTenantId == order.summary.laboratoryId &&
+                order.actions.consult)
+              OutlinedButton.icon(
+                key: const Key('order-report-versions'),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => ReportVersionsScreen(
+                      controller: controller,
+                      orderId: order.summary.id,
+                      orderFolio: order.summary.folio,
+                    ),
+                  ),
+                ),
+                icon: const Icon(Icons.history),
+                label: const Text('Ver estado y versiones del reporte'),
               ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
