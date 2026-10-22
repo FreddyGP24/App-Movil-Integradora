@@ -15,9 +15,9 @@
   "subtasks": [
     {
       "id": "HU-06.01",
-      "status": "in_progress",
+      "status": "complete",
       "implementation": "3bc269c94a879583871476c99803ac3171f95483",
-      "remaining": "Android OAuth registration and real Google acceptance on a physical phone."
+      "acceptance_evidence": "HU-06.01-android-aceptacion.json"
     },
     {
       "id": "HU-06.02",
@@ -143,14 +143,16 @@
   "schema_changes": false,
   "development_database_modified": false,
   "secrets_or_private_keys_committed": false,
-  "physical_android_acceptance_executed": false,
+  "physical_android_acceptance_executed": true,
+  "physical_end_to_end_acceptance_executed": false,
   "local_validation_server_stopped": true,
   "external_smtp_delivery_executed": false,
   "browser_javascript_executed": false,
   "remaining": [
-    "Register Android OAuth client in Google Cloud and review backend audience/presenter.",
-    "Install APK on an authorized physical Android and accept Google with the account owner.",
+    "Review backend audience/presenter when Railway is available.",
+    "Verify real LIDIA session and permissions from the installed APK.",
     "Receive recovery mail from the phone and complete the published browser flow."
   ],
+  "external_acceptance_deferred": {"requested_by": "Freddy", "date": "2026-10-22", "reason": "Railway connection under maintenance; continue with HU-15."},
   "ci": "See the current PR head checks; this evidence does not claim a later head was already tested."
 }
