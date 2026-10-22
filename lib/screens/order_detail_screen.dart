@@ -3,15 +3,20 @@ import '../models/order_consultation.dart';
 import '../services/app_controller.dart';
 import '../widgets/common.dart';
 import '../widgets/laboratory_query.dart';
+import 'sample_detail_screen.dart';
 
 class OrderDetailScreen extends StatelessWidget {
   const OrderDetailScreen({
     super.key,
     required this.controller,
     required this.orderId,
+    this.onScan,
+    this.onCapture,
   });
   final AppController controller;
   final String orderId;
+  final ValueChanged<OrderWorkTarget>? onScan;
+  final ValueChanged<OrderWorkTarget>? onCapture;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -95,6 +100,20 @@ class OrderDetailScreen extends StatelessWidget {
                     '${sample.type ?? 'Tipo sin registrar'} · ${sample.container ?? 'Recipiente sin registrar'}',
                   ),
                   trailing: StatusChip(status: sample.status),
+                  onTap: () async {
+                    await Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => SampleDetailScreen(
+                          controller: controller,
+                          orderId: orderId,
+                          sampleId: sample.id,
+                          onScan: onScan,
+                          onCapture: onCapture,
+                        ),
+                      ),
+                    );
+                    if (context.mounted) await reload();
+                  },
                 ),
               ),
             const SizedBox(height: 12),

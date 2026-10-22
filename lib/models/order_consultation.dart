@@ -174,6 +174,38 @@ class SampleInfo {
   final DateTime? collectedAt;
 }
 
+/// Identifiers passed to the scan/capture modules after the server query.
+class OrderWorkTarget {
+  const OrderWorkTarget({
+    required this.laboratoryId,
+    required this.orderId,
+    required this.patientId,
+    required this.sampleId,
+    required this.sampleCode,
+    required this.detailIds,
+  });
+  final String laboratoryId;
+  final String orderId;
+  final String patientId;
+  final String sampleId;
+  final String sampleCode;
+  final List<String> detailIds;
+}
+
+class SampleConsultation {
+  const SampleConsultation({required this.order, required this.sample});
+  final OrderConsultation order;
+  final SampleInfo sample;
+  OrderWorkTarget get target => OrderWorkTarget(
+    laboratoryId: order.summary.laboratoryId,
+    orderId: order.summary.id,
+    patientId: order.summary.patientId,
+    sampleId: sample.id,
+    sampleCode: sample.code,
+    detailIds: List.unmodifiable(sample.studies.map((study) => study.detailId)),
+  );
+}
+
 class OrderConsultation {
   const OrderConsultation({
     required this.summary,

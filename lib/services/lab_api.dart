@@ -102,6 +102,25 @@ class LabApi {
     }
   }
 
+  Future<SampleConsultation> sampleConsultation(
+    String orderId,
+    String sampleId, {
+    required String laboratoryId,
+  }) async {
+    final order = await orderConsultation(orderId, laboratoryId: laboratoryId);
+    final matches = order.samples
+        .where((sample) => sample.id == sampleId)
+        .toList();
+    if (matches.length != 1) {
+      throw ApiException(
+        'No se encontró la muestra en esta orden.',
+        statusCode: 404,
+        code: 'NO_ENCONTRADO',
+      );
+    }
+    return SampleConsultation(order: order, sample: matches.single);
+  }
+
   Future<List<Map<String, dynamic>>> _collection(
     String path, {
     Map<String, dynamic>? query,
