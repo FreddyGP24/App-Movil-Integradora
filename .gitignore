@@ -6,7 +6,11 @@
 .pub/
 /build/
 /android/.gradle/
+/android/.kotlin/
 /android/local.properties
 *.jks
 key.properties
+*.keystore
+/config/google.android.local.json
+**/google-services.json
 .flutter-sdk/

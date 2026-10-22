@@ -54,7 +54,7 @@ class ApiClient {
             }
             options.followRedirects = false;
             options.maxRedirects = 0;
-            final login = options.path == '/auth/login';
+            final login = _isPublicAuth(options.path);
             if (!login &&
                 options.extra['token'] == null &&
                 options.extra['independent'] != true) {
@@ -106,7 +106,11 @@ class ApiClient {
             final token = body is Map && body['data'] is Map
                 ? body['data']['token']
                 : null;
-            if ((path == '/auth/login' || path == '/auth/tenant') &&
+            if (const {
+                  '/auth/login',
+                  '/auth/google',
+                  '/auth/tenant',
+                }.contains(path) &&
                 token is String) {
               await revoke(token);
             }
@@ -126,7 +130,7 @@ class ApiClient {
           try {
             _guard(error.requestOptions);
             if (error.response?.statusCode == 401 &&
-                error.requestOptions.path != '/auth/login' &&
+                !_isPublicAuth(error.requestOptions.path) &&
                 error.requestOptions.extra['independent'] != true) {
               final current = await _store.readToken();
               _guard(error.requestOptions);
@@ -163,6 +167,12 @@ class ApiClient {
   Future<void> Function()? onUnauthorized;
   Future<void> Function()? beforeAuthorizedRequest;
 
+  static bool _isPublicAuth(String path) => const {
+    '/auth/login',
+    '/auth/google',
+    '/auth/forgot-password',
+  }.contains(path);
+
   void suspendSession() {
     _version++;
     _blocked = true;
@@ -183,7 +193,7 @@ class ApiClient {
     if (request.extra['independent'] == true) return;
     if (request.extra['version'] != _version ||
         (_blocked &&
-            request.path != '/auth/login' &&
+            !_isPublicAuth(request.path) &&
             request.extra['token'] == null)) {
       throw ApiException(
         'La sesión o el laboratorio cambió. Vuelve a consultar.',
@@ -223,6 +233,7 @@ class ApiClient {
     String path, {
     Map<String, dynamic>? data,
     String? token,
+    int? expectedStatus,
   }) async {
     try {
       final response = await _dio.post<Map<String, dynamic>>(
@@ -230,6 +241,12 @@ class ApiClient {
         data: data ?? <String, dynamic>{},
         options: _options(token: token),
       );
+      if (expectedStatus != null && response.statusCode != expectedStatus) {
+        throw ApiException(
+          'El servidor devolvió una respuesta inválida.',
+          code: 'RESPUESTA_INVALIDA',
+        );
+      }
       return response.data ?? <String, dynamic>{};
     } on DioException catch (error) {
       throw _convert(error);
@@ -282,14 +299,30 @@ class ApiClient {
       }
     }
     final message = switch (status ?? 0) {
-      401 =>
-        error.requestOptions.path == '/auth/login'
-            ? 'Correo o contraseña incorrectos.'
-            : 'Tu sesión ya no es válida. Inicia sesión de nuevo.',
-      403 => 'No tienes permiso para realizar esta operación.',
-      404 => 'No se encontró la información solicitada.',
+      401 => switch (error.requestOptions.path) {
+        '/auth/login' => 'Correo o contraseña incorrectos.',
+        '/auth/google' =>
+          'No se pudo entrar con Google. Comprueba que tu cuenta esté vinculada a LIDIA.',
+        '/auth/forgot-password' =>
+          'No se pudo solicitar la recuperación. Intenta de nuevo más tarde.',
+        _ => 'Tu sesión ya no es válida. Inicia sesión de nuevo.',
+      },
+      403 => switch (error.requestOptions.path) {
+        '/auth/google' =>
+          'Tu cuenta no tiene acceso a un laboratorio autorizado.',
+        '/auth/forgot-password' =>
+          'No se pudo solicitar la recuperación. Intenta de nuevo más tarde.',
+        _ => 'No tienes permiso para realizar esta operación.',
+      },
+      404 =>
+        error.requestOptions.path == '/auth/forgot-password'
+            ? 'El servicio de recuperación no está disponible. Intenta más tarde.'
+            : 'No se encontró la información solicitada.',
       409 => 'No se pudo completar la operación. Actualiza e intenta de nuevo.',
-      422 => 'Revisa los campos indicados.',
+      422 =>
+        error.requestOptions.path == '/auth/google'
+            ? 'Google no pudo confirmar tu identidad. Intenta de nuevo.'
+            : 'Revisa los campos indicados.',
       429 => 'Demasiados intentos. Espera antes de intentar de nuevo.',
       >= 500 =>
         'El servidor no está disponible temporalmente. Intenta más tarde.',

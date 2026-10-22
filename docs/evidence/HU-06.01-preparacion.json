@@ -1,0 +1,84 @@
+{
+  "task": "HU-06.01",
+  "task_url": "https://app.clickup.com/t/86bchxk1j",
+  "recorded_date": "2026-10-21",
+  "timezone": "America/Mexico_City",
+  "status": "in_progress",
+  "branch": "feature/HU-06.01-google-android",
+  "base": "d0012b0",
+  "implementation_commit": "3bc269c94a879583871476c99803ac3171f95483",
+  "pull_request": "https://github.com/FreddyGP24/App-Movil-Integradora/pull/3",
+  "pull_request_base": "main",
+  "draft": true,
+  "implementation_ci": {
+    "url": "https://github.com/FreddyGP24/App-Movil-Integradora/actions/runs/39691296617",
+    "head": "3bc269c94a879583871476c99803ac3171f95483",
+    "conclusion": "success"
+  },
+  "configuration": {
+    "public_web_client_id_provided_by_user": true,
+    "configured_in_git_ignored_local_file": true,
+    "android_oauth_registration_confirmed": false,
+    "android_registration_source": "Freddy confirmo que aun falta registrarlo.",
+    "package_name": "com.lidia.labflow_mobile",
+    "certificate_sha1": "89:4B:10:4D:E5:C7:C2:2A:06:A0:BC:7C:83:A0:D1:47:B2:3E:74:6C",
+    "certificate_sha256": "92:7D:35:AD:36:34:88:34:15:63:6B:3C:CA:75:59:C2:14:9D:19:D0:67:1B:86:CE:E3:46:4E:39:2C:26:41:89",
+    "certificate_source": "apksigner verify --print-certs sobre el APK profile final; coincide con keytool del certificado debug local.",
+    "cloud_settings_modified": false,
+    "private_keys_or_oauth_secrets_committed": false
+  },
+  "validation": [
+    {
+      "command": "flutter test --no-pub --reporter expanded",
+      "phase": "baseline",
+      "result": "28 tests passed",
+      "local_log": "build/HU-06.01-baseline.log",
+      "log_sha256": "CE917876939B512CEA385354966AA90434D691307109229F3FB6CD46BB882425"
+    },
+    {
+      "command": "flutter test --no-pub --reporter expanded",
+      "phase": "implementation",
+      "result": "39 tests passed; 11 new observable regressions",
+      "local_log": "build/HU-06.01-tests.log",
+      "log_sha256": "5685B96CDA510DD6F12A055E2E395FF4E1E841AA23B36F91D4C40AB88FC0A3E8"
+    },
+    {
+      "command": "flutter analyze --no-pub --no-fatal-infos lib test integration_test test_driver tool",
+      "result": "exit 0; no new errors or warnings; 3 preexisting infos in capture_results_screen.dart and narrative_screen.dart",
+      "local_log": "build/HU-06.01-analyze.log",
+      "log_sha256": "98596D227CFAA609E1BDC831B2822DF6032CB25C8FC50D01EE4128A34D8C27E4"
+    },
+    {
+      "command": "flutter build apk --profile --no-pub --dart-define-from-file=config/google.android.local.json",
+      "result": "exit 0; APK compiled with the provided public web Client ID",
+      "local_log": "build/HU-06.01-apk-configured.log",
+      "log_sha256": "1F7FE405AF587891D95137767121315A5261F774604C7E1EB9D05C2A90D94630"
+    },
+    {
+      "command": "apksigner verify --print-certs build/app/outputs/flutter-apk/app-profile.apk",
+      "result": "exit 0; signed with the Android Debug certificate listed above"
+    },
+    {
+      "command": "php vendor/bin/phpunit --testsuite Unit,Feature",
+      "scope": "unchanged local backend 9457b86, not current remote main",
+      "result": "259 tests and 3025 assertions passed"
+    }
+  ],
+  "flutter_runner": "Installed Flutter SDK 3.47.4 via dart flutter_tools.snapshot --no-version-check; dependencies resolved from lock with only 7 new Google packages.",
+  "apk": {
+    "path": "build/app/outputs/flutter-apk/app-profile.apk",
+    "bytes": 94383132,
+    "sha256": "186731B18C318187A5EDCC90647CADEAC78CA63B51673477E7D42438B974295D",
+    "mode": "profile",
+    "real_google_authentication_executed": false
+  },
+  "schema_changes": false,
+  "database_modified": false,
+  "remaining": [
+    "Register the Android OAuth client in the same Google Cloud project with the exact package and certificate.",
+    "Connect an authorized physical Android device with Google Play Services; adb devices returned no devices.",
+    "Run the opt-in installed APK acceptance with the account owner selecting their Google account.",
+    "HU-06.02 will exchange the ID token with Laravel and apply the existing LIDIA session and laboratory selector."
+  ],
+  "story_or_subtask_completed": false
+}
