@@ -35,6 +35,7 @@ class _LaboratoryQueryState<T extends Object>
   int _request = 0;
   bool get _valid =>
       widget.controller.authenticated &&
+      !widget.controller.checkingSession &&
       _tenant != null &&
       _account != null &&
       widget.controller.user?.id == _account &&

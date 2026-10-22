@@ -6,6 +6,7 @@ import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/laboratory_screen.dart';
 import 'services/app_controller.dart';
+import 'services/google_identity.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,8 +17,13 @@ Future<void> main() async {
 }
 
 class LabFlowApp extends StatefulWidget {
-  const LabFlowApp({super.key, required this.controller});
+  const LabFlowApp({
+    super.key,
+    required this.controller,
+    this.googleIdentityProvider,
+  });
   final AppController controller;
+  final GoogleIdentityProvider? googleIdentityProvider;
   @override
   State<LabFlowApp> createState() => _LabFlowAppState();
 }
@@ -33,7 +39,7 @@ class _LabFlowAppState extends State<LabFlowApp> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      unawaited(controller.checkExpiration());
+      unawaited(controller.revalidateSessionOnResume());
     }
   }
 
@@ -51,31 +57,54 @@ class _LabFlowAppState extends State<LabFlowApp> with WidgetsBindingObserver {
       title: 'LIDIA LabFlow',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      builder: (context, child) => Column(
+      builder: (context, child) => Stack(
+        fit: StackFit.expand,
         children: [
-          if (controller.authenticated)
-            Material(
-              color: Theme.of(context).colorScheme.primaryContainer,
-              child: SafeArea(
-                bottom: false,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: Text(
-                      'Laboratorio activo: ${controller.user!.laboratory}',
-                      key: const Key('active-laboratory'),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+          ExcludeSemantics(
+            excluding: controller.checkingSession,
+            child: Column(
+              children: [
+                if (controller.authenticated && !controller.checkingSession)
+                  Material(
+                    color: Theme.of(context).colorScheme.primaryContainer,
+                    child: SafeArea(
+                      bottom: false,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: Text(
+                            'Laboratorio activo: ${controller.user!.laboratory}',
+                            key: const Key('active-laboratory'),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
                     ),
+                  ),
+                Expanded(child: child!),
+              ],
+            ),
+          ),
+          if (controller.checkingSession)
+            const Positioned.fill(
+              child: Material(
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircularProgressIndicator(),
+                      SizedBox(height: 16),
+                      Text('Comprobando sesión…'),
+                    ],
                   ),
                 ),
               ),
             ),
-          Expanded(child: child!),
         ],
       ),
       home: _home(),
@@ -105,7 +134,10 @@ class _LabFlowAppState extends State<LabFlowApp> with WidgetsBindingObserver {
     }
     return controller.signedIn
         ? LaboratoryScreen(controller: controller)
-        : LoginScreen(controller: controller);
+        : LoginScreen(
+            controller: controller,
+            googleIdentityProvider: widget.googleIdentityProvider,
+          );
   }
 
   Widget _retry(String message, Future<void> Function() action) => Scaffold(

@@ -1,0 +1,34 @@
+{
+  "task": "HU-06.01",
+  "status": "complete",
+  "source_commit": "b1126bb6e46f16f2f4fdf28a1a274e95d7126e24",
+  "device_model": "RMX5566",
+  "android_release": "16",
+  "google_play_services_present": true,
+  "account_chosen_by_owner_on_phone": true,
+  "google_identity_received": true,
+  "server_audience_matches": true,
+  "lidia_session_created_by_probe": false,
+  "tokens_or_account_details_recorded": false,
+  "certificate_sha1": "89:4B:10:4D:E5:C7:C2:2A:06:A0:BC:7C:83:A0:D1:47:B2:3E:74:6C",
+  "sdk_probe_apk_sha256": "CD25B6CE32F7F21014365FB2E71F74DFB684FDFFD9884E840E0E12093A8B2FB6",
+  "build": {
+    "command": "flutter build apk --profile --no-pub --target=integration_test/hu06_google_test.dart --dart-define-from-file=config/google.android.local.json --dart-define=RUN_GOOGLE_ANDROID_ACCEPTANCE=true",
+    "log": "build/HU-06-android-sdk-build.log",
+    "log_sha256": "ABB5189DA04A325FDD953D1E6857C1E942305526A1E4DE5A6602EA7955F31634"
+  },
+  "acceptance": {
+    "command": "flutter drive --profile --no-pub --use-application-binary=build/evidence/hu06/google-sdk-profile.apk --driver=test_driver/hu06_driver.dart --target=integration_test/hu06_google_test.dart -d ANDROID_DEVICE --dart-define-from-file=config/google.android.local.json --dart-define=RUN_GOOGLE_ANDROID_ACCEPTANCE=true",
+    "exit_code": 0,
+    "result": "All tests passed",
+    "log": "build/HU-06-android-sdk-drive.log",
+    "log_sha256": "28E19DEB8260D79E02AD5CA175497EA85DB23F4ADC9E74B6148012898F478043",
+    "report": "build/evidence/hu06/android-google-result.json",
+    "report_sha256": "CE09712C33BACA3FB54C61A2CBEA4FF127BE3A91D455029E630D5B2B9AD97C01"
+  },
+  "full_application_installed_after_probe": true,
+  "full_application_apk_sha256": "24326B24E1A3DDACD2AA340EFCD15921AA8A8F8E91ECE6C887F86D9AB36491F8",
+  "installed_application_with_different_signature_replaced_with_explicit_user_authorization": true,
+  "remaining_story_acceptance": "Real LIDIA login and SMTP recovery deferred by Freddy on 2026-10-22 while Railway connection is under maintenance.",
+  "clickup_update_pending": "Connector daily quota reached; do not treat parent story as complete."
+}

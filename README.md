@@ -87,3 +87,18 @@ Tareas: [HU-05](https://app.clickup.com/t/86bchrq62),
 [HU-05.03](https://app.clickup.com/t/86bchxk1b),
 [HU-05.04](https://app.clickup.com/t/86bchxk1d) y
 [HU-05.05](https://app.clickup.com/t/86bchxk1c).
+
+## HU-06: Google y recuperación de acceso
+
+El botón **Continuar con Google** solicita una identidad mediante el SDK Android.
+El intercambio con Laravel de HU-06.02 crea la sesión LIDIA usando los permisos
+del backend y conserva el acceso por contraseña. Detalle y validación local en
+[HU-06](docs/HU-06.md). Configurar el Client ID web,
+registrar la firma Android y comprobar el APK físico según la
+[guía de HU-06.01](docs/HU-06.01-google-android.md).
+
+**Olvidé mi contraseña** envía la solicitud a la API y orienta a completar el
+cambio en el navegador. Al regresar, la app revalida su sesión con Laravel:
+oculta el contenido mientras comprueba, retira accesos revocados y conserva la
+pantalla abierta si los permisos siguen válidos. Los errores permiten reintentar
+sin mostrar datos de otra sesión ni diagnósticos privados.

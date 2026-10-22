@@ -1,203 +1,404 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
-import '../models/models.dart';
+import '../models/order_consultation.dart';
+import '../models/result_draft.dart';
 import '../services/app_controller.dart';
-import '../widgets/common.dart';
+import '../services/result_draft_editor.dart';
 
 class CaptureResultsScreen extends StatefulWidget {
-  const CaptureResultsScreen({super.key, required this.controller, required this.orderId});
+  const CaptureResultsScreen({
+    super.key,
+    required this.controller,
+    required this.target,
+  });
   final AppController controller;
-  final String orderId;
+  final OrderWorkTarget target;
   @override
   State<CaptureResultsScreen> createState() => _CaptureResultsScreenState();
 }
 
 class _CaptureResultsScreenState extends State<CaptureResultsScreen> {
-  CaptureOrder? _order;
-  final Map<String, TextEditingController> _fields = {};
-  final Map<String, String?> _selections = {};
-  bool _loading = true;
-  bool _busy = false;
-  bool _confirmWarnings = false;
-  String _signatureMode = 'none';
-  ResultsReview? _review;
+  late final ResultDraftEditor editor;
+  bool _allowExit = false, _asking = false;
 
   @override
-  void initState() { super.initState(); _load(); }
+  void initState() {
+    super.initState();
+    editor = ResultDraftEditor(widget.controller, widget.target);
+    unawaited(editor.load());
+  }
+
   @override
-  void dispose() { for (final controller in _fields.values) { controller.dispose(); } super.dispose(); }
-
-  Future<void> _load() async {
-    setState(() => _loading = true);
-    try {
-      final order = await widget.controller.labApi.captureOrder(widget.orderId);
-      for (final detail in order.details) {
-        for (final parameter in detail.parameters) {
-          final key = '${detail.id}:${parameter.id}';
-          if (parameter.captureType == 'seleccion') {
-            _selections[key] = parameter.options.contains(parameter.value) ? parameter.value : null;
-          } else {
-            final controller = TextEditingController(text: parameter.value ?? '');
-            controller.addListener(_invalidateReview);
-            _fields[key] = controller;
-          }
-        }
-      }
-      if (mounted) setState(() {
-        _order = order;
-        _signatureMode = widget.controller.user?.hasDigitalSignature == true ? 'digital' : 'none';
-      });
-    } catch (error) { if (mounted) showApiError(context, error); }
-    finally { if (mounted) setState(() => _loading = false); }
+  void dispose() {
+    editor.dispose();
+    super.dispose();
   }
 
-  void _invalidateReview() {
-    if (_review != null && mounted) setState(() { _review = null; _confirmWarnings = false; });
-  }
-
-  List<Map<String, dynamic>> _results() {
-    final results = <Map<String, dynamic>>[];
-    for (final detail in _order!.details) {
-      for (final parameter in detail.parameters) {
-        final key = '${detail.id}:${parameter.id}';
-        results.add({
-          'detail_id': detail.id,
-          'parameter_id': parameter.id,
-          'value': parameter.captureType == 'seleccion' ? (_selections[key] ?? '') : (_fields[key]?.text.trim() ?? ''),
-        });
-      }
+  Future<void> _leave() async {
+    if (_asking || !mounted) return;
+    if (editor.busy && editor.pending != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Espera a que termine el guardado.')),
+      );
+      return;
     }
-    return results;
-  }
-
-  Future<void> _validate() async {
-    FocusScope.of(context).unfocus();
-    setState(() => _busy = true);
-    try {
-      final review = await widget.controller.labApi.reviewResults(widget.orderId, _results());
-      if (mounted) setState(() { _review = review; _confirmWarnings = false; });
-    } catch (error) { if (mounted) showApiError(context, error); }
-    finally { if (mounted) setState(() => _busy = false); }
-  }
-
-  Future<void> _release() async {
-    if (_review == null || (_review!.hasWarnings && !_confirmWarnings)) return;
-    final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
-      title: const Text('Liberar resultados'),
-      content: Text(_signatureMode == 'digital'
-          ? 'Se generará el reporte con tu firma digital. Confirma que todos los valores fueron revisados.'
-          : 'Se generará el reporte sin firma digital. Confirma que todos los valores fueron revisados.'),
-      actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')), FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Liberar'))],
-    ));
-    if (confirmed != true) return;
-    setState(() => _busy = true);
-    try {
-      final result = await widget.controller.labApi.releaseResults(orderId: widget.orderId, review: _review!, signatureMode: _signatureMode, confirmWarnings: _confirmWarnings);
-      if (!mounted) return;
-      final reportAvailable = result['report_available'] == true;
-      await showDialog<void>(context: context, builder: (context) => AlertDialog(
-        icon: const Icon(Icons.check_circle, color: Colors.green, size: 42),
-        title: const Text('Resultados guardados'),
-        content: Text(result['message']?.toString() ?? 'La operación terminó correctamente.'),
-        actions: [
-          if (reportAvailable) TextButton(onPressed: () async { Navigator.pop(context); try { await widget.controller.labApi.shareReport(widget.orderId); } catch (error) { if (this.context.mounted) showApiError(this.context, error); } }, child: const Text('Compartir PDF')),
-          FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Aceptar')),
-        ],
-      ));
-      if (mounted) Navigator.pop(context, true);
-    } catch (error) { if (mounted) showApiError(context, error); }
-    finally { if (mounted) setState(() => _busy = false); }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    if (_order == null) return const Scaffold(body: EmptyState(icon: Icons.error_outline, title: 'Orden no disponible', message: 'No se pudo cargar la orden.'));
-    final order = _order!;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Capturar resultados')),
-      body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 120), children: [
-        Card(child: ListTile(
-          leading: const CircleAvatar(child: Icon(Icons.person_outline)),
-          title: Text(order.patient.fullName, style: const TextStyle(fontWeight: FontWeight.bold)),
-          subtitle: Text('${order.patient.age} años · ${order.patient.gender}'),
-          trailing: StatusChip(status: order.summary.status),
-        )),
-        for (final detail in order.details) ...[
-          const SizedBox(height: 12),
-          Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(detail.studyName, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
-            const Divider(height: 26),
-            for (final parameter in detail.parameters) Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: _field(detail, parameter),
+    if (editor.hasUnsaved) {
+      _asking = true;
+      final leave = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: const Text('Hay cambios pendientes'),
+          content: Text(
+            editor.uncertain
+                ? 'El envío podría haberse guardado. Si sales, se perderán los valores temporales y tendrás que consultar el borrador del servidor al volver.'
+                : 'Si sales para cambiar de muestra, se perderán los valores que todavía no has guardado.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, false),
+              child: const Text('Seguir capturando'),
             ),
-          ]))),
-        ],
-        const SizedBox(height: 14),
-        if (_review == null) Card(color: const Color(0xFFEFF6FF), child: const Padding(
-          padding: EdgeInsets.all(16),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(Icons.fact_check_outlined, color: Colors.blue), SizedBox(width: 10), Expanded(child: Text('Los valores se validarán primero. Nada se guardará hasta que revises el resultado y pulses “Liberar”.'))]),
-        )),
-        if (_review != null) _reviewPanel(_review!),
-        const SizedBox(height: 14),
-        Text('Firma del reporte', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-        RadioGroup<String>(
-          groupValue: _signatureMode,
-          onChanged: (value) => setState(() => _signatureMode = value ?? 'none'),
-          child: Column(children: [
-            if (widget.controller.user?.hasDigitalSignature == true) const RadioListTile<String>(value: 'digital', title: Text('Con firma digital'), subtitle: Text('Inserta la firma configurada en el sistema web.')),
-            const RadioListTile<String>(value: 'none', title: Text('Sin firma digital'), subtitle: Text('El PDF conserva un sello de integridad, pero no muestra firma.')),
-          ]),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: const Text('Salir'),
+            ),
+          ],
         ),
-      ]),
-      bottomNavigationBar: SafeArea(child: Padding(padding: const EdgeInsets.all(12), child: ElevatedButton.icon(
-        onPressed: _busy ? null : (_review == null ? _validate : _release),
-        icon: Icon(_review == null ? Icons.fact_check_outlined : Icons.lock_outline),
-        label: Text(_busy ? 'Procesando…' : (_review == null ? 'Validar antes de guardar' : 'Liberar y generar reporte')),
-      ))),
+      );
+      _asking = false;
+      if (leave != true || !mounted) return;
+    }
+    if (!mounted) return;
+    setState(() => _allowExit = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) Navigator.of(context).pop();
+    });
+  }
+
+  Future<void> _compare() async {
+    FocusScope.of(context).unfocus();
+    final current = await editor.readLatest();
+    if (!mounted || current == null || !editor.ready) return;
+    final choice = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => ListenableBuilder(
+        listenable: editor,
+        builder: (_, _) => !editor.ready
+            ? AlertDialog(
+                title: const Text('La sesión no está disponible'),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(dialog),
+                    child: const Text('Cerrar'),
+                  ),
+                ],
+              )
+            : AlertDialog(
+                title: Text('Borrador actual · revisión ${current.revision}'),
+                content: SizedBox(
+                  width: 450,
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Compara antes de continuar. Conservar tus cambios requiere volver a revisar y confirmar la identidad.',
+                        ),
+                        Text(
+                          '${current.patientName} · Orden ${current.orderFolio} · Muestra ${current.target.sampleCode}',
+                        ),
+                        if (current.reason != null) Text(current.reason!),
+                        for (final field in current.fields)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: Text(
+                              '${field.name}\nServidor: ${current.values[field.key] ?? 'Pendiente'}\nTu captura: ${editor.values[field.key] ?? 'Pendiente'}',
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(dialog),
+                    child: const Text('Cancelar'),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.pop(dialog, false),
+                    child: const Text('Usar borrador del servidor'),
+                  ),
+                  if (current.canEdit)
+                    FilledButton(
+                      onPressed: () => Navigator.pop(dialog, true),
+                      child: const Text('Conservar mis cambios'),
+                    ),
+                ],
+              ),
+      ),
+    );
+    if (mounted && choice != null) editor.useLatest(keepChanges: choice);
+  }
+
+  Widget _identity(ResultDraft draft) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            draft.patientName,
+            key: const Key('draft-patient'),
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          Text('Paciente ${draft.patientFolio}'),
+          Text('Orden ${draft.orderFolio}'),
+          Text(
+            'Muestra ${draft.target.sampleCode}',
+            key: const Key('draft-sample'),
+          ),
+          Text(
+            'Recipiente: ${draft.container ?? 'Sin registrar'} · ${draft.sampleStatus}',
+          ),
+          Text('Borrador · revisión ${draft.revision}'),
+          if (draft.savedAt != null)
+            Text(
+              'Guardado: ${draft.savedAt!.toLocal().toString().substring(0, 19)}',
+            ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _field(DraftField field) {
+    final enabled = editor.canChange && !editor.reviewing;
+    final label =
+        '${field.name}${field.unit == null ? '' : ' (${field.unit})'}';
+    final decoration = InputDecoration(
+      labelText: label,
+      border: const OutlineInputBorder(),
+      errorText: editor.fieldError(field),
+      errorMaxLines: 4,
+      helperText: field.required
+          ? 'Requerido para liberar; puede quedar pendiente en el borrador.'
+          : null,
+      helperMaxLines: 3,
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (field.type == 'seleccion')
+            DropdownButtonFormField<String>(
+              key: ValueKey('draft-${editor.formEpoch}-${field.key}'),
+              initialValue: editor.values[field.key],
+              isExpanded: true,
+              decoration: decoration,
+              items: [
+                const DropdownMenuItem<String>(
+                  value: null,
+                  child: Text('Pendiente'),
+                ),
+                for (final option in field.options)
+                  DropdownMenuItem(value: option, child: Text(option)),
+              ],
+              onChanged: enabled
+                  ? (value) => editor.change(field, value)
+                  : null,
+            )
+          else
+            TextFormField(
+              key: ValueKey('draft-${editor.formEpoch}-${field.key}'),
+              initialValue: editor.values[field.key],
+              enabled: enabled,
+              maxLength: 255,
+              minLines: 1,
+              maxLines: field.type == 'texto' ? 3 : 1,
+              keyboardType: field.type == 'numero'
+                  ? const TextInputType.numberWithOptions(
+                      decimal: true,
+                      signed: true,
+                    )
+                  : TextInputType.text,
+              decoration: decoration,
+              onChanged: (value) => editor.change(field, value),
+            ),
+          for (final reference in field.references)
+            Text('Referencia: $reference'),
+          if (editor.draft!.warnings[field.key] != null &&
+              field.normalize(editor.values[field.key]) ==
+                  field.normalize(editor.draft!.values[field.key]))
+            Text(
+              editor.draft!.warnings[field.key]!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+        ],
+      ),
     );
   }
 
-  Widget _field(OrderDetail detail, LabParameter parameter) {
-    final key = '${detail.id}:${parameter.id}';
-    final label = '${parameter.name}${parameter.required ? ' *' : ''}';
-    if (parameter.captureType == 'seleccion') {
-      return DropdownButtonFormField<String>(
-        initialValue: _selections[key],
-        decoration: InputDecoration(labelText: label, helperText: parameter.referenceText),
-        items: parameter.options.map((option) => DropdownMenuItem(value: option, child: Text(option))).toList(),
-        onChanged: (value) => setState(() { _selections[key] = value; _review = null; _confirmWarnings = false; }),
+  Widget _body() {
+    if (!editor.ready) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            editor.contextValid
+                ? 'Comprobando sesión…'
+                : 'La sesión o el laboratorio cambió. Vuelve a abrir la muestra.',
+          ),
+        ),
       );
     }
-    return TextField(
-      controller: _fields[key],
-      keyboardType: parameter.captureType == 'numero' ? const TextInputType.numberWithOptions(decimal: true, signed: true) : TextInputType.text,
-      decoration: InputDecoration(labelText: label, suffixText: parameter.unit, helperText: parameter.referenceText == null ? null : 'Referencia: ${parameter.referenceText}'),
+    final draft = editor.draft;
+    if (draft == null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (editor.busy) const CircularProgressIndicator(),
+              if (editor.error != null) Text(editor.error!),
+              if (!editor.busy)
+                OutlinedButton(
+                  onPressed: editor.load,
+                  child: const Text('Volver a consultar'),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        _identity(draft),
+        if (draft.reason != null)
+          Padding(padding: const EdgeInsets.all(8), child: Text(draft.reason!)),
+        const Text(
+          'Puedes guardar avances parciales. El borrador se comparte con la web y no libera el informe.',
+        ),
+        for (final study in draft.studies) ...[
+          const SizedBox(height: 20),
+          Text(study.name, style: Theme.of(context).textTheme.titleLarge),
+          for (final field in study.fields) _field(field),
+        ],
+        if (editor.error != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text(
+              editor.error!,
+              key: const Key('draft-error'),
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
+        for (final entry in editor.errors.entries)
+          if (!entry.key.startsWith('resultados.') && !entry.key.contains(':'))
+            Text(entry.value.join('\n')),
+        if (editor.savedMessage != null)
+          Text(editor.savedMessage!, key: const Key('draft-saved')),
+        if (editor.reviewing) ...[
+          const Divider(),
+          Text(
+            'Revisar antes de guardar',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          _identity(draft),
+          for (final row in editor.changes)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(row.field.name),
+              subtitle: Text(
+                '${row.field.normalize(row.value) ?? 'Pendiente'}${row.field.unit == null ? '' : ' ${row.field.unit}'}',
+              ),
+            ),
+          CheckboxListTile(
+            key: const Key('draft-confirm'),
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Confirmo paciente, orden, muestra y valores.'),
+            value: editor.identityConfirmed,
+            onChanged: editor.busy || editor.uncertain || editor.conflict
+                ? null
+                : (value) => editor.confirmIdentity(value == true),
+          ),
+          if (editor.warningsNeeded)
+            CheckboxListTile(
+              key: const Key('draft-warnings'),
+              contentPadding: EdgeInsets.zero,
+              title: const Text(
+                'Revisé y confirmo los valores fuera del intervalo esperado.',
+              ),
+              value: editor.warningsConfirmed,
+              onChanged: editor.busy || editor.uncertain || editor.conflict
+                  ? null
+                  : (value) => editor.confirmWarnings(value == true),
+            ),
+          FilledButton.icon(
+            key: const Key('draft-save'),
+            onPressed: editor.canSave ? editor.save : null,
+            icon: const Icon(Icons.save_outlined),
+            label: Text(
+              editor.uncertain ? 'Reintentar guardado' : 'Guardar borrador',
+            ),
+          ),
+          if (!editor.uncertain && !editor.conflict)
+            TextButton(
+              onPressed: editor.busy ? null : editor.edit,
+              child: const Text('Modificar valores'),
+            ),
+        ] else if (draft.canEdit)
+          FilledButton.icon(
+            key: const Key('draft-review'),
+            onPressed: editor.canChange && editor.dirty
+                ? () {
+                    FocusScope.of(context).unfocus();
+                    editor.review();
+                  }
+                : null,
+            icon: const Icon(Icons.fact_check_outlined),
+            label: const Text('Revisar captura'),
+          ),
+        if (editor.conflict || editor.uncertain)
+          OutlinedButton(
+            key: const Key('draft-compare'),
+            onPressed: editor.busy ? null : _compare,
+            child: const Text('Comparar con borrador actual'),
+          ),
+        if (editor.busy)
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+        TextButton(
+          onPressed: _leave,
+          child: const Text('Volver para cambiar de muestra'),
+        ),
+        const SizedBox(height: 24),
+      ],
     );
   }
 
-  Widget _reviewPanel(ResultsReview review) {
-    final warnings = review.evaluations.where((item) => item['requires_confirmation'] == true).toList();
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Card(color: warnings.isEmpty ? const Color(0xFFF0FDF4) : const Color(0xFFFFFBEB), child: Padding(padding: const EdgeInsets.all(16), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(warnings.isEmpty ? Icons.check_circle_outline : Icons.warning_amber, color: warnings.isEmpty ? Colors.green : Colors.orange),
-        const SizedBox(width: 10),
-        Expanded(child: Text(warnings.isEmpty ? 'Validación correcta. Los resultados están listos para liberar.' : 'Se detectaron ${warnings.length} valores fuera del intervalo esperado.', style: const TextStyle(fontWeight: FontWeight.bold))),
-      ]))),
-      for (final item in warnings) Card(child: ListTile(
-        leading: Icon(item['level'] == 'extremo' ? Icons.error : Icons.warning, color: item['level'] == 'extremo' ? Colors.red : Colors.orange),
-        title: Text(item['parameter_name']?.toString() ?? 'Resultado', style: const TextStyle(fontWeight: FontWeight.bold)),
-        subtitle: Text(item['message']?.toString() ?? 'Revisa el valor capturado.'),
-      )),
-      if (warnings.isNotEmpty) Card(color: const Color(0xFFFFFBEB), child: CheckboxListTile(
-        value: _confirmWarnings,
-        onChanged: (value) => setState(() => _confirmWarnings = value == true),
-        title: const Text('Confirmo que revisé los valores señalados', style: TextStyle(fontWeight: FontWeight.bold)),
-        subtitle: const Text('Esta confirmación queda registrada en la base de datos.'),
-        controlAffinity: ListTileControlAffinity.leading,
-      )),
-      TextButton.icon(onPressed: _busy ? null : () => setState(() { _review = null; _confirmWarnings = false; }), icon: const Icon(Icons.edit), label: const Text('Modificar valores')),
-    ]);
-  }
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: editor,
+    builder: (context, _) => PopScope(
+      canPop:
+          _allowExit ||
+          (!editor.hasUnsaved && !(editor.busy && editor.pending != null)),
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) unawaited(_leave());
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Capturar resultados'),
+          leading: BackButton(onPressed: _leave),
+        ),
+        body: SafeArea(child: _body()),
+      ),
+    ),
+  );
 }

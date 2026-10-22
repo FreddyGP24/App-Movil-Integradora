@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../models/order_consultation.dart';
@@ -24,7 +25,7 @@ class OrderActionButton extends StatefulWidget {
   final OrderAction action;
   final String label;
   final IconData icon;
-  final ValueChanged<OrderWorkTarget>? onTarget;
+  final FutureOr<void> Function(OrderWorkTarget)? onTarget;
   final OrderActionService? service;
 
   @override

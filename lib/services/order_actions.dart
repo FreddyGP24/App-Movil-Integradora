@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/app_config.dart';
@@ -33,10 +34,21 @@ class OrderActionService {
     bool hasNativeHandler = false,
   }) {
     if (!controller.authenticated ||
-        controller.activeTenantId != order.summary.laboratoryId ||
-        !order.actions.consult) {
+        controller.activeTenantId != order.summary.laboratoryId) {
       return false;
     }
+    // The native draft endpoint authorizes its own GET/PUT, including servers
+    // which expose HU-17 without HU-15's optional action metadata.
+    if (action == OrderAction.capture && hasNativeHandler) {
+      return {'DUENO', 'QUIMICO'}.contains(controller.user?.role) &&
+          sample != null &&
+          sample.current &&
+          {'pendiente', 'parcial'}.contains(order.summary.status) &&
+          !order.samples.any((value) => value.status == 'rechazada') &&
+          (!order.actions.provided ||
+              (order.actions.consult && order.actions.capture));
+    }
+    if (!order.actions.consult) return false;
     if (action == OrderAction.scan) {
       return {'DUENO', 'QUIMICO'}.contains(controller.user?.role) &&
           hasNativeHandler &&
@@ -46,6 +58,7 @@ class OrderActionService {
     if (action == OrderAction.report) return order.actions.reports;
     return {'DUENO', 'QUIMICO'}.contains(controller.user?.role) &&
         order.actions.capture &&
+        !order.samples.any((value) => value.status == 'rechazada') &&
         {'pendiente', 'parcial'}.contains(order.summary.status) &&
         (sample == null ||
             (sample.current &&
@@ -72,7 +85,7 @@ class OrderActionService {
     required OrderConsultation shownOrder,
     required OrderAction action,
     String? sampleId,
-    void Function(OrderWorkTarget)? onTarget,
+    FutureOr<void> Function(OrderWorkTarget)? onTarget,
   }) async {
     final accountId = controller.user?.id;
     final labId = shownOrder.summary.laboratoryId;
@@ -129,7 +142,7 @@ class OrderActionService {
     }
 
     if (onTarget != null && freshSample != null) {
-      onTarget(freshSample.target);
+      await onTarget(freshSample.target);
       return;
     }
     if (action == OrderAction.scan) throw _denied();

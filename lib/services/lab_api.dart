@@ -6,6 +6,8 @@ import 'package:share_plus/share_plus.dart';
 import '../models/models.dart';
 import '../models/order_consultation.dart';
 import '../models/report_catalog.dart';
+import '../models/sample_resolution.dart';
+import '../models/result_draft.dart';
 import 'api_client.dart';
 
 class LabApi {
@@ -178,6 +180,51 @@ class LabApi {
     return SampleConsultation(order: order, sample: matches.single);
   }
 
+  Future<SampleConsultation> resolveSample(
+    String code, {
+    required String laboratoryId,
+  }) async {
+    if (!SampleResolution.validCode(code) || laboratoryId.isEmpty) {
+      throw ApiException(
+        'Escribe el código completo, sin espacios (máximo 50 caracteres).',
+        statusCode: 422,
+        code: 'CODIGO_INVALIDO',
+      );
+    }
+    final response = await _client.get(
+      '/muestras/resolver',
+      query: {'codigo': code},
+    );
+    try {
+      final identity = SampleResolution(response, code);
+      if (!identity.current ||
+          !{
+            'preparada',
+            'recolectada',
+            'recibida',
+            'procesada',
+          }.contains(identity.status)) {
+        throw ApiException(
+          'La muestra está rechazada, cancelada o no está vigente. Revisa otra etiqueta.',
+          statusCode: 422,
+          code: 'MUESTRA_NO_VIGENTE',
+        );
+      }
+      final result = await sampleConsultation(
+        identity.orderId,
+        identity.sampleId,
+        laboratoryId: laboratoryId,
+      );
+      if (!identity.matches(result)) throw const FormatException();
+      return result;
+    } on FormatException {
+      throw ApiException(
+        'La identidad de la etiqueta no coincide con la muestra. Reintenta la consulta.',
+        code: 'RESPUESTA_INVALIDA',
+      );
+    }
+  }
+
   Future<List<Map<String, dynamic>>> _collection(
     String path, {
     Map<String, dynamic>? query,
@@ -205,6 +252,70 @@ class LabApi {
     return CaptureOrder.fromJson(
       Map<String, dynamic>.from(json['order'] as Map),
     );
+  }
+
+  Future<ResultDraft> resultsDraft(OrderWorkTarget target) async {
+    final response = await _client.get(
+      '/ordenes/${Uri.encodeComponent(target.orderId)}/borrador',
+    );
+    return _draftResponse(response, target);
+  }
+
+  Future<ResultDraft> saveResultsDraft(DraftSaveAttempt attempt) async {
+    if (!attempt.draft.canEdit ||
+        attempt.draft.token == null ||
+        attempt.values.isEmpty ||
+        !RegExp(
+          r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
+        ).hasMatch(attempt.requestId)) {
+      throw ApiException(
+        'Revisa el borrador y confirma la identidad antes de guardar.',
+      );
+    }
+    final allowed = {
+      for (final field in attempt.draft.fields) field.key: field,
+    };
+    final keys = <String>{};
+    if (attempt.values.any(
+      (row) =>
+          !identical(allowed[row.field.key], row.field) ||
+          !keys.add(row.field.key),
+    )) {
+      throw ApiException('Los parámetros no corresponden a la muestra.');
+    }
+    final response = await _client.put(
+      '/ordenes/${Uri.encodeComponent(attempt.draft.target.orderId)}/borrador',
+      data: attempt.toJson(),
+      idempotencyKey: attempt.requestId,
+    );
+    final result = _draftResponse(response, attempt.draft.target);
+    if (result.revision != attempt.draft.revision + 1 ||
+        result.savedAt == null ||
+        attempt.values.any(
+          (row) =>
+              row.field.normalize(result.values[row.field.key]) !=
+              row.field.normalize(row.value),
+        )) {
+      throw ApiException(
+        'No se pudo confirmar el contenido guardado. Reintenta el mismo envío.',
+        code: 'RESPUESTA_INVALIDA',
+      );
+    }
+    return result;
+  }
+
+  ResultDraft _draftResponse(
+    Map<String, dynamic> response,
+    OrderWorkTarget target,
+  ) {
+    try {
+      return ResultDraft.fromResponse(response, target);
+    } on FormatException {
+      throw ApiException(
+        'La identidad o los parámetros del borrador no coinciden con la muestra.',
+        code: 'RESPUESTA_INVALIDA',
+      );
+    }
   }
 
   Future<NarrativeDraft> interpretNarrative({

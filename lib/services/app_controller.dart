@@ -4,6 +4,7 @@ import '../models/models.dart';
 import 'api_client.dart';
 import 'lab_api.dart';
 import 'secure_store.dart';
+import 'google_identity.dart';
 
 class AppController extends ChangeNotifier {
   AppController({
@@ -32,12 +33,14 @@ class AppController extends ChangeNotifier {
   bool clearingSession = false;
   bool cleanupRequired = false;
   bool selectingLaboratory = false;
+  bool checkingSession = false;
   int navigationVersion = 0;
   int _version = 0;
   bool _disposed = false;
   _SessionContext? _context;
   Timer? _expiryTimer;
   Future<void>? _ending;
+  Future<void>? _resuming;
   Future<void> _storageQueue = Future.value();
 
   bool get signedIn => user != null;
@@ -65,7 +68,10 @@ class AppController extends ChangeNotifier {
         code: 'ALMACENAMIENTO_SEGURO',
       );
     }
-    if (_disposed || _ending != null || selectingLaboratory) {
+    if (_disposed ||
+        _ending != null ||
+        selectingLaboratory ||
+        checkingSession) {
       throw ApiException(
         'Espera a que termine la operación actual.',
         code: 'CONTEXTO_CAMBIADO',
@@ -133,19 +139,32 @@ class AppController extends ChangeNotifier {
     }
   }
 
-  Future<void> login({required String email, required String password}) async {
+  Future<void> login({required String email, required String password}) =>
+      _login('/auth/login', {
+        'correo': email.trim().toLowerCase(),
+        'password': password,
+      });
+
+  Future<void> loginWithGoogle(GoogleIdToken identity) {
+    if (identity.idToken.isEmpty || identity.idToken.length > 16384) {
+      throw ApiException(
+        'Google no pudo confirmar tu identidad. Intenta de nuevo.',
+        code: 'VALIDACION',
+        statusCode: 422,
+      );
+    }
+    return _login('/auth/google', {'id_token': identity.idToken});
+  }
+
+  Future<void> _login(String path, Map<String, dynamic> credentials) async {
     _available();
     final version = ++_version;
     final device = await _storage(store.deviceId);
     _checkVersion(version);
     final data = _data(
       await apiClient.post(
-        '/auth/login',
-        data: {
-          'correo': email.trim().toLowerCase(),
-          'password': password,
-          'dispositivo': 'Flutter Android $device',
-        },
+        path,
+        data: {...credentials, 'dispositivo': 'Flutter Android $device'},
       ),
     );
     final token = data['token'];
@@ -165,6 +184,38 @@ class AppController extends ChangeNotifier {
     } catch (_) {
       if (token is String) await apiClient.revoke(token);
       rethrow;
+    }
+  }
+
+  static const recoveryMessage =
+      'Si la cuenta puede recuperar su acceso, recibirá un correo con los pasos a seguir. Si usas exclusivamente Google, inicia sesión con Google; este formulario no cambia tu contraseña de Google ni crea una contraseña local.';
+
+  static bool validRecoveryEmail(String value) =>
+      value.trim().length <= 254 &&
+      RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(value.trim());
+
+  Future<void> requestPasswordRecovery(String email) async {
+    _available();
+    if (!validRecoveryEmail(email)) {
+      throw ApiException(
+        'Escribe un correo válido.',
+        code: 'VALIDACION',
+        statusCode: 422,
+      );
+    }
+    final response = await apiClient.post(
+      '/auth/forgot-password',
+      data: {'correo': email.trim().toLowerCase()},
+      expectedStatus: 202,
+    );
+    final data = response['data'];
+    if (data is! Map ||
+        data['mensaje'] is! String ||
+        (data['mensaje'] as String).trim().isEmpty) {
+      throw ApiException(
+        'El servidor devolvió una respuesta inválida.',
+        code: 'RESPUESTA_INVALIDA',
+      );
     }
   }
 
@@ -308,6 +359,67 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  Future<void> revalidateSessionOnResume() {
+    if (_resuming != null) return _resuming!;
+    if (_context == null ||
+        initializing ||
+        clearingSession ||
+        selectingLaboratory) {
+      return checkExpiration();
+    }
+    final pending = _revalidateSession();
+    _resuming = pending.whenComplete(() => _resuming = null);
+    return _resuming!;
+  }
+
+  Future<void> _revalidateSession() async {
+    await checkExpiration();
+    final current = _context;
+    if (current == null || _disposed) return;
+    final version = _version;
+    checkingSession = true;
+    apiClient.suspendSession();
+    _notify();
+    try {
+      final data = _data(await apiClient.get('/auth/me', token: current.token));
+      _checkVersion(version);
+      final next = _parse(data, token: current.token);
+      if (!next.expiresAt.isAfter(_now()) || next.user.id != current.user.id) {
+        await _endSession('Tu sesión ya no es válida. Inicia sesión de nuevo.');
+        return;
+      }
+      final changed =
+          next.tenantId != current.tenantId ||
+          !listEquals(
+            next.laboratories.map((l) => '${l.id}:${l.role}').toList(),
+            current.laboratories.map((l) => '${l.id}:${l.role}').toList(),
+          );
+      if (changed) {
+        _activate(next);
+      } else {
+        // Preserve the current route and unsaved form when its identity/role is unchanged.
+        _context = next;
+        user = next.user;
+        laboratories = next.laboratories;
+        apiClient.resumeSession(tenantId: next.tenantId);
+        _armExpiry();
+      }
+    } on ApiException catch (error) {
+      if (version != _version) return;
+      if (error.statusCode == 401) {
+        await _endSession('Tu sesión ya no es válida. Inicia sesión de nuevo.');
+      } else {
+        // Keep only the encrypted credential for an explicit retry; hide clinical routes.
+        _clearContext();
+        navigationVersion++;
+        initializationError = error.message;
+      }
+    } finally {
+      checkingSession = false;
+      _notify();
+    }
+  }
+
   ApiException _expired() => ApiException(
     'Tu sesión venció. Vuelve a iniciar sesión.',
     statusCode: 401,
@@ -329,6 +441,7 @@ class AppController extends ChangeNotifier {
     _clearContext();
     initializing = false;
     selectingLaboratory = false;
+    checkingSession = false;
     initializationError = null;
     clearingSession = true;
     sessionMessage = message;
@@ -408,7 +521,8 @@ class AppController extends ChangeNotifier {
         }
         return Laboratory.fromJson(Map<String, dynamic>.from(value));
       }).toList();
-      if (labs.map((lab) => lab.id).toSet().length != labs.length) {
+      if (labs.isEmpty ||
+          labs.map((lab) => lab.id).toSet().length != labs.length) {
         throw const FormatException();
       }
       Laboratory? active;

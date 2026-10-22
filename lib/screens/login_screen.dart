@@ -3,10 +3,19 @@ import 'package:flutter/services.dart';
 
 import '../services/api_client.dart';
 import '../services/app_controller.dart';
+import '../services/google_identity.dart';
+import 'password_recovery_screen.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key, required this.controller});
+  const LoginScreen({
+    super.key,
+    required this.controller,
+    this.googleIdentityProvider,
+    this.onGoogleIdentity,
+  });
   final AppController controller;
+  final GoogleIdentityProvider? googleIdentityProvider;
+  final Future<void> Function(GoogleIdToken)? onGoogleIdentity;
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
@@ -17,6 +26,8 @@ class _LoginScreenState extends State<LoginScreen> {
   final _password = TextEditingController();
   bool _busy = false;
   bool _obscure = true;
+  late final _google = widget.googleIdentityProvider ?? GoogleIdentityService();
+  bool _googleBusy = false;
 
   @override
   void dispose() {
@@ -28,6 +39,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _submit() async {
     if (_busy || !_formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
+    ScaffoldMessenger.of(context).clearSnackBars();
     setState(() => _busy = true);
     try {
       await widget.controller.login(
@@ -45,9 +57,67 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         );
       }
+    } catch (_) {
+      _showGoogleMessage('No se pudo completar el acceso. Intenta de nuevo.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _continueWithGoogle() async {
+    if (_busy) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _busy = true;
+      _googleBusy = true;
+    });
+    try {
+      final identity = await _google.authenticate();
+      if (!mounted) return;
+      if (identity == null) {
+        _showGoogleMessage(
+          'Acceso con Google cancelado. Puedes intentar de nuevo.',
+        );
+      } else if (widget.onGoogleIdentity case final exchange?) {
+        await exchange(identity);
+      } else {
+        await widget.controller.loginWithGoogle(identity);
+        if (mounted) _password.clear();
+        TextInput.finishAutofillContext(shouldSave: false);
+      }
+    } on GoogleAccessException catch (error) {
+      _showGoogleMessage(error.message);
+    } on ApiException catch (error) {
+      _showGoogleMessage(error.message);
+    } catch (_) {
+      _showGoogleMessage('No se pudo completar el acceso. Intenta de nuevo.');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _googleBusy = false;
+        });
+      }
+    }
+  }
+
+  void _showGoogleMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _openRecovery() async {
+    _password.clear();
+    TextInput.finishAutofillContext(shouldSave: false);
+    FocusScope.of(context).unfocus();
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PasswordRecoveryScreen(controller: widget.controller),
+      ),
+    );
+    if (mounted) _password.clear();
   }
 
   @override
@@ -135,7 +205,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 22),
                     ElevatedButton(
                       onPressed: _busy ? null : _submit,
-                      child: _busy
+                      child: _busy && !_googleBusy
                           ? const SizedBox.square(
                               dimension: 22,
                               child: CircularProgressIndicator(
@@ -148,7 +218,22 @@ class _LoginScreenState extends State<LoginScreen> {
                               style: TextStyle(fontWeight: FontWeight.bold),
                             ),
                     ),
+                    const SizedBox(height: 14),
+                    OutlinedButton(
+                      key: const Key('continue-with-google'),
+                      onPressed: _busy ? null : _continueWithGoogle,
+                      child: _googleBusy
+                          ? const SizedBox.square(
+                              dimension: 22,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Text('Continuar con Google'),
+                    ),
                     const SizedBox(height: 20),
+                    TextButton(
+                      onPressed: _busy ? null : _openRecovery,
+                      child: const Text('Olvidé mi contraseña'),
+                    ),
                     const Row(
                       children: [
                         Icon(
