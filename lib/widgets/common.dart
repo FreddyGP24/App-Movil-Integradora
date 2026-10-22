@@ -33,6 +33,13 @@ class StatusChip extends StatelessWidget {
       'completado' => (Colors.green, 'Completado'),
       'parcial' => (Colors.orange, 'Parcial'),
       'pendiente' => (Colors.blue, 'Pendiente'),
+      'cancelado' => (Colors.grey, 'Cancelado'),
+      'preparada' => (Colors.blue, 'Preparada'),
+      'recolectada' => (Colors.blue, 'Recolectada'),
+      'recibida' => (Colors.teal, 'Recibida'),
+      'procesada' => (Colors.green, 'Procesada'),
+      'rechazada' => (Colors.red, 'Rechazada'),
+      'cancelada' => (Colors.grey, 'Cancelada'),
       _ => (Colors.grey, status),
     };
     return Chip(label: Text(label), side: BorderSide(color: color.withValues(alpha: .3)), backgroundColor: color.withValues(alpha: .1), labelStyle: TextStyle(color: color.shade700, fontWeight: FontWeight.bold));

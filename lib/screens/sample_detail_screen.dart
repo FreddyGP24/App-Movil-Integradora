@@ -1,0 +1,161 @@
+import 'package:flutter/material.dart';
+import '../models/order_consultation.dart';
+import '../services/app_controller.dart';
+import '../services/order_actions.dart';
+import '../widgets/common.dart';
+import '../widgets/laboratory_query.dart';
+import '../widgets/order_action_button.dart';
+
+class SampleDetailScreen extends StatelessWidget {
+  const SampleDetailScreen({
+    super.key,
+    required this.controller,
+    required this.orderId,
+    required this.sampleId,
+    this.onScan,
+    this.onCapture,
+    this.actionService,
+  });
+  final AppController controller;
+  final String orderId;
+  final String sampleId;
+  final ValueChanged<OrderWorkTarget>? onScan;
+  final ValueChanged<OrderWorkTarget>? onCapture;
+  final OrderActionService? actionService;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Detalle de la muestra')),
+    body: LaboratoryQuery<SampleConsultation>(
+      controller: controller,
+      queryId: '$orderId:$sampleId',
+      load: (tenant) => controller.labApi.sampleConsultation(
+        orderId,
+        sampleId,
+        laboratoryId: tenant,
+      ),
+      builder: (context, data, reload) {
+        final sample = data.sample;
+        return RefreshIndicator(
+          onRefresh: reload,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text(
+                sample.code,
+                key: const Key('sample-code'),
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: StatusChip(status: sample.status),
+              ),
+              if (!sample.current)
+                const Text(
+                  'Recipiente no vigente',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        data.order.summary.patientName,
+                        key: const Key('sample-patient'),
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      Text('Orden ${data.order.summary.folio}'),
+                      Text(
+                        'Nacimiento: ${data.order.patientBirthDate} · ${data.order.patientGender}',
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Tipo de muestra: ${sample.type ?? 'Sin registrar'}',
+                      ),
+                      Text(
+                        'Recipiente: ${sample.container ?? 'Sin registrar'}',
+                      ),
+                      Text('Aditivo: ${sample.additive ?? 'Sin registrar'}'),
+                      Text(
+                        sample.collectedAt == null
+                            ? 'Sin toma registrada'
+                            : 'Toma: ${sample.collectedAt!.toLocal().toString().substring(0, 16)}',
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Estudios asociados',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              if (sample.studies.isEmpty)
+                const Text('Sin estudios asociados a este recipiente.'),
+              for (final study in sample.studies)
+                Card(
+                  child: ListTile(
+                    key: ValueKey('sample-study-${study.detailId}'),
+                    title: Text(study.name),
+                  ),
+                ),
+              if (onScan != null &&
+                  OrderActionService.available(
+                    controller,
+                    data.order,
+                    OrderAction.scan,
+                    sample: sample,
+                    hasNativeHandler: true,
+                  ))
+                OrderActionButton(
+                  key: const Key('sample-scan'),
+                  controller: controller,
+                  order: data.order,
+                  sample: sample,
+                  action: OrderAction.scan,
+                  onTarget: onScan,
+                  icon: Icons.qr_code_scanner,
+                  label: 'Escanear etiqueta',
+                  service: actionService,
+                ),
+              if (OrderActionService.available(
+                controller,
+                data.order,
+                OrderAction.capture,
+                sample: sample,
+              ))
+                OrderActionButton(
+                  key: const Key('sample-capture'),
+                  controller: controller,
+                  order: data.order,
+                  sample: sample,
+                  action: OrderAction.capture,
+                  onTarget: onCapture,
+                  icon: Icons.edit_note,
+                  label: 'Capturar resultados',
+                  service: actionService,
+                ),
+              OutlinedButton.icon(
+                onPressed: reload,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Actualizar muestra'),
+              ),
+            ],
+          ),
+        );
+      },
+    ),
+  );
+}

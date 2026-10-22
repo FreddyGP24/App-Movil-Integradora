@@ -47,8 +47,9 @@ class Patient {
 }
 
 class OrderSummary {
-  const OrderSummary({required this.id, required this.status, required this.patientId, required this.patientName, required this.createdAt, required this.reportAvailable, this.doctor, this.signatureType, this.emailedAt});
+  const OrderSummary({required this.id, required this.status, required this.patientId, required this.patientName, required this.createdAt, required this.reportAvailable, this.folio = '', this.doctor, this.signatureType, this.emailedAt});
   final String id;
+  final String folio;
   final String status;
   final String patientId;
   final String patientName;
@@ -59,6 +60,7 @@ class OrderSummary {
   final String? emailedAt;
   factory OrderSummary.fromJson(Map<String, dynamic> json, {String? patientId, String? patientName}) => OrderSummary(
         id: json['id'] as String,
+        folio: json['folio'] as String? ?? '',
         status: (json['estatus'] ?? json['status'] ?? '') as String,
         patientId: (json['paciente']?['id'] ?? json['patient_id'] ?? patientId ?? '') as String,
         patientName: (json['paciente']?['nombre_completo'] ?? json['patient_name'] ?? patientName ?? '') as String,

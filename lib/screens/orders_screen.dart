@@ -1,60 +1,336 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
-import '../models/models.dart';
+import '../models/order_consultation.dart';
+import '../services/api_client.dart';
 import '../services/app_controller.dart';
 import '../widgets/common.dart';
-import 'capture_results_screen.dart';
+import 'order_detail_screen.dart';
 
 class OrdersScreen extends StatefulWidget {
-  const OrdersScreen({super.key, required this.controller});
+  const OrdersScreen({super.key, required this.controller, this.onOpenOrder});
   final AppController controller;
+  final ValueChanged<String>? onOpenOrder;
   @override
   State<OrdersScreen> createState() => _OrdersScreenState();
 }
 
 class _OrdersScreenState extends State<OrdersScreen> {
-  List<OrderSummary> _orders = [];
+  final _search = TextEditingController();
+  Timer? _debounce;
+  OrderPage? _result;
+  String? _tenant;
+  String? _account;
+  String? _status;
+  String? _error;
+  int _page = 1;
+  int _request = 0;
   bool _loading = true;
-  @override
-  void initState() { super.initState(); _load(); }
+  bool _suspended = false;
 
-  Future<void> _load() async {
-    setState(() => _loading = true);
-    try {
-      final data = await widget.controller.labApi.orders();
-      if (mounted) setState(() => _orders = data);
-    } catch (error) { if (mounted) showApiError(context, error); }
-    finally { if (mounted) setState(() => _loading = false); }
+  @override
+  void initState() {
+    super.initState();
+    _tenant = widget.controller.activeTenantId;
+    _account = widget.controller.user?.id;
+    widget.controller.addListener(_contextChanged);
+    _load();
   }
 
   @override
-  Widget build(BuildContext context) => SafeArea(child: Column(children: [
-    Padding(padding: const EdgeInsets.fromLTRB(20, 20, 20, 12), child: Row(children: [
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Análisis móviles', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w900)),
-        const Text('Solo se muestran estudios habilitados por el laboratorio.', style: TextStyle(color: Color(0xFF64748B))),
-      ])),
-      IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
-    ])),
-    Expanded(child: _loading ? const Center(child: CircularProgressIndicator()) : _orders.isEmpty
-        ? const EmptyState(icon: Icons.science_outlined, title: 'Sin análisis habilitados', message: 'Activa “disponible_movil” en los estudios que deseas capturar desde la app.')
-        : RefreshIndicator(onRefresh: _load, child: ListView.builder(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-            itemCount: _orders.length,
-            itemBuilder: (context, index) {
-              final order = _orders[index];
-              return Card(child: ListTile(
-                leading: const CircleAvatar(child: Icon(Icons.biotech_outlined)),
-                title: Text(order.patientName, style: const TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: Text('Orden ${order.id.substring(0, 8).toUpperCase()}\n${order.createdAt}'),
+  void didUpdateWidget(covariant OrdersScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_contextChanged);
+      widget.controller.addListener(_contextChanged);
+      _tenant = widget.controller.activeTenantId;
+      _account = widget.controller.user?.id;
+      _suspended = false;
+      _search.clear();
+      _status = null;
+      _page = 1;
+      _load();
+    }
+  }
+
+  @override
+  void dispose() {
+    _request++;
+    widget.controller.removeListener(_contextChanged);
+    _debounce?.cancel();
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _contextChanged() {
+    final next = widget.controller.activeTenantId;
+    final account = widget.controller.user?.id;
+    if (next == _tenant && account == _account) {
+      if (widget.controller.authenticated) {
+        if (_suspended) {
+          _suspended = false;
+          _load();
+        }
+        return;
+      }
+      _request++;
+      _debounce?.cancel();
+      _suspended = true;
+      setState(() {
+        _result = null;
+        _loading = false;
+        _error = null;
+      });
+      return;
+    }
+    _request++;
+    _debounce?.cancel();
+    _search.clear();
+    setState(() {
+      _tenant = next;
+      _account = account;
+      _suspended = false;
+      _result = null;
+      _status = null;
+      _page = 1;
+      _error = null;
+      _loading = widget.controller.authenticated;
+    });
+    if (widget.controller.authenticated) _load();
+  }
+
+  Future<void> _load({int? page}) async {
+    final controller = widget.controller;
+    final tenant = controller.activeTenantId;
+    final request = ++_request;
+    _debounce?.cancel();
+    if (!controller.authenticated || tenant == null) {
+      if (mounted) {
+        setState(() {
+          _result = null;
+          _loading = false;
+        });
+      }
+      return;
+    }
+    setState(() {
+      _page = page ?? _page;
+      _loading = true;
+      _result = null;
+      _error = null;
+    });
+    try {
+      final result = await controller.labApi.ordersPage(
+        laboratoryId: tenant,
+        page: _page,
+        search: _search.text,
+        status: _status,
+      );
+      if (!mounted ||
+          request != _request ||
+          controller.activeTenantId != tenant ||
+          !controller.authenticated) {
+        return;
+      }
+      setState(() {
+        _result = result;
+        _loading = false;
+      });
+    } catch (error) {
+      if (!mounted ||
+          request != _request ||
+          controller.activeTenantId != tenant ||
+          !controller.authenticated) {
+        return;
+      }
+      setState(() {
+        _loading = false;
+        _error = error is ApiException
+            ? error.message
+            : 'No se pudo consultar el listado. Intenta de nuevo.';
+      });
+    }
+  }
+
+  void _searchChanged(String _) {
+    _debounce?.cancel();
+    _request++;
+    setState(() {
+      _result = null;
+      _loading = true;
+      _error = null;
+      _page = 1;
+    });
+    _debounce = Timer(const Duration(milliseconds: 400), _load);
+  }
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Órdenes',
+                          style: Theme.of(context).textTheme.headlineMedium
+                              ?.copyWith(fontWeight: FontWeight.w900),
+                        ),
+                        Text(widget.controller.user?.laboratory ?? ''),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Actualizar órdenes',
+                    onPressed: _loading ? null : () => _load(page: 1),
+                    icon: const Icon(Icons.refresh),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                key: const Key('orders-search'),
+                controller: _search,
+                inputFormatters: [LengthLimitingTextInputFormatter(150)],
+                onChanged: _searchChanged,
+                onSubmitted: (_) => _load(page: 1),
+                decoration: const InputDecoration(
+                  labelText: 'Folio o paciente',
+                  prefixIcon: Icon(Icons.search),
+                ),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                key: ValueKey(
+                  'orders-status-${_tenant ?? ''}-${_status ?? ''}',
+                ),
+                initialValue: _status ?? '',
+                decoration: const InputDecoration(labelText: 'Estado'),
+                items: const [
+                  DropdownMenuItem(value: '', child: Text('Todos los estados')),
+                  DropdownMenuItem(
+                    value: 'pendiente',
+                    child: Text('Pendiente'),
+                  ),
+                  DropdownMenuItem(value: 'parcial', child: Text('Parcial')),
+                  DropdownMenuItem(
+                    value: 'completado',
+                    child: Text('Completado'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'cancelado',
+                    child: Text('Cancelado'),
+                  ),
+                ],
+                onChanged: (value) {
+                  _status = value == '' ? null : value;
+                  _load(page: 1);
+                },
+              ),
+            ],
+          ),
+        ),
+        Expanded(child: _body()),
+        if (_result != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: Row(
+              children: [
+                TextButton(
+                  onPressed: _page > 1 ? () => _load(page: _page - 1) : null,
+                  child: const Text('Anterior'),
+                ),
+                Expanded(
+                  child: Text(
+                    'Página $_page · ${_result!.total} órdenes',
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                TextButton(
+                  onPressed: _result!.hasNext
+                      ? () => _load(page: _page + 1)
+                      : null,
+                  child: const Text('Siguiente'),
+                ),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
+
+  Widget _body() {
+    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_error != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(_error!, textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              FilledButton(onPressed: _load, child: const Text('Reintentar')),
+            ],
+          ),
+        ),
+      );
+    }
+    if (_result == null) return const SizedBox.shrink();
+    return RefreshIndicator(
+      onRefresh: () => _load(page: 1),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        children: [
+          if (_result!.items.isEmpty)
+            const EmptyState(
+              icon: Icons.receipt_long_outlined,
+              title: 'Sin órdenes',
+              message: 'No se encontraron órdenes con estos filtros.',
+            ),
+          for (final order in _result!.items)
+            Card(
+              child: ListTile(
+                key: ValueKey('order-${order.id}'),
+                leading: const CircleAvatar(
+                  child: Icon(Icons.receipt_long_outlined),
+                ),
+                title: Text(
+                  order.patientName,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                subtitle: Text(
+                  '${order.folio}\n${order.createdAt.toLocal().toString().substring(0, 16)}',
+                ),
                 isThreeLine: true,
                 trailing: StatusChip(status: order.status),
-                onTap: () async {
-                  await Navigator.push(context, MaterialPageRoute(builder: (_) => CaptureResultsScreen(controller: widget.controller, orderId: order.id)));
-                  _load();
+                onTap: () {
+                  if (widget.onOpenOrder != null) {
+                    widget.onOpenOrder!(order.id);
+                  } else {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => OrderDetailScreen(
+                          controller: widget.controller,
+                          orderId: order.id,
+                        ),
+                      ),
+                    );
+                  }
                 },
-              ));
-            },
-          ))),
-  ]));
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
