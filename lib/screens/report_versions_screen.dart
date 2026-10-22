@@ -49,19 +49,25 @@ class ReportVersionsScreen extends StatelessWidget {
                   key: ValueKey('report-version-${version.id}'),
                   title: Text('Versión ${version.number}'),
                   subtitle: Text(
-                    'Liberada · ${version.createdAt.toLocal()} · '
+                    'Liberada · ${version.pdfStatus.label} · ${version.createdAt.toLocal()} · '
                     '${version.signatureStatus == 'firmado' ? 'Firmada' : 'Firma autógrafa pendiente'}',
                   ),
-                  trailing: const Icon(Icons.picture_as_pdf_outlined),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => ReportPdfScreen(
-                        controller: controller,
-                        orderId: orderId,
-                        version: version,
-                      ),
-                    ),
+                  trailing: Icon(
+                    version.canOpen
+                        ? Icons.picture_as_pdf_outlined
+                        : Icons.hourglass_empty,
                   ),
+                  onTap: !version.canOpen
+                      ? null
+                      : () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => ReportPdfScreen(
+                              controller: controller,
+                              orderId: orderId,
+                              version: version,
+                            ),
+                          ),
+                        ),
                 ),
               ),
             const SizedBox(height: 12),

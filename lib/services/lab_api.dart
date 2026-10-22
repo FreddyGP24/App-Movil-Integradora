@@ -137,9 +137,17 @@ class LabApi {
     ReportVersion shown, {
     required String laboratoryId,
   }) async {
+    if (!shown.canOpen) {
+      throw ApiException(
+        'El PDF todavía no está disponible. Actualiza las versiones.',
+        statusCode: 409,
+        code: 'PDF_NO_DISPONIBLE',
+      );
+    }
     final fresh = await reportCatalog(orderId, laboratoryId: laboratoryId);
     final current = fresh.versions.where((version) => version.id == shown.id);
     if (current.length != 1 ||
+        !current.single.canOpen ||
         current.single.number != shown.number ||
         current.single.sha256 != shown.sha256 ||
         current.single.pdfPath != shown.pdfPath) {
@@ -151,7 +159,9 @@ class LabApi {
     }
     final Uint8List bytes;
     try {
-      bytes = await _client.pdfBytes(shown.pdfPath.replaceFirst('/api/v1', ''));
+      bytes = await _client.pdfBytes(
+        shown.pdfPath!.replaceFirst('/api/v1', ''),
+      );
     } on ApiException catch (error) {
       if (error.statusCode == 410) {
         throw ApiException(

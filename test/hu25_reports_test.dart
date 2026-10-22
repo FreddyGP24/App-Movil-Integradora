@@ -31,7 +31,7 @@ Map<String, dynamic> catalog({
     'estado': status,
     'versiones': [
       if (version)
-        {
+        <String, dynamic>{
           'id': reportId,
           'version': 1,
           'sha256': sha256.convert(pdf).toString(),
@@ -273,6 +273,40 @@ void main() {
       );
     },
   );
+
+  for (final state in ['pendiente', 'generando', 'fallido']) {
+    testWidgets('HU-25.01 una versión $state se muestra sin habilitar PDF', (
+      tester,
+    ) async {
+      final h = auth.Harness();
+      await tester.runAsync(() => listing.ready(h));
+      final response = catalog(status: state);
+      response['data']['versiones'][0]['estado_pdf'] = state;
+      response['data']['versiones'][0]['sha256'] = null;
+      response['data']['versiones'][0]['pdf_path'] = null;
+      h.server.handler = (r) => r.path.endsWith('/reportes')
+          ? Future.value(auth.json(response))
+          : null;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ReportVersionsScreen(
+            controller: h.controller,
+            orderId: orderId,
+            orderFolio: 'ORD-FICTICIA',
+          ),
+        ),
+      );
+      await pumpNetwork(tester);
+      final tile = tester.widget<ListTile>(
+        find.byKey(const ValueKey('report-version-$reportId')),
+      );
+      expect(tile.onTap, isNull);
+      await tester.tap(find.text('Versión 1'));
+      await pumpNetwork(tester);
+      expect(find.byType(ReportPdfScreen), findsNothing);
+      expect(h.server.requests.where((r) => r.path.endsWith('/pdf')), isEmpty);
+    });
+  }
 
   testWidgets(
     'HU-25.04 invalida una descarga pendiente al cambiar laboratorio',

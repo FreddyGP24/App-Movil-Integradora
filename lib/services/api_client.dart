@@ -308,6 +308,13 @@ class ApiClient {
         ).copyWith(headers: {'Accept': 'application/pdf'}),
       );
       final type = response.headers.value(Headers.contentTypeHeader);
+      if (response.statusCode == 202) {
+        throw ApiException(
+          'El PDF está en generación. Actualiza las versiones.',
+          statusCode: 202,
+          code: 'PDF_EN_GENERACION',
+        );
+      }
       if (type?.split(';').first.trim().toLowerCase() != 'application/pdf') {
         throw ApiException(
           'El servidor no devolvió un PDF autorizado.',

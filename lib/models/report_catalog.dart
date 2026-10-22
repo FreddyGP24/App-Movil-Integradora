@@ -5,12 +5,14 @@ class ReportCatalog {
     required this.tenantId,
     required this.status,
     required this.versions,
+    this.canShare = false,
   });
 
   final String orderId;
   final String tenantId;
   final ReportStatus status;
   final List<ReportVersion> versions;
+  final bool canShare;
 
   static ReportCatalog fromResponse(
     Map<String, dynamic> response, {
@@ -33,20 +35,27 @@ class ReportCatalog {
       throw const FormatException('Versiones incoherentes');
     }
     versions.sort((a, b) => b.number.compareTo(a.number));
+    if ((status == ReportStatus.draft && versions.isNotEmpty) ||
+        (status == ReportStatus.available && !versions.first.canOpen)) {
+      throw const FormatException('Estado y versión no coinciden');
+    }
     return ReportCatalog(
       orderId: orderId,
       tenantId: tenantId,
       status: status,
       versions: List.unmodifiable(versions),
+      canShare:
+          data['acciones'] is Map && data['acciones']['compartir'] == true,
     );
   }
 }
 
 enum ReportStatus {
   draft('Borrador'),
-  pending('Pendiente de liberación'),
+  pending('PDF en espera'),
   generating('PDF en generación'),
-  available('Liberado');
+  available('Liberado'),
+  failed('Error al generar PDF');
 
   const ReportStatus(this.label);
   final String label;
@@ -56,8 +65,19 @@ enum ReportStatus {
     'pendiente' => pending,
     'generando' => generating,
     'disponible' => available,
+    'fallido' => failed,
     _ => throw const FormatException('Estado de reporte desconocido'),
   };
+}
+
+enum PdfGenerationStatus {
+  pending('PDF en espera'),
+  generating('PDF en generación'),
+  ready('PDF disponible'),
+  failed('Error al generar PDF');
+
+  const PdfGenerationStatus(this.label);
+  final String label;
 }
 
 class ReportVersion {
@@ -69,15 +89,18 @@ class ReportVersion {
     required this.pdfPath,
     required this.signatureType,
     required this.signatureStatus,
+    this.pdfStatus = PdfGenerationStatus.ready,
   });
 
   final String id;
   final int number;
-  final String sha256;
+  final String? sha256;
   final DateTime createdAt;
-  final String pdfPath;
+  final String? pdfPath;
   final String signatureType;
   final String signatureStatus;
+  final PdfGenerationStatus pdfStatus;
+  bool get canOpen => pdfStatus == PdfGenerationStatus.ready;
 
   static final _uuid = RegExp(
     r'^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$',
@@ -93,15 +116,22 @@ class ReportVersion {
     final path = value['pdf_path'];
     final type = value['tipo_firma'];
     final state = value['estado_firma'];
+    final pdfStatus = switch (value['estado_pdf']) {
+      null || 'listo' => PdfGenerationStatus.ready,
+      'pendiente' => PdfGenerationStatus.pending,
+      'generando' => PdfGenerationStatus.generating,
+      'fallido' => PdfGenerationStatus.failed,
+      _ => throw const FormatException('Estado PDF desconocido'),
+    };
+    final ready = pdfStatus == PdfGenerationStatus.ready;
     if (id is! String ||
         !_uuid.hasMatch(id) ||
         number is! int ||
         number < 1 ||
-        hash is! String ||
-        !_hash.hasMatch(hash) ||
+        (ready ? hash is! String || !_hash.hasMatch(hash) : hash != null) ||
         created is! String ||
         !RegExp(r'(Z|[+-]\d{2}:\d{2})$').hasMatch(created) ||
-        path != '/api/v1/reportes/$id/pdf' ||
+        (ready ? path != '/api/v1/reportes/$id/pdf' : path != null) ||
         !{'electronica', 'autografa'}.contains(type) ||
         !{'firmado', 'pendiente_autografa'}.contains(state)) {
       throw const FormatException('Versión o acceso PDF inválido');
@@ -111,11 +141,12 @@ class ReportVersion {
     return ReportVersion(
       id: id,
       number: number,
-      sha256: hash,
+      sha256: hash as String?,
       createdAt: date.toUtc(),
-      pdfPath: path,
+      pdfPath: path as String?,
       signatureType: type as String,
       signatureStatus: state as String,
+      pdfStatus: pdfStatus,
     );
   }
 }
