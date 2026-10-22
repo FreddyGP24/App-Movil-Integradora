@@ -1,6 +1,7 @@
 import 'package:share_plus/share_plus.dart';
 
 import '../models/models.dart';
+import '../models/order_consultation.dart';
 import 'api_client.dart';
 
 class LabApi {
@@ -8,16 +9,29 @@ class LabApi {
   final ApiClient _client;
 
   Future<List<Patient>> patients({String query = ''}) async {
-    return (await _collection('/pacientes', query: query.trim().isEmpty ? null : {'q': query.trim()}))
-        .map(Patient.fromJson).toList();
+    return (await _collection(
+      '/pacientes',
+      query: query.trim().isEmpty ? null : {'q': query.trim()},
+    )).map(Patient.fromJson).toList();
   }
 
   Future<(Patient, List<OrderSummary>)> patient(String id) async {
     final json = await _client.get('/pacientes/$id');
-    final patient = Patient.fromJson(Map<String, dynamic>.from(json['data'] as Map));
-    final orderItems = await _collection('/ordenes', query: {'paciente_id': id});
+    final patient = Patient.fromJson(
+      Map<String, dynamic>.from(json['data'] as Map),
+    );
+    final orderItems = await _collection(
+      '/ordenes',
+      query: {'paciente_id': id},
+    );
     final orders = orderItems
-        .map((item) => OrderSummary.fromJson(Map<String, dynamic>.from(item as Map), patientId: patient.id, patientName: patient.fullName))
+        .map(
+          (item) => OrderSummary.fromJson(
+            Map<String, dynamic>.from(item as Map),
+            patientId: patient.id,
+            patientName: patient.fullName,
+          ),
+        )
         .toList();
     return (patient, orders);
   }
@@ -26,14 +40,58 @@ class LabApi {
     return (await _collection('/ordenes')).map(OrderSummary.fromJson).toList();
   }
 
-  Future<List<Map<String, dynamic>>> _collection(String path, {Map<String, dynamic>? query}) async {
+  Future<OrderPage> ordersPage({
+    required String laboratoryId,
+    int page = 1,
+    String search = '',
+    String? status,
+  }) async {
+    if (laboratoryId.isEmpty ||
+        page < 1 ||
+        search.trim().length > 150 ||
+        (status != null && !OrderListEntry.statuses.contains(status))) {
+      throw ApiException('Revisa los filtros de órdenes.');
+    }
+    final response = await _client.get(
+      '/ordenes',
+      query: {
+        'pagina': page,
+        'por_pagina': 25,
+        if (search.trim().isNotEmpty) 'q': search.trim(),
+        'estatus': ?status,
+      },
+    );
+    try {
+      return OrderPage.fromJson(
+        response,
+        laboratoryId: laboratoryId,
+        requestedPage: page,
+      );
+    } on FormatException {
+      throw ApiException(
+        'El servidor devolvió un listado de órdenes inválido.',
+        code: 'RESPUESTA_INVALIDA',
+      );
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> _collection(
+    String path, {
+    Map<String, dynamic>? query,
+  }) async {
     final items = <Map<String, dynamic>>[];
     var page = 1;
     while (true) {
-      final response = await _client.get(path, query: {...?query, 'pagina': page, 'por_pagina': 100});
-      final batch = (response['data'] as List<dynamic>).map((v) => Map<String, dynamic>.from(v as Map)).toList();
+      final response = await _client.get(
+        path,
+        query: {...?query, 'pagina': page, 'por_pagina': 100},
+      );
+      final batch = (response['data'] as List<dynamic>)
+          .map((v) => Map<String, dynamic>.from(v as Map))
+          .toList();
       items.addAll(batch);
-      final total = (response['meta']?['total'] as num?)?.toInt() ?? items.length;
+      final total =
+          (response['meta']?['total'] as num?)?.toInt() ?? items.length;
       if (items.length >= total || batch.isEmpty) return items;
       page++;
     }
@@ -41,16 +99,26 @@ class LabApi {
 
   Future<CaptureOrder> captureOrder(String id) async {
     final json = await _client.get('/orders/$id/capture');
-    return CaptureOrder.fromJson(Map<String, dynamic>.from(json['order'] as Map));
+    return CaptureOrder.fromJson(
+      Map<String, dynamic>.from(json['order'] as Map),
+    );
   }
 
-  Future<NarrativeDraft> interpretNarrative({required String patientId, required String transcript, String? orderId, String? detailId}) async {
-    final json = await _client.post('/narratives/interpret', data: {
-      'patient_id': patientId,
-      'order_id': orderId,
-      'detail_id': detailId,
-      'transcript': transcript,
-    });
+  Future<NarrativeDraft> interpretNarrative({
+    required String patientId,
+    required String transcript,
+    String? orderId,
+    String? detailId,
+  }) async {
+    final json = await _client.post(
+      '/narratives/interpret',
+      data: {
+        'patient_id': patientId,
+        'order_id': orderId,
+        'detail_id': detailId,
+        'transcript': transcript,
+      },
+    );
     final draft = Map<String, dynamic>.from(json['draft'] as Map);
     return NarrativeDraft(
       patientId: draft['patient_id'] as String,
@@ -63,34 +131,55 @@ class LabApi {
   }
 
   Future<void> saveNarrative(NarrativeDraft draft) async {
-    await _client.post('/narratives/validate', data: {
-      'patient_id': draft.patientId,
-      'order_id': draft.orderId,
-      'detail_id': draft.detailId,
-      'transcript': draft.transcript,
-      'interpretation': draft.interpretation,
-      'review_token': draft.reviewToken,
-      'chemist_confirmed': true,
-    });
+    await _client.post(
+      '/narratives/validate',
+      data: {
+        'patient_id': draft.patientId,
+        'order_id': draft.orderId,
+        'detail_id': draft.detailId,
+        'transcript': draft.transcript,
+        'interpretation': draft.interpretation,
+        'review_token': draft.reviewToken,
+        'chemist_confirmed': true,
+      },
+    );
   }
 
-  Future<ResultsReview> reviewResults(String orderId, List<Map<String, dynamic>> results) async {
-    final json = await _client.post('/orders/$orderId/validate-results', data: {'results': results});
+  Future<ResultsReview> reviewResults(
+    String orderId,
+    List<Map<String, dynamic>> results,
+  ) async {
+    final json = await _client.post(
+      '/orders/$orderId/validate-results',
+      data: {'results': results},
+    );
     return ResultsReview(
-      results: (json['normalized_results'] as List<dynamic>).map((item) => Map<String, dynamic>.from(item as Map)).toList(),
-      evaluations: (json['evaluations'] as List<dynamic>).map((item) => Map<String, dynamic>.from(item as Map)).toList(),
+      results: (json['normalized_results'] as List<dynamic>)
+          .map((item) => Map<String, dynamic>.from(item as Map))
+          .toList(),
+      evaluations: (json['evaluations'] as List<dynamic>)
+          .map((item) => Map<String, dynamic>.from(item as Map))
+          .toList(),
       hasWarnings: json['has_warnings'] == true,
       reviewToken: json['review_token'] as String,
     );
   }
 
-  Future<Map<String, dynamic>> releaseResults({required String orderId, required ResultsReview review, required String signatureMode, required bool confirmWarnings}) {
-    return _client.post('/orders/$orderId/release', data: {
-      'results': review.results,
-      'review_token': review.reviewToken,
-      'signature_mode': signatureMode,
-      'confirm_warnings': confirmWarnings,
-    });
+  Future<Map<String, dynamic>> releaseResults({
+    required String orderId,
+    required ResultsReview review,
+    required String signatureMode,
+    required bool confirmWarnings,
+  }) {
+    return _client.post(
+      '/orders/$orderId/release',
+      data: {
+        'results': review.results,
+        'review_token': review.reviewToken,
+        'signature_mode': signatureMode,
+        'confirm_warnings': confirmWarnings,
+      },
+    );
   }
 
   Future<void> emailReport(String orderId, String email) async {
@@ -100,11 +189,13 @@ class LabApi {
   Future<void> shareReport(String orderId) async {
     final bytes = await _client.bytes('/orders/$orderId/report');
     final file = XFile.fromData(bytes, mimeType: 'application/pdf');
-    await SharePlus.instance.share(ShareParams(
-      subject: 'Resultados de laboratorio',
-      text: 'Reporte generado por LIDIA LabFlow.',
-      files: [file],
-      fileNameOverrides: ['Resultados_LabFlow_$orderId.pdf'],
-    ));
+    await SharePlus.instance.share(
+      ShareParams(
+        subject: 'Resultados de laboratorio',
+        text: 'Reporte generado por LIDIA LabFlow.',
+        files: [file],
+        fileNameOverrides: ['Resultados_LabFlow_$orderId.pdf'],
+      ),
+    );
   }
 }
