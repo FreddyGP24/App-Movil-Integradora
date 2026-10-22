@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
@@ -9,6 +10,7 @@ import 'package:labflow_mobile/models/report_catalog.dart';
 import 'package:labflow_mobile/screens/report_pdf_screen.dart';
 import 'package:labflow_mobile/screens/report_versions_screen.dart';
 import 'package:labflow_mobile/services/api_client.dart';
+import 'package:labflow_mobile/services/report_pdf_document.dart';
 
 import 'hu05_test.dart' as auth;
 import 'hu15_test.dart' as listing;
@@ -43,6 +45,49 @@ Map<String, dynamic> catalog({
 };
 
 void main() {
+  test(
+    'HU-25.04 la caché PDF no comparte documentos entre accesos o versiones',
+    () {
+      final version = ReportCatalog.fromResponse(
+        catalog(),
+        orderId: orderId,
+        tenantId: 'a',
+      ).versions.single;
+      final scope = Object();
+      final first = ReportPdfDocument(
+        Uint8List.fromList(pdf),
+        version: version,
+        accessScope: scope,
+      );
+      final anotherAccess = ReportPdfDocument(
+        Uint8List.fromList(pdf),
+        version: version,
+        accessScope: Object(),
+      );
+      final changedCatalog = catalog();
+      changedCatalog['data']['versiones'][0]['sha256'] = 'a' * 64;
+      final changedVersion = ReportCatalog.fromResponse(
+        changedCatalog,
+        orderId: orderId,
+        tenantId: 'a',
+      ).versions.single;
+      final anotherVersion = ReportPdfDocument(
+        Uint8List.fromList(pdf),
+        version: changedVersion,
+        accessScope: scope,
+      );
+      expect(
+        first.resolveListenable(),
+        isNot(same(anotherAccess.resolveListenable())),
+      );
+      expect(
+        first.resolveListenable(),
+        isNot(same(anotherVersion.resolveListenable())),
+      );
+      expect(first.autoDispose, isTrue);
+    },
+  );
+
   test(
     'HU-25.01 distingue liberado, generación y borrador sin inventar PDF',
     () {
@@ -268,6 +313,95 @@ void main() {
       expect(
         h.server.requests.where((request) => request.path.endsWith('/pdf')),
         isEmpty,
+      );
+    },
+  );
+
+  testWidgets(
+    'HU-25.04 volver al laboratorio anterior no revive un visor invalidado',
+    (tester) async {
+      final h = auth.Harness();
+      await tester.runAsync(() => listing.ready(h));
+      final pending = Completer<ResponseBody>();
+      h.server.handler = (request) =>
+          request.path == '/ordenes/$orderId/reportes' ? pending.future : null;
+      final version = ReportCatalog.fromResponse(
+        catalog(),
+        orderId: orderId,
+        tenantId: 'a',
+      ).versions.single;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ReportPdfScreen(
+            controller: h.controller,
+            orderId: orderId,
+            version: version,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.runAsync(() => h.controller.selectLaboratory('b'));
+      await tester.runAsync(() => h.controller.selectLaboratory('a'));
+      pending.complete(auth.json(catalog()));
+      await pumpNetwork(tester);
+      expect(tester.takeException(), isNull);
+      expect(
+        find.text(
+          'El laboratorio o la sesión cambió. Vuelve al listado para consultar.',
+        ),
+        findsOneWidget,
+      );
+      expect(h.server.requests.where((r) => r.path.endsWith('/pdf')), isEmpty);
+    },
+  );
+
+  testWidgets(
+    'HU-25.04 un PDF vencido permite revalidar acceso sin conservar URL',
+    (tester) async {
+      final h = auth.Harness();
+      await tester.runAsync(() => listing.ready(h));
+      var downloads = 0;
+      h.server.handler = (request) {
+        if (request.path == '/ordenes/$orderId/reportes') {
+          return Future.value(auth.json(catalog()));
+        }
+        if (request.path == '/reportes/$reportId/pdf') {
+          return Future.value(
+            auth.json({'error': {}}, ++downloads == 1 ? 410 : 403),
+          );
+        }
+        return null;
+      };
+      final version = ReportCatalog.fromResponse(
+        catalog(),
+        orderId: orderId,
+        tenantId: 'a',
+      ).versions.single;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ReportPdfScreen(
+            controller: h.controller,
+            orderId: orderId,
+            version: version,
+          ),
+        ),
+      );
+      await pumpNetwork(tester);
+      expect(
+        find.text('El acceso al PDF venció. Solicita nuevo acceso.'),
+        findsOneWidget,
+      );
+      expect(h.controller.authenticated, isTrue);
+      await tester.tap(find.text('Solicitar nuevo acceso'));
+      await pumpNetwork(tester);
+      expect(downloads, 2);
+      expect(
+        h.server.requests.where((r) => r.path.endsWith('/reportes')),
+        hasLength(2),
+      );
+      expect(
+        find.text('No tienes permiso para realizar esta operación.'),
+        findsOneWidget,
       );
     },
   );

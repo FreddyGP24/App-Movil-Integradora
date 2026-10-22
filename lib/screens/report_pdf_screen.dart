@@ -6,6 +6,7 @@ import 'package:pdfrx/pdfrx.dart';
 import '../models/report_catalog.dart';
 import '../services/api_client.dart';
 import '../services/app_controller.dart';
+import '../services/report_pdf_document.dart';
 
 class ReportPdfScreen extends StatefulWidget {
   const ReportPdfScreen({
@@ -30,8 +31,13 @@ class _ReportPdfScreenState extends State<ReportPdfScreen> {
   String? _error;
   int _request = 0;
   bool _loading = true;
+  bool _invalidated = false;
+  final Object _documentScope = Object();
 
   bool get _valid =>
+      !_invalidated &&
+      _tenant != null &&
+      _account != null &&
       widget.controller.authenticated &&
       widget.controller.activeTenantId == _tenant &&
       widget.controller.user?.id == _account;
@@ -55,8 +61,29 @@ class _ReportPdfScreenState extends State<ReportPdfScreen> {
 
   void _contextChanged() {
     if (_valid) return;
+    _invalidate();
+  }
+
+  @override
+  void didUpdateWidget(covariant ReportPdfScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_contextChanged);
+      widget.controller.addListener(_contextChanged);
+    }
+    if (oldWidget.controller != widget.controller ||
+        oldWidget.orderId != widget.orderId ||
+        oldWidget.version.id != widget.version.id ||
+        oldWidget.version.number != widget.version.number ||
+        oldWidget.version.sha256 != widget.version.sha256) {
+      _invalidate();
+    }
+  }
+
+  void _invalidate() {
     _request++;
     setState(() {
+      _invalidated = true;
       _bytes = null;
       _loading = false;
       _error = null;
@@ -119,9 +146,12 @@ class _ReportPdfScreenState extends State<ReportPdfScreen> {
               ],
             ),
           )
-        : PdfViewer.data(
-            _bytes!,
-            sourceName: 'reporte-v${widget.version.number}.pdf',
+        : PdfViewer(
+            ReportPdfDocument(
+              _bytes!,
+              version: widget.version,
+              accessScope: _documentScope,
+            ),
             key: ValueKey(widget.version.id),
           ),
   );

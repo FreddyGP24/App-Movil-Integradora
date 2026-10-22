@@ -1,0 +1,57 @@
+{
+  "story": "HU-25",
+  "date": "2026-10-22",
+  "timezone": "America/Mexico_City",
+  "status": "partial_dependency_pending",
+  "pull_request": "https://github.com/FreddyGP24/App-Movil-Integradora/pull/6",
+  "base": "main",
+  "draft": true,
+  "mobile_main_integrated": "8e774f83dbba4aaa01f56aa1b703b227465e8386",
+  "integration_commit": "3aaf9bc",
+  "original_branch_commits_preserved": true,
+  "backend_main_inspected": "31148063c1d00b23a78ccba0fc6882c7a34959ba",
+  "owner_confirmed_HU_23_pending": true,
+  "backend_report_catalog_pdf_and_sharing_routes_present": false,
+  "schema_changes": false,
+  "production_configuration_changed": false,
+  "backlog_assignments_dependencies_dates_preserved": true,
+  "baseline_before_main_integration": {"passed": 65, "skipped": 1},
+  "new_screen_regressions_before_fix": {"passed": 6, "failed": 2},
+  "local_validation": {
+    "test_command": "flutter test --no-pub --reporter expanded",
+    "passed": 160,
+    "skipped_optional_integrations": 6,
+    "test_log": "build/HU-25-continuacion-tests.log",
+    "analysis_command": "flutter analyze --no-pub --no-fatal-infos lib test integration_test test_driver tool",
+    "global_analysis": "No errors or warnings; one pre-existing deprecated localeId info and one new super-parameter style info, subsequently fixed",
+    "targeted_analysis_command": "dart analyze lib/services/report_pdf_document.dart lib/screens/report_pdf_screen.dart lib/services/lab_api.dart test/hu25_reports_test.dart",
+    "targeted_analysis_result": "No issues found",
+    "targeted_analysis_log": "build/HU-25-continuacion-analyze-dirigido.log",
+    "fixtures_only": true,
+    "published_api_acceptance_executed": false,
+    "physical_device_acceptance_executed": false
+  },
+  "apk": {
+    "command": "flutter build apk --debug --no-pub --dart-define-from-file=../HU-06.01-mobile/config/google.android.local.json",
+    "result": "success",
+    "path": "build/app/outputs/flutter-apk/app-debug.apk",
+    "sha256": "E8E6969BAFF9E351E0017914920116739290E7A4168AC522DE60947ECF830F47",
+    "log": "build/HU-25-continuacion-apk-final.log",
+    "installed_on_phone": false,
+    "warnings": "Existing Android Gradle Plugin and Kotlin future minimum versions"
+  },
+  "observable_regressions": [
+    "Returning to the previous laboratory does not revive an invalidated PDF route or dereference cleared bytes",
+    "Expired PDF access explains HTTP 410; retry revalidates the catalog and respects a subsequent HTTP 403",
+    "pdfrx document registry does not share documents across authorization scopes or version hashes"
+  ],
+  "subtasks": [
+    {"id": "HU-25.01", "complete": false, "pending": "Real HU-23 catalog and state acceptance"},
+    {"id": "HU-25.02", "complete": false, "pending": "Real authorized PDF and same-version comparison with web"},
+    {"id": "HU-25.03", "complete": false, "pending": "Protected version link and server sharing permission contract"},
+    {"id": "HU-25.04", "complete": false, "pending": "Protected link renewal and physical Android temporary-file cleanup acceptance"},
+    {"id": "HU-25.05", "complete": false, "pending": "Attempt audit endpoint and channel evidence; cancellation must not be reported as delivery"}
+  ],
+  "ci": "Check the PR current-head workflow; this file does not assert a future commit was tested",
+  "secrets_or_clinical_data_committed": false
+}

@@ -149,9 +149,19 @@ class LabApi {
         code: 'VERSION_CAMBIADA',
       );
     }
-    final bytes = await _client.pdfBytes(
-      shown.pdfPath.replaceFirst('/api/v1', ''),
-    );
+    final Uint8List bytes;
+    try {
+      bytes = await _client.pdfBytes(shown.pdfPath.replaceFirst('/api/v1', ''));
+    } on ApiException catch (error) {
+      if (error.statusCode == 410) {
+        throw ApiException(
+          'El acceso al PDF venció. Solicita nuevo acceso.',
+          statusCode: 410,
+          code: 'ACCESO_VENCIDO',
+        );
+      }
+      rethrow;
+    }
     if (sha256.convert(bytes).toString() != shown.sha256) {
       throw ApiException(
         'El PDF no coincide con la versión autorizada.',
