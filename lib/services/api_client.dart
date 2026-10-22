@@ -106,7 +106,11 @@ class ApiClient {
             final token = body is Map && body['data'] is Map
                 ? body['data']['token']
                 : null;
-            if ((_isPublicAuth(path) || path == '/auth/tenant') &&
+            if (const {
+                  '/auth/login',
+                  '/auth/google',
+                  '/auth/tenant',
+                }.contains(path) &&
                 token is String) {
               await revoke(token);
             }
@@ -299,15 +303,26 @@ class ApiClient {
         '/auth/login' => 'Correo o contraseña incorrectos.',
         '/auth/google' =>
           'No se pudo entrar con Google. Comprueba que tu cuenta esté vinculada a LIDIA.',
+        '/auth/forgot-password' =>
+          'No se pudo solicitar la recuperación. Intenta de nuevo más tarde.',
         _ => 'Tu sesión ya no es válida. Inicia sesión de nuevo.',
       },
-      403 =>
-        error.requestOptions.path == '/auth/google'
-            ? 'Tu cuenta no tiene acceso a un laboratorio autorizado.'
-            : 'No tienes permiso para realizar esta operación.',
-      404 => 'No se encontró la información solicitada.',
+      403 => switch (error.requestOptions.path) {
+        '/auth/google' =>
+          'Tu cuenta no tiene acceso a un laboratorio autorizado.',
+        '/auth/forgot-password' =>
+          'No se pudo solicitar la recuperación. Intenta de nuevo más tarde.',
+        _ => 'No tienes permiso para realizar esta operación.',
+      },
+      404 =>
+        error.requestOptions.path == '/auth/forgot-password'
+            ? 'El servicio de recuperación no está disponible. Intenta más tarde.'
+            : 'No se encontró la información solicitada.',
       409 => 'No se pudo completar la operación. Actualiza e intenta de nuevo.',
-      422 => 'Revisa los campos indicados.',
+      422 =>
+        error.requestOptions.path == '/auth/google'
+            ? 'Google no pudo confirmar tu identidad. Intenta de nuevo.'
+            : 'Revisa los campos indicados.',
       429 => 'Demasiados intentos. Espera antes de intentar de nuevo.',
       >= 500 =>
         'El servidor no está disponible temporalmente. Intenta más tarde.',

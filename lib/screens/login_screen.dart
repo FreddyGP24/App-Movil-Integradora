@@ -39,6 +39,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _submit() async {
     if (_busy || !_formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
+    ScaffoldMessenger.of(context).clearSnackBars();
     setState(() => _busy = true);
     try {
       await widget.controller.login(
@@ -56,6 +57,8 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         );
       }
+    } catch (_) {
+      _showGoogleMessage('No se pudo completar el acceso. Intenta de nuevo.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -100,13 +103,14 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _showGoogleMessage(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _openRecovery() async {
     _password.clear();
+    TextInput.finishAutofillContext(shouldSave: false);
     FocusScope.of(context).unfocus();
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
