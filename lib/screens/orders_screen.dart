@@ -6,6 +6,7 @@ import '../models/order_consultation.dart';
 import '../services/api_client.dart';
 import '../services/app_controller.dart';
 import '../widgets/common.dart';
+import 'order_detail_screen.dart';
 
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key, required this.controller, this.onOpenOrder});
@@ -273,9 +274,20 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 ),
                 isThreeLine: true,
                 trailing: StatusChip(status: order.status),
-                onTap: widget.onOpenOrder == null
-                    ? null
-                    : () => widget.onOpenOrder!(order.id),
+                onTap: () {
+                  if (widget.onOpenOrder != null) {
+                    widget.onOpenOrder!(order.id);
+                  } else {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => OrderDetailScreen(
+                          controller: widget.controller,
+                          orderId: order.id,
+                        ),
+                      ),
+                    );
+                  }
+                },
               ),
             ),
         ],

@@ -75,6 +75,33 @@ class LabApi {
     }
   }
 
+  Future<OrderConsultation> orderConsultation(
+    String id, {
+    required String laboratoryId,
+  }) async {
+    if (id.isEmpty || laboratoryId.isEmpty) {
+      throw ApiException('Selecciona una orden del laboratorio.');
+    }
+    final path = '/ordenes/${Uri.encodeComponent(id)}';
+    final responses = await Future.wait([
+      _client.get(path),
+      _client.get('$path/muestras'),
+    ]);
+    try {
+      return OrderConsultation.fromResponses(
+        responses[0],
+        responses[1],
+        laboratoryId: laboratoryId,
+        orderId: id,
+      );
+    } on FormatException {
+      throw ApiException(
+        'La información de la orden no coincide. Actualiza e intenta de nuevo.',
+        code: 'RESPUESTA_INVALIDA',
+      );
+    }
+  }
+
   Future<List<Map<String, dynamic>>> _collection(
     String path, {
     Map<String, dynamic>? query,
