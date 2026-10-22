@@ -6,6 +6,7 @@ import '../widgets/common.dart';
 import '../widgets/laboratory_query.dart';
 import '../widgets/order_action_button.dart';
 import 'sample_scanner_screen.dart';
+import 'capture_results_screen.dart';
 
 class SampleDetailScreen extends StatelessWidget {
   const SampleDetailScreen({
@@ -153,6 +154,7 @@ class SampleDetailScreen extends StatelessWidget {
                 data.order,
                 OrderAction.capture,
                 sample: sample,
+                hasNativeHandler: true,
               ))
                 OrderActionButton(
                   key: const Key('sample-capture'),
@@ -160,7 +162,19 @@ class SampleDetailScreen extends StatelessWidget {
                   order: data.order,
                   sample: sample,
                   action: OrderAction.capture,
-                  onTarget: onCapture,
+                  onTarget:
+                      onCapture ??
+                      (target) async {
+                        await Navigator.of(context).push<void>(
+                          MaterialPageRoute(
+                            builder: (_) => CaptureResultsScreen(
+                              controller: controller,
+                              target: target,
+                            ),
+                          ),
+                        );
+                        if (context.mounted) await reload();
+                      },
                   icon: Icons.edit_note,
                   label: 'Capturar resultados',
                   service: actionService,

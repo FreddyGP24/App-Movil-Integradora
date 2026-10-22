@@ -208,11 +208,13 @@ class SampleConsultation {
 
 class OrderActions {
   const OrderActions({
+    this.provided = false,
     this.consult = false,
     this.capture = false,
     this.reports = false,
   });
   final bool consult;
+  final bool provided;
   final bool capture;
   final bool reports;
 
@@ -229,6 +231,7 @@ class OrderActions {
       throw const FormatException('Acciones inválidas.');
     }
     return OrderActions(
+      provided: true,
       consult: actions['consultar'] as bool,
       capture: actions['capturar'] as bool,
       reports: actions['reportes'] as bool,
