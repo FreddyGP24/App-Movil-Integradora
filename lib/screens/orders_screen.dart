@@ -21,18 +21,37 @@ class _OrdersScreenState extends State<OrdersScreen> {
   Timer? _debounce;
   OrderPage? _result;
   String? _tenant;
+  String? _account;
   String? _status;
   String? _error;
   int _page = 1;
   int _request = 0;
   bool _loading = true;
+  bool _suspended = false;
 
   @override
   void initState() {
     super.initState();
     _tenant = widget.controller.activeTenantId;
+    _account = widget.controller.user?.id;
     widget.controller.addListener(_contextChanged);
     _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant OrdersScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_contextChanged);
+      widget.controller.addListener(_contextChanged);
+      _tenant = widget.controller.activeTenantId;
+      _account = widget.controller.user?.id;
+      _suspended = false;
+      _search.clear();
+      _status = null;
+      _page = 1;
+      _load();
+    }
   }
 
   @override
@@ -46,12 +65,32 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
   void _contextChanged() {
     final next = widget.controller.activeTenantId;
-    if (next == _tenant && widget.controller.authenticated) return;
+    final account = widget.controller.user?.id;
+    if (next == _tenant && account == _account) {
+      if (widget.controller.authenticated) {
+        if (_suspended) {
+          _suspended = false;
+          _load();
+        }
+        return;
+      }
+      _request++;
+      _debounce?.cancel();
+      _suspended = true;
+      setState(() {
+        _result = null;
+        _loading = false;
+        _error = null;
+      });
+      return;
+    }
     _request++;
     _debounce?.cancel();
     _search.clear();
     setState(() {
       _tenant = next;
+      _account = account;
+      _suspended = false;
       _result = null;
       _status = null;
       _page = 1;

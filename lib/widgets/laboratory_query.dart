@@ -27,19 +27,24 @@ class LaboratoryQuery<T extends Object> extends StatefulWidget {
 class _LaboratoryQueryState<T extends Object>
     extends State<LaboratoryQuery<T>> {
   String? _tenant;
+  String? _account;
   T? _data;
   String? _error;
   bool _loading = true;
+  bool _suspended = false;
   int _request = 0;
   bool get _valid =>
       widget.controller.authenticated &&
       _tenant != null &&
+      _account != null &&
+      widget.controller.user?.id == _account &&
       widget.controller.activeTenantId == _tenant;
 
   @override
   void initState() {
     super.initState();
     _tenant = widget.controller.activeTenantId;
+    _account = widget.controller.user?.id;
     widget.controller.addListener(_contextChanged);
     _load();
   }
@@ -52,6 +57,8 @@ class _LaboratoryQueryState<T extends Object>
       oldWidget.controller.removeListener(_contextChanged);
       widget.controller.addListener(_contextChanged);
       _tenant = widget.controller.activeTenantId;
+      _account = widget.controller.user?.id;
+      _suspended = false;
       _load();
     }
   }
@@ -64,8 +71,15 @@ class _LaboratoryQueryState<T extends Object>
   }
 
   void _contextChanged() {
-    if (_valid) return;
+    if (_valid) {
+      if (_suspended) {
+        _suspended = false;
+        _load();
+      }
+      return;
+    }
     _request++;
+    _suspended = true;
     setState(() {
       _data = null;
       _loading = false;
