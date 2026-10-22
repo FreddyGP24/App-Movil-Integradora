@@ -2,7 +2,7 @@
   "story": "HU-06",
   "date": "2026-10-22",
   "timezone": "America/Mexico_City",
-  "status": "in_progress",
+  "status": "complete",
   "device_model": "Samsung SM-S721B",
   "android_release": "16",
   "google_play_services_present": true,
@@ -22,7 +22,7 @@
     "server_client_id_had_trailing_whitespace": true,
     "server_client_id_without_whitespace_staged_as_exact_owner_authorized_id": true,
     "correction_deployment_id": "52c4e32b-fcf7-4a81-bf2f-cee52d22c14c",
-    "correction_deployment_status": "queued"
+    "correction_deployment_status": "active_success"
   },
   "google_login_before_configuration_deploy": "Owner reported generic Google/LIDIA login error; not accepted",
   "google_published_diagnostic_before_whitespace_correction": {
@@ -39,6 +39,19 @@
     "tokens_or_account_details_recorded": false
   },
   "owner_confirmed_web_google_login_after_linking": true,
+  "google_published_acceptance_after_correction": {
+    "test": "integration_test/hu06_google_exchange_test.dart",
+    "command": "flutter drive --profile --no-pub --use-application-binary=build/evidence/hu06/google-exchange-profile.apk --driver=test_driver/hu06_google_exchange_driver.dart --target=integration_test/hu06_google_exchange_test.dart -d ANDROID_DEVICE --dart-define-from-file=config/google.android.local.json --dart-define=RUN_HU06_PUBLISHED_ACCEPTANCE=true --dart-define=HU06_ANDROID_CLIENT_ID=PUBLIC_ANDROID_CLIENT_ID",
+    "exit_code": 0,
+    "result": "All tests passed",
+    "report": "HU-06-google-publicado.json",
+    "report_sha256": "8A62872773CA0E0A48AA5C14CE8817C581D08F65EE71281CEED17E4435164A96",
+    "probe_apk_sha256": "2B1B75AC5ED8E0CD58AD23EB1BF550C52A6D8824192FEC395FEDFAAE37532F34",
+    "full_application_restored_after_probe": true,
+    "owner_confirmed_google_login_laboratory_and_role": true,
+    "owner_confirmed_laboratory_selection_opens_home": true,
+    "adb_confirmed_home_navigation_without_login_or_selector": true
+  },
   "password_recovery": {
     "reset_mailer_configured_as_smtp": true,
     "default_mailer_configured_as_smtp": true,
@@ -48,12 +61,18 @@
     "adb_confirmed_laboratory_selector_after_new_password_login": true,
     "owner_confirmed_old_password_rejected_and_new_password_accepted": true
   },
-  "physical_end_to_end_acceptance_executed": false,
+  "physical_end_to_end_acceptance_executed": true,
   "external_smtp_receipt_verified": true,
-  "deployment_blocker": {
+  "deployment_delay_resolved": {
     "status_url": "https://status.railway.com/",
     "official_notice": "Railway platform incident; queued deployments may take longer to start. Builds were available for Pro and Enterprise while other tiers were being re-enabled.",
     "duplicate_deployments_triggered": false
+  },
+  "local_validation": {
+    "flutter_test_passed": 69,
+    "optional_local_backend_tests_skipped": 3,
+    "new_acceptance_files_analysis": "No issues found",
+    "schema_changes": false
   },
   "secrets_or_account_details_recorded": false
 }
