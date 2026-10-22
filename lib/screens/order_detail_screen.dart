@@ -89,11 +89,35 @@ class OrderDetailScreen extends StatelessWidget {
                 ),
               ),
             const SizedBox(height: 16),
-            Text('Recipientes', style: Theme.of(context).textTheme.titleLarge),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Recipientes',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+                IconButton(
+                  key: const Key('refresh-samples'),
+                  tooltip: 'Actualizar recipientes',
+                  onPressed: reload,
+                  icon: const Icon(Icons.refresh),
+                ),
+              ],
+            ),
             if (order.samples.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(12),
-                child: Text('Aún no hay recipientes registrados.'),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Aún no hay recipientes registrados.'),
+                    SizedBox(height: 8),
+                    Text(
+                      'Los requisitos del catálogo se registran para cada orden desde «Preparar recipientes» en la web. Después actualiza esta sección.',
+                    ),
+                  ],
+                ),
               ),
             for (final sample in order.samples)
               Card(

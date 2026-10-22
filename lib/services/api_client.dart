@@ -253,6 +253,25 @@ class ApiClient {
     }
   }
 
+  Future<Map<String, dynamic>> put(
+    String path, {
+    required Map<String, dynamic> data,
+    required String idempotencyKey,
+  }) async {
+    try {
+      final options = _options();
+      options.headers = {'Idempotency-Key': idempotencyKey};
+      final response = await _dio.put<Map<String, dynamic>>(
+        path,
+        data: data,
+        options: options,
+      );
+      return response.data ?? <String, dynamic>{};
+    } on DioException catch (error) {
+      throw _convert(error);
+    }
+  }
+
   Future<bool> revoke(String token) async {
     try {
       await _dio.post<void>(
