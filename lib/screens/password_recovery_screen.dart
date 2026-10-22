@@ -75,6 +75,10 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
                   const SizedBox(height: 16),
                   const Text('Revisa tu correo y la carpeta de spam.'),
                   const SizedBox(height: 16),
+                  const Text(
+                    'Abre el enlace del correo en tu navegador, establece la nueva contraseña y regresa a LIDIA para iniciar sesión. Si el enlace venció o ya fue usado, solicita uno nuevo.',
+                  ),
+                  const SizedBox(height: 16),
                   TextButton(
                     onPressed: () => setState(() {
                       _sent = false;

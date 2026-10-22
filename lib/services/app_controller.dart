@@ -33,12 +33,14 @@ class AppController extends ChangeNotifier {
   bool clearingSession = false;
   bool cleanupRequired = false;
   bool selectingLaboratory = false;
+  bool checkingSession = false;
   int navigationVersion = 0;
   int _version = 0;
   bool _disposed = false;
   _SessionContext? _context;
   Timer? _expiryTimer;
   Future<void>? _ending;
+  Future<void>? _resuming;
   Future<void> _storageQueue = Future.value();
 
   bool get signedIn => user != null;
@@ -66,7 +68,10 @@ class AppController extends ChangeNotifier {
         code: 'ALMACENAMIENTO_SEGURO',
       );
     }
-    if (_disposed || _ending != null || selectingLaboratory) {
+    if (_disposed ||
+        _ending != null ||
+        selectingLaboratory ||
+        checkingSession) {
       throw ApiException(
         'Espera a que termine la operación actual.',
         code: 'CONTEXTO_CAMBIADO',
@@ -354,6 +359,67 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  Future<void> revalidateSessionOnResume() {
+    if (_resuming != null) return _resuming!;
+    if (_context == null ||
+        initializing ||
+        clearingSession ||
+        selectingLaboratory) {
+      return checkExpiration();
+    }
+    final pending = _revalidateSession();
+    _resuming = pending.whenComplete(() => _resuming = null);
+    return _resuming!;
+  }
+
+  Future<void> _revalidateSession() async {
+    await checkExpiration();
+    final current = _context;
+    if (current == null || _disposed) return;
+    final version = _version;
+    checkingSession = true;
+    apiClient.suspendSession();
+    _notify();
+    try {
+      final data = _data(await apiClient.get('/auth/me', token: current.token));
+      _checkVersion(version);
+      final next = _parse(data, token: current.token);
+      if (!next.expiresAt.isAfter(_now()) || next.user.id != current.user.id) {
+        await _endSession('Tu sesión ya no es válida. Inicia sesión de nuevo.');
+        return;
+      }
+      final changed =
+          next.tenantId != current.tenantId ||
+          !listEquals(
+            next.laboratories.map((l) => '${l.id}:${l.role}').toList(),
+            current.laboratories.map((l) => '${l.id}:${l.role}').toList(),
+          );
+      if (changed) {
+        _activate(next);
+      } else {
+        // Preserve the current route and unsaved form when its identity/role is unchanged.
+        _context = next;
+        user = next.user;
+        laboratories = next.laboratories;
+        apiClient.resumeSession(tenantId: next.tenantId);
+        _armExpiry();
+      }
+    } on ApiException catch (error) {
+      if (version != _version) return;
+      if (error.statusCode == 401) {
+        await _endSession('Tu sesión ya no es válida. Inicia sesión de nuevo.');
+      } else {
+        // Keep only the encrypted credential for an explicit retry; hide clinical routes.
+        _clearContext();
+        navigationVersion++;
+        initializationError = error.message;
+      }
+    } finally {
+      checkingSession = false;
+      _notify();
+    }
+  }
+
   ApiException _expired() => ApiException(
     'Tu sesión venció. Vuelve a iniciar sesión.',
     statusCode: 401,
@@ -375,6 +441,7 @@ class AppController extends ChangeNotifier {
     _clearContext();
     initializing = false;
     selectingLaboratory = false;
+    checkingSession = false;
     initializationError = null;
     clearingSession = true;
     sessionMessage = message;

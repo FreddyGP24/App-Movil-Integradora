@@ -39,7 +39,7 @@ class _LabFlowAppState extends State<LabFlowApp> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      unawaited(controller.checkExpiration());
+      unawaited(controller.revalidateSessionOnResume());
     }
   }
 
@@ -57,31 +57,54 @@ class _LabFlowAppState extends State<LabFlowApp> with WidgetsBindingObserver {
       title: 'LIDIA LabFlow',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      builder: (context, child) => Column(
+      builder: (context, child) => Stack(
+        fit: StackFit.expand,
         children: [
-          if (controller.authenticated)
-            Material(
-              color: Theme.of(context).colorScheme.primaryContainer,
-              child: SafeArea(
-                bottom: false,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: Text(
-                      'Laboratorio activo: ${controller.user!.laboratory}',
-                      key: const Key('active-laboratory'),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+          ExcludeSemantics(
+            excluding: controller.checkingSession,
+            child: Column(
+              children: [
+                if (controller.authenticated && !controller.checkingSession)
+                  Material(
+                    color: Theme.of(context).colorScheme.primaryContainer,
+                    child: SafeArea(
+                      bottom: false,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: Text(
+                            'Laboratorio activo: ${controller.user!.laboratory}',
+                            key: const Key('active-laboratory'),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
                     ),
+                  ),
+                Expanded(child: child!),
+              ],
+            ),
+          ),
+          if (controller.checkingSession)
+            const Positioned.fill(
+              child: Material(
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircularProgressIndicator(),
+                      SizedBox(height: 16),
+                      Text('Comprobando sesión…'),
+                    ],
                   ),
                 ),
               ),
             ),
-          Expanded(child: child!),
         ],
       ),
       home: _home(),

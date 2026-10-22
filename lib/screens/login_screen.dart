@@ -105,6 +105,17 @@ class _LoginScreenState extends State<LoginScreen> {
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Future<void> _openRecovery() async {
+    _password.clear();
+    FocusScope.of(context).unfocus();
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PasswordRecoveryScreen(controller: widget.controller),
+      ),
+    );
+    if (mounted) _password.clear();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -216,15 +227,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 20),
                     TextButton(
-                      onPressed: _busy
-                          ? null
-                          : () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => PasswordRecoveryScreen(
-                                  controller: widget.controller,
-                                ),
-                              ),
-                            ),
+                      onPressed: _busy ? null : _openRecovery,
                       child: const Text('Olvidé mi contraseña'),
                     ),
                     const Row(
