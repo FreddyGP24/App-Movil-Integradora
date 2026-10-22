@@ -34,21 +34,6 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
     }
   }
 
-  Future<void> _email(OrderSummary order) async {
-    final controller = TextEditingController(text: _patient?.email ?? '');
-    final email = await showDialog<String>(context: context, builder: (context) => AlertDialog(
-      title: const Text('Enviar reporte por correo'),
-      content: TextField(controller: controller, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Correo del destinatario')),
-      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')), FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: const Text('Enviar'))],
-    ));
-    controller.dispose();
-    if (email == null || email.isEmpty) return;
-    try {
-      await widget.controller.labApi.emailReport(order.id, email);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Reporte enviado correctamente.')));
-    } catch (error) { if (mounted) showApiError(context, error); }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -63,7 +48,7 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
                 if (_patient!.email != null) Text(_patient!.email!),
                 if (_patient!.phone != null) Text(_patient!.phone!),
                 const SizedBox(height: 16),
-                FilledButton.icon(
+                if ({'DUENO', 'QUIMICO'}.contains(widget.controller.user?.role)) FilledButton.icon(
                   onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => NarrativeScreen(controller: widget.controller, patient: _patient!))),
                   icon: const Icon(Icons.mic_none), label: const Text('Nueva narración microscópica'),
                 ),
@@ -77,10 +62,7 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
                 const SizedBox(height: 6),
                 Text(order.createdAt, style: const TextStyle(color: Color(0xFF64748B))),
                 TextButton.icon(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OrderDetailScreen(controller: widget.controller, orderId: order.id))), icon: const Icon(Icons.receipt_long_outlined), label: const Text('Ver detalle de la orden')),
-                if (order.reportAvailable) Padding(padding: const EdgeInsets.only(top: 12), child: Wrap(spacing: 8, runSpacing: 8, children: [
-                  OutlinedButton.icon(onPressed: () async { try { await widget.controller.labApi.shareReport(order.id); } catch (error) { if (context.mounted) showApiError(context, error); } }, icon: const Icon(Icons.picture_as_pdf_outlined), label: const Text('Abrir/compartir PDF')),
-                  OutlinedButton.icon(onPressed: () => _email(order), icon: const Icon(Icons.email_outlined), label: const Text('Enviar por correo')),
-                ])),
+                if (order.reportAvailable) const Padding(padding: EdgeInsets.only(top: 12), child: Text('Abre el detalle para consultar el reporte disponible.')),
               ]))),
             ])),
     );

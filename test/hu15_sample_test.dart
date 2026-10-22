@@ -67,7 +67,9 @@ void main() {
     );
     await pumpNetwork(tester);
     await tester.tap(find.byKey(const Key('sample-scan')));
+    await pumpNetwork(tester);
     await tester.tap(find.byKey(const Key('sample-capture')));
+    await pumpNetwork(tester);
     expect(scanned.single.sampleCode, 'M-RECIPIENTE-2');
     expect(captured.single.laboratoryId, 'a');
     expect(captured.single.orderId, 'order-a');

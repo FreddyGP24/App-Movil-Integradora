@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import '../models/order_consultation.dart';
-import '../services/api_client.dart';
 import '../services/app_controller.dart';
+import '../services/order_actions.dart';
 import '../widgets/common.dart';
 import '../widgets/laboratory_query.dart';
+import '../widgets/order_action_button.dart';
 
 class SampleDetailScreen extends StatelessWidget {
   const SampleDetailScreen({
@@ -13,38 +14,14 @@ class SampleDetailScreen extends StatelessWidget {
     required this.sampleId,
     this.onScan,
     this.onCapture,
+    this.actionService,
   });
   final AppController controller;
   final String orderId;
   final String sampleId;
   final ValueChanged<OrderWorkTarget>? onScan;
   final ValueChanged<OrderWorkTarget>? onCapture;
-
-  void _dispatch(
-    BuildContext context,
-    SampleConsultation data,
-    ValueChanged<OrderWorkTarget> action, {
-    bool clinical = false,
-  }) {
-    if (!controller.authenticated ||
-        controller.activeTenantId != data.order.summary.laboratoryId ||
-        (clinical &&
-            (!{'DUENO', 'QUIMICO'}.contains(controller.user?.role) ||
-                !data.sample.current ||
-                !{
-                  'pendiente',
-                  'parcial',
-                }.contains(data.order.summary.status)))) {
-      showApiError(
-        context,
-        ApiException(
-          'La sesión o los permisos cambiaron. Vuelve a consultar la orden.',
-        ),
-      );
-      return;
-    }
-    action(data.target);
-  }
+  final OrderActionService? actionService;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -59,10 +36,6 @@ class SampleDetailScreen extends StatelessWidget {
       ),
       builder: (context, data, reload) {
         final sample = data.sample;
-        final canCapture =
-            {'DUENO', 'QUIMICO'}.contains(controller.user?.role) &&
-            sample.current &&
-            {'pendiente', 'parcial'}.contains(data.order.summary.status);
         return RefreshIndicator(
           onRefresh: reload,
           child: ListView(
@@ -138,20 +111,41 @@ class SampleDetailScreen extends StatelessWidget {
                     title: Text(study.name),
                   ),
                 ),
-              if (onScan != null)
-                OutlinedButton.icon(
+              if (onScan != null &&
+                  OrderActionService.available(
+                    controller,
+                    data.order,
+                    OrderAction.scan,
+                    sample: sample,
+                    hasNativeHandler: true,
+                  ))
+                OrderActionButton(
                   key: const Key('sample-scan'),
-                  onPressed: () => _dispatch(context, data, onScan!),
-                  icon: const Icon(Icons.qr_code_scanner),
-                  label: const Text('Escanear etiqueta'),
+                  controller: controller,
+                  order: data.order,
+                  sample: sample,
+                  action: OrderAction.scan,
+                  onTarget: onScan,
+                  icon: Icons.qr_code_scanner,
+                  label: 'Escanear etiqueta',
+                  service: actionService,
                 ),
-              if (onCapture != null && canCapture)
-                FilledButton.icon(
+              if (OrderActionService.available(
+                controller,
+                data.order,
+                OrderAction.capture,
+                sample: sample,
+              ))
+                OrderActionButton(
                   key: const Key('sample-capture'),
-                  onPressed: () =>
-                      _dispatch(context, data, onCapture!, clinical: true),
-                  icon: const Icon(Icons.edit_note),
-                  label: const Text('Capturar resultados'),
+                  controller: controller,
+                  order: data.order,
+                  sample: sample,
+                  action: OrderAction.capture,
+                  onTarget: onCapture,
+                  icon: Icons.edit_note,
+                  label: 'Capturar resultados',
+                  service: actionService,
                 ),
               OutlinedButton.icon(
                 onPressed: reload,

@@ -31,7 +31,12 @@ Map<String, dynamic> detailResponse({String lab = 'a', String id = 'order-a'}) {
       'codigo': 'HEM',
     },
   ];
-  return {'data': data};
+  return {
+    'data': data,
+    'meta': {
+      'acciones': {'consultar': true, 'capturar': true, 'reportes': false},
+    },
+  };
 }
 
 Map<String, dynamic> samplesResponse({

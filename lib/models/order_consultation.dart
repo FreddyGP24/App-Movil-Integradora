@@ -206,6 +206,36 @@ class SampleConsultation {
   );
 }
 
+class OrderActions {
+  const OrderActions({
+    this.consult = false,
+    this.capture = false,
+    this.reports = false,
+  });
+  final bool consult;
+  final bool capture;
+  final bool reports;
+
+  factory OrderActions.fromResponse(Map<String, dynamic> response) {
+    final meta = response['meta'];
+    if (meta == null) return const OrderActions();
+    if (meta is! Map) throw const FormatException('Acciones inválidas.');
+    final actions = meta['acciones'];
+    if (actions == null) return const OrderActions();
+    if (actions is! Map ||
+        actions['consultar'] is! bool ||
+        actions['capturar'] is! bool ||
+        actions['reportes'] is! bool) {
+      throw const FormatException('Acciones inválidas.');
+    }
+    return OrderActions(
+      consult: actions['consultar'] as bool,
+      capture: actions['capturar'] as bool,
+      reports: actions['reportes'] as bool,
+    );
+  }
+}
+
 class OrderConsultation {
   const OrderConsultation({
     required this.summary,
@@ -213,6 +243,7 @@ class OrderConsultation {
     required this.patientGender,
     required this.studies,
     required this.samples,
+    this.actions = const OrderActions(),
     this.patientFolio,
     this.doctor,
   });
@@ -223,6 +254,7 @@ class OrderConsultation {
   final String? doctor;
   final List<ConsultationStudy> studies;
   final List<SampleInfo> samples;
+  final OrderActions actions;
 
   factory OrderConsultation.fromResponses(
     Map<String, dynamic> orderResponse,
@@ -311,6 +343,7 @@ class OrderConsultation {
     DateTime.parse(birthday);
     return OrderConsultation(
       summary: summary,
+      actions: OrderActions.fromResponse(orderResponse),
       patientBirthDate: birthday,
       patientGender: _text(patient, 'genero'),
       patientFolio: _optionalText(patient, 'folio'),

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import '../models/order_consultation.dart';
 import '../services/app_controller.dart';
+import '../services/order_actions.dart';
 import '../widgets/common.dart';
 import '../widgets/laboratory_query.dart';
+import '../widgets/order_action_button.dart';
 import 'sample_detail_screen.dart';
 
 class OrderDetailScreen extends StatelessWidget {
@@ -12,11 +14,13 @@ class OrderDetailScreen extends StatelessWidget {
     required this.orderId,
     this.onScan,
     this.onCapture,
+    this.actionService,
   });
   final AppController controller;
   final String orderId;
   final ValueChanged<OrderWorkTarget>? onScan;
   final ValueChanged<OrderWorkTarget>? onCapture;
+  final OrderActionService? actionService;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -109,12 +113,57 @@ class OrderDetailScreen extends StatelessWidget {
                           sampleId: sample.id,
                           onScan: onScan,
                           onCapture: onCapture,
+                          actionService: actionService,
                         ),
                       ),
                     );
                     if (context.mounted) await reload();
                   },
                 ),
+              ),
+            if (OrderActionService.available(
+                  controller,
+                  order,
+                  OrderAction.capture,
+                ) ||
+                OrderActionService.available(
+                  controller,
+                  order,
+                  OrderAction.report,
+                )) ...[
+              const SizedBox(height: 16),
+              Text('Acciones', style: Theme.of(context).textTheme.titleLarge),
+              const Text(
+                'Se abrirá la página segura del laboratorio. Inicia sesión allí si se solicita.',
+              ),
+            ],
+            if (OrderActionService.available(
+              controller,
+              order,
+              OrderAction.capture,
+            ))
+              OrderActionButton(
+                key: const Key('order-capture'),
+                controller: controller,
+                order: order,
+                action: OrderAction.capture,
+                label: 'Capturar resultados',
+                icon: Icons.edit_note,
+                service: actionService,
+              ),
+            if (OrderActionService.available(
+              controller,
+              order,
+              OrderAction.report,
+            ))
+              OrderActionButton(
+                key: const Key('order-report'),
+                controller: controller,
+                order: order,
+                action: OrderAction.report,
+                label: 'Abrir reporte',
+                icon: Icons.picture_as_pdf_outlined,
+                service: actionService,
               ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
