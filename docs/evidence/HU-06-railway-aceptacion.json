@@ -1,0 +1,59 @@
+{
+  "story": "HU-06",
+  "date": "2026-10-22",
+  "timezone": "America/Mexico_City",
+  "status": "in_progress",
+  "device_model": "Samsung SM-S721B",
+  "android_release": "16",
+  "google_play_services_present": true,
+  "full_application_update": "adb install -r: Success; existing app data preserved",
+  "full_application_apk_sha256": "24326B24E1A3DDACD2AA340EFCD15921AA8A8F8E91ECE6C887F86D9AB36491F8",
+  "api_preflight": {
+    "anonymous_auth_me_status": 401,
+    "empty_google_request_status": 422,
+    "empty_recovery_request_status": 422,
+    "personal_data_submitted_by_preflight": false
+  },
+  "oauth_configuration": {
+    "web_and_android_client_ids_match_owner_supplied_ids_after_trimming": true,
+    "two_prepared_mobile_variables_deployment_authorized_by_owner": true,
+    "deployment_id": "57aa619d-ed54-4203-8cff-a2eb6cb9e810",
+    "deployment_status": "active_success",
+    "server_client_id_had_trailing_whitespace": true,
+    "server_client_id_without_whitespace_staged_as_exact_owner_authorized_id": true,
+    "correction_deployment_id": "52c4e32b-fcf7-4a81-bf2f-cee52d22c14c",
+    "correction_deployment_status": "queued"
+  },
+  "google_login_before_configuration_deploy": "Owner reported generic Google/LIDIA login error; not accepted",
+  "google_published_diagnostic_before_whitespace_correction": {
+    "google_identity_received": true,
+    "rs256": true,
+    "issuer_allowed": true,
+    "audience_matches_web": true,
+    "presenter_matches_android": true,
+    "issued_at_not_future": true,
+    "not_expired": true,
+    "http_status": 401,
+    "api_code": "NO_AUTENTICADO",
+    "exchange_accepted": false,
+    "tokens_or_account_details_recorded": false
+  },
+  "owner_confirmed_web_google_login_after_linking": true,
+  "password_recovery": {
+    "reset_mailer_configured_as_smtp": true,
+    "default_mailer_configured_as_smtp": true,
+    "owner_confirmed_real_email_received_after_mobile_request": true,
+    "owner_completed_browser_password_change_on_phone": true,
+    "owner_confirmed_new_password_mobile_login": true,
+    "adb_confirmed_laboratory_selector_after_new_password_login": true,
+    "owner_confirmed_old_password_rejected_and_new_password_accepted": true
+  },
+  "physical_end_to_end_acceptance_executed": false,
+  "external_smtp_receipt_verified": true,
+  "deployment_blocker": {
+    "status_url": "https://status.railway.com/",
+    "official_notice": "Railway platform incident; queued deployments may take longer to start. Builds were available for Pro and Enterprise while other tiers were being re-enabled.",
+    "duplicate_deployments_triggered": false
+  },
+  "secrets_or_account_details_recorded": false
+}
