@@ -182,6 +182,38 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  static const recoveryMessage =
+      'Si la cuenta puede recuperar su acceso, recibirá un correo con los pasos a seguir. Si usas exclusivamente Google, inicia sesión con Google; este formulario no cambia tu contraseña de Google ni crea una contraseña local.';
+
+  static bool validRecoveryEmail(String value) =>
+      value.trim().length <= 254 &&
+      RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(value.trim());
+
+  Future<void> requestPasswordRecovery(String email) async {
+    _available();
+    if (!validRecoveryEmail(email)) {
+      throw ApiException(
+        'Escribe un correo válido.',
+        code: 'VALIDACION',
+        statusCode: 422,
+      );
+    }
+    final response = await apiClient.post(
+      '/auth/forgot-password',
+      data: {'correo': email.trim().toLowerCase()},
+      expectedStatus: 202,
+    );
+    final data = response['data'];
+    if (data is! Map ||
+        data['mensaje'] is! String ||
+        (data['mensaje'] as String).trim().isEmpty) {
+      throw ApiException(
+        'El servidor devolvió una respuesta inválida.',
+        code: 'RESPUESTA_INVALIDA',
+      );
+    }
+  }
+
   Future<void> _save(_SessionContext next, int version) async {
     try {
       await _storage(() async {

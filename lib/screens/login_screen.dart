@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../services/api_client.dart';
 import '../services/app_controller.dart';
 import '../services/google_identity.dart';
+import 'password_recovery_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({
@@ -214,6 +215,18 @@ class _LoginScreenState extends State<LoginScreen> {
                           : const Text('Continuar con Google'),
                     ),
                     const SizedBox(height: 20),
+                    TextButton(
+                      onPressed: _busy
+                          ? null
+                          : () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => PasswordRecoveryScreen(
+                                  controller: widget.controller,
+                                ),
+                              ),
+                            ),
+                      child: const Text('Olvidé mi contraseña'),
+                    ),
                     const Row(
                       children: [
                         Icon(

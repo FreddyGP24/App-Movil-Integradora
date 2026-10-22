@@ -163,8 +163,11 @@ class ApiClient {
   Future<void> Function()? onUnauthorized;
   Future<void> Function()? beforeAuthorizedRequest;
 
-  static bool _isPublicAuth(String path) =>
-      const {'/auth/login', '/auth/google'}.contains(path);
+  static bool _isPublicAuth(String path) => const {
+    '/auth/login',
+    '/auth/google',
+    '/auth/forgot-password',
+  }.contains(path);
 
   void suspendSession() {
     _version++;
@@ -226,6 +229,7 @@ class ApiClient {
     String path, {
     Map<String, dynamic>? data,
     String? token,
+    int? expectedStatus,
   }) async {
     try {
       final response = await _dio.post<Map<String, dynamic>>(
@@ -233,6 +237,12 @@ class ApiClient {
         data: data ?? <String, dynamic>{},
         options: _options(token: token),
       );
+      if (expectedStatus != null && response.statusCode != expectedStatus) {
+        throw ApiException(
+          'El servidor devolvió una respuesta inválida.',
+          code: 'RESPUESTA_INVALIDA',
+        );
+      }
       return response.data ?? <String, dynamic>{};
     } on DioException catch (error) {
       throw _convert(error);
