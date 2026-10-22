@@ -7,6 +7,7 @@ import '../services/api_client.dart';
 import '../services/app_controller.dart';
 import '../widgets/common.dart';
 import 'order_detail_screen.dart';
+import 'sample_scanner_screen.dart';
 
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key, required this.controller, this.onOpenOrder});
@@ -194,6 +195,22 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     icon: const Icon(Icons.refresh),
                   ),
                 ],
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  key: const Key('open-sample-scanner'),
+                  onPressed: widget.controller.authenticated
+                      ? () => Navigator.of(context).push<void>(
+                          MaterialPageRoute(
+                            builder: (_) => const SampleScannerScreen(),
+                          ),
+                        )
+                      : null,
+                  icon: const Icon(Icons.qr_code_scanner),
+                  label: const Text('Escanear muestra'),
+                ),
               ),
               const SizedBox(height: 12),
               TextField(
