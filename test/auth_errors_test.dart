@@ -29,11 +29,12 @@ void main() {
         await h.controller.initialize();
         h.server.handler = (r) {
           if (r.path != '/auth/google') return null;
-          if (status == 0)
+          if (status == 0) {
             throw DioException.connectionError(
               requestOptions: r,
               reason: 'private-diagnostic',
             );
+          }
           return Future.value(
             json({
               'error': {
@@ -115,11 +116,12 @@ void main() {
         final h = Harness();
         await h.controller.initialize();
         h.server.handler = (r) {
-          if (status == 0)
+          if (status == 0) {
             throw DioException.connectionError(
               requestOptions: r,
               reason: 'private-diagnostic',
             );
+          }
           return Future.value(
             json({
               'error': {'codigo': 'FIXTURE', 'mensaje': 'private-diagnostic'},

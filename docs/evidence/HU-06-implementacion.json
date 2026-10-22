@@ -1,0 +1,156 @@
+{
+  "story": "HU-06",
+  "date": "2026-10-21",
+  "timezone": "America/Mexico_City",
+  "status": "in_progress",
+  "branch": "feature/HU-06.01-google-android",
+  "pull_request": "https://github.com/FreddyGP24/App-Movil-Integradora/pull/3",
+  "base": "main",
+  "draft": true,
+  "implementation_ci": {
+    "head": "13e781d63459fefb36d040390a1839055266eabf",
+    "url": "https://github.com/FreddyGP24/App-Movil-Integradora/actions/runs/39699974912",
+    "conclusion": "success"
+  },
+  "subtasks": [
+    {
+      "id": "HU-06.01",
+      "status": "in_progress",
+      "implementation": "3bc269c94a879583871476c99803ac3171f95483",
+      "remaining": "Android OAuth registration and real Google acceptance on a physical phone."
+    },
+    {
+      "id": "HU-06.02",
+      "status": "complete",
+      "implementation": "0dbe3ff78442c9eff2cb2738ee9b2ddfd39e90e6"
+    },
+    {
+      "id": "HU-06.03",
+      "status": "in_progress",
+      "implementation": "371f6a40f84df624c106a27f67fd7acdf73ce601",
+      "remaining": "Real SMTP receipt from the installed mobile app; local shared Mailable verified."
+    },
+    {
+      "id": "HU-06.04",
+      "status": "complete",
+      "implementation": "803201c5b073a114da3c3a637ef23e160fccef57"
+    },
+    {
+      "id": "HU-06.05",
+      "status": "complete",
+      "implementation": "13e781d63459fefb36d040390a1839055266eabf"
+    }
+  ],
+  "flutter_tests": {
+    "command": "flutter test --no-pub --reporter expanded",
+    "passed": 69,
+    "skipped_opt_in_local_backend": 3,
+    "log": {
+      "path": "build/HU-06.05-tests.log",
+      "sha256": "1452B6EDA0DB7894486EB71A2C0406AD1283C4F7EAB98B3871751ABC84A20DFF"
+    }
+  },
+  "backend": {
+    "commit": "78637abb49f8caab3e480addd719cb8bd5e7891b",
+    "unit_feature_tests": 354,
+    "assertions": 3892,
+    "command": "php vendor/bin/phpunit --testsuite Unit,Feature --do-not-cache-result",
+    "database": "isolated disposable SQLite; development unchanged",
+    "autoload": "Packages from composer.lock; PSR-4 autoload without optimization in disposable export only."
+  },
+  "real_http_acceptance": [
+    {
+      "result": {
+        "task": "HU-06.02",
+        "backend": "Laravel real; disposable SQLite",
+        "google_provider": "signed fictitious RSA tokens and local JWKS",
+        "invalid_identities_rejected": true,
+        "membership_isolation_verified": true,
+        "server_role_preserved": true,
+        "logout_confirmed": true
+      },
+      "log": {
+        "path": "build/HU-06.02-backend.log",
+        "sha256": "5FF4E6A5E24B8A54105CF6675AB24CC0BC167093D3DA0CA05AB00C22B83BDE12"
+      }
+    },
+    {
+      "result": {
+        "task": "HU-06.03",
+        "backend": "Laravel real; disposable SQLite",
+        "same_mailable_as_web": true,
+        "secure_fragment_link": true,
+        "google_only_guidance_without_reset_link": true,
+        "mail_transport": "local Mail fake; no external SMTP delivery claimed"
+      },
+      "log": {
+        "path": "build/HU-06.03-backend.log",
+        "sha256": "D54D4599CADBF8164249B1A4AF62BA2B54132F1C685716C99032A2C6440E3C26"
+      }
+    },
+    {
+      "result": {
+        "task": "HU-06.04",
+        "web_form_served": true,
+        "csrf_and_session_cookie_submitted": true,
+        "web_http_reset_completed": true,
+        "new_flutter_login_verified": true,
+        "old_password_rejected": true,
+        "old_token_rejected": true,
+        "mobile_context_cleared_on_resume": true,
+        "one_use_link_verified": true,
+        "browser_javascript_or_physical_device_executed": false
+      },
+      "log": {
+        "path": "build/HU-06.04-backend.log",
+        "sha256": "E8AEE9548D8A553C0F362FDA7450A90438913BE9F9F9D217AC7B4E8BC5A52AFE"
+      }
+    }
+  ],
+  "analysis": {
+    "full_command": "flutter analyze --no-pub --no-fatal-infos lib test integration_test test_driver tool",
+    "new_style_infos_fixed": 4,
+    "targeted_command": "flutter analyze --no-pub lib/screens/password_recovery_screen.dart test/auth_errors_test.dart",
+    "targeted_result": "No issues found",
+    "targeted_log": {
+      "path": "build/HU-06-final-analyze-fix.log",
+      "sha256": "AD3E5A984FD7AADC676C7EFCB4B0F25275BDEF55573F8E0827AED77954B7ECA4"
+    },
+    "preexisting_infos": 3,
+    "preexisting_files": [
+      "capture_results_screen.dart",
+      "narrative_screen.dart"
+    ]
+  },
+  "apk": {
+    "path": "build/app/outputs/flutter-apk/app-profile.apk",
+    "sha256": "24326B24E1A3DDACD2AA340EFCD15921AA8A8F8E91ECE6C887F86D9AB36491F8",
+    "bytes": 94415900,
+    "mode": "profile",
+    "package": "com.lidia.labflow_mobile",
+    "implementation_commit": "13e781d63459fefb36d040390a1839055266eabf",
+    "subsequent_source_changes": "Lint braces only; no behavior changes.",
+    "build_command": "flutter build apk --profile --no-pub --dart-define-from-file=config/google.android.local.json",
+    "build_log": {
+      "path": "build/HU-06-final-apk.log",
+      "sha256": "FFAC088063219F909A6CA7E78980A054AFCBE37036CEB050AEEC672C68D3BC14"
+    },
+    "signature_command": "apksigner verify --print-certs build/app/outputs/flutter-apk/app-profile.apk",
+    "certificate_sha1": "89:4B:10:4D:E5:C7:C2:2A:06:A0:BC:7C:83:A0:D1:47:B2:3E:74:6C",
+    "certificate_sha256": "92:7D:35:AD:36:34:88:34:15:63:6B:3C:CA:75:59:C2:14:9D:19:D0:67:1B:86:CE:E3:46:4E:39:2C:26:41:89",
+    "public_web_client_id_configured_locally": true
+  },
+  "schema_changes": false,
+  "development_database_modified": false,
+  "secrets_or_private_keys_committed": false,
+  "physical_android_acceptance_executed": false,
+  "local_validation_server_stopped": true,
+  "external_smtp_delivery_executed": false,
+  "browser_javascript_executed": false,
+  "remaining": [
+    "Register Android OAuth client in Google Cloud and review backend audience/presenter.",
+    "Install APK on an authorized physical Android and accept Google with the account owner.",
+    "Receive recovery mail from the phone and complete the published browser flow."
+  ],
+  "ci": "See the current PR head checks; this evidence does not claim a later head was already tested."
+}

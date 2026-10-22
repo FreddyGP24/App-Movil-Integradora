@@ -38,18 +38,20 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
         setState(() => _sent = true);
       }
     } on ApiException catch (error) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _error = error.statusCode == 422
               ? 'Escribe un correo válido.'
               : error.message,
         );
+      }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _error =
               'No se pudo solicitar la recuperación. Intenta de nuevo.',
         );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
