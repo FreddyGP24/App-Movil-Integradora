@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 import '../models/models.dart';
 import '../models/order_consultation.dart';
 import '../models/report_catalog.dart';
+import '../models/report_sharing.dart';
 import '../models/sample_resolution.dart';
 import '../models/result_draft.dart';
 import 'api_client.dart';
@@ -132,7 +133,7 @@ class LabApi {
     }
   }
 
-  Future<Uint8List> authorizedReportPdf(
+  Future<ReportCatalog> _authorizedReportCatalog(
     String orderId,
     ReportVersion shown, {
     required String laboratoryId,
@@ -157,6 +158,15 @@ class LabApi {
         code: 'VERSION_CAMBIADA',
       );
     }
+    return fresh;
+  }
+
+  Future<Uint8List> authorizedReportPdf(
+    String orderId,
+    ReportVersion shown, {
+    required String laboratoryId,
+  }) async {
+    await _authorizedReportCatalog(orderId, shown, laboratoryId: laboratoryId);
     final Uint8List bytes;
     try {
       bytes = await _client.pdfBytes(
@@ -179,6 +189,63 @@ class LabApi {
       );
     }
     return bytes;
+  }
+
+  Future<ReportShareGrant> prepareReportShare(
+    String orderId,
+    ReportVersion shown, {
+    required String laboratoryId,
+  }) async {
+    final catalog = await _authorizedReportCatalog(
+      orderId,
+      shown,
+      laboratoryId: laboratoryId,
+    );
+    if (!catalog.canShare) {
+      throw ApiException(
+        'No tienes permiso para compartir este reporte.',
+        statusCode: 403,
+        code: 'SIN_PERMISO',
+      );
+    }
+    final response = await _client.post(
+      '/reportes/${shown.id}/compartir',
+      data: {'canal': 'sistema', 'sha256': shown.sha256},
+    );
+    try {
+      return ReportShareGrant.fromResponse(
+        response,
+        version: shown,
+        laboratoryId: laboratoryId,
+        apiBaseUrl: _client.baseUrl,
+      );
+    } on FormatException {
+      throw ApiException(
+        'El servidor no devolvió un enlace protegido válido.',
+        code: 'RESPUESTA_INVALIDA',
+      );
+    }
+  }
+
+  Future<void> recordReportShare(
+    ReportShareGrant grant,
+    ReportShareAction action,
+  ) async {
+    final response = await _client.post(
+      '/reportes/${grant.versionId}/compartir/${grant.id}',
+      data: {'accion': action.value},
+    );
+    final data = response['data'];
+    if (data is! Map ||
+        data['intento_id'] != grant.id ||
+        data['version_id'] != grant.versionId ||
+        data['estado'] != action.value ||
+        data['entrega_confirmada'] != false) {
+      throw ApiException(
+        'No se pudo verificar el registro de la compartición.',
+        code: 'RESPUESTA_INVALIDA',
+      );
+    }
   }
 
   Future<SampleConsultation> sampleConsultation(

@@ -7,6 +7,7 @@ import '../models/report_catalog.dart';
 import '../services/api_client.dart';
 import '../services/app_controller.dart';
 import '../services/report_pdf_document.dart';
+import '../widgets/report_share_button.dart';
 
 class ReportPdfScreen extends StatefulWidget {
   const ReportPdfScreen({
@@ -14,11 +15,17 @@ class ReportPdfScreen extends StatefulWidget {
     required this.controller,
     required this.orderId,
     required this.version,
+    this.orderFolio,
+    this.patientName,
+    this.canShare = false,
   });
 
   final AppController controller;
   final String orderId;
   final ReportVersion version;
+  final String? orderFolio;
+  final String? patientName;
+  final bool canShare;
 
   @override
   State<ReportPdfScreen> createState() => _ReportPdfScreenState();
@@ -122,7 +129,23 @@ class _ReportPdfScreenState extends State<ReportPdfScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text('Reporte · versión ${widget.version.number}')),
+    appBar: AppBar(
+      title: Text('Reporte · versión ${widget.version.number}'),
+      actions: [
+        if (_valid &&
+            !_loading &&
+            _error == null &&
+            _bytes != null &&
+            widget.canShare)
+          ReportShareButton(
+            controller: widget.controller,
+            orderId: widget.orderId,
+            orderFolio: widget.orderFolio ?? widget.orderId,
+            patientName: widget.patientName,
+            version: widget.version,
+          ),
+      ],
+    ),
     body: !_valid
         ? const Center(
             child: Text(

@@ -161,6 +161,7 @@ class ApiClient {
 
   final SecureStore _store;
   late final Dio _dio;
+  String get baseUrl => _dio.options.baseUrl;
   int _version = 0;
   bool _blocked = false;
   String? _tenantId;

@@ -5,9 +5,18 @@ import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:labflow_mobile/models/report_catalog.dart';
+import 'package:labflow_mobile/models/report_sharing.dart';
 import 'package:labflow_mobile/services/api_client.dart';
 import 'package:labflow_mobile/services/app_controller.dart';
 import 'package:labflow_mobile/services/secure_store.dart';
+import 'package:labflow_mobile/services/report_sharing.dart';
+
+class _SheetProbe implements ReportShareSheet {
+  _SheetProbe(this.callback);
+  final Future<ReportShareAction> Function(Uri) callback;
+  @override
+  Future<ReportShareAction> open(Uri link) => callback(link);
+}
 
 class _MemoryStore extends SecureStore {
   String? token;
@@ -128,4 +137,52 @@ void main() {
     },
     skip: !enabled,
   );
+
+  for (final action in [
+    ReportShareAction.cancelled,
+    ReportShareAction.unconfirmed,
+  ]) {
+    test(
+      'HU-25.03-05 enlace real ${action.value}: PDF exacto y revocación',
+      () async {
+        await login('ready');
+        final a = fixture['ready'] as Map;
+        final catalog = await controller.labApi.reportCatalog(
+          a['order_id'] as String,
+          laboratoryId: a['laboratory_id'] as String,
+        );
+        expect(catalog.canShare, isTrue);
+        final version = catalog.versions.first;
+        final publicClient = Dio(
+          BaseOptions(
+            responseType: ResponseType.bytes,
+            validateStatus: (_) => true,
+          ),
+        );
+        addTearDown(() => publicClient.close(force: true));
+        Uri? issuedLink;
+        final sharing = ReportSharing(
+          controller,
+          sheet: _SheetProbe((link) async {
+            issuedLink = link;
+            final response = await publicClient.getUri<List<int>>(link);
+            expect(response.statusCode, 200);
+            expect(sha256.convert(response.data!).toString(), version.sha256);
+            expect(response.headers.value('referrer-policy'), 'no-referrer');
+            return action;
+          }),
+        );
+        final result = await sharing.share(a['order_id'] as String, version);
+        expect(result.action, action);
+        expect(result.auditRecorded, isTrue);
+        expect(issuedLink, isNotNull);
+        if (action == ReportShareAction.unconfirmed) {
+          expect((await publicClient.getUri(issuedLink!)).statusCode, 200);
+          await controller.logout();
+        }
+        expect((await publicClient.getUri(issuedLink!)).statusCode, 410);
+      },
+      skip: !enabled,
+    );
+  }
 }

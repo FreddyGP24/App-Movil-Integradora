@@ -11,11 +11,13 @@ class ReportVersionsScreen extends StatelessWidget {
     required this.controller,
     required this.orderId,
     required this.orderFolio,
+    this.patientName,
   });
 
   final AppController controller;
   final String orderId;
   final String orderFolio;
+  final String? patientName;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -65,6 +67,9 @@ class ReportVersionsScreen extends StatelessWidget {
                               controller: controller,
                               orderId: orderId,
                               version: version,
+                              orderFolio: orderFolio,
+                              patientName: patientName,
+                              canShare: catalog.canShare,
                             ),
                           ),
                         ),

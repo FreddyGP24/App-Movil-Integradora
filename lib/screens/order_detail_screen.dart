@@ -201,6 +201,7 @@ class OrderDetailScreen extends StatelessWidget {
                       controller: controller,
                       orderId: order.summary.id,
                       orderFolio: order.summary.folio,
+                      patientName: order.summary.patientName,
                     ),
                   ),
                 ),
