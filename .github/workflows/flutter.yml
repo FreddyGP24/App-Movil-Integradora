@@ -23,6 +23,8 @@ jobs:
         suite: ['unit', 'contract', '06', '15', '16', '18', '25']
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/tt04-setup
         with:
           backend: ${{ matrix.suite != 'unit' }}

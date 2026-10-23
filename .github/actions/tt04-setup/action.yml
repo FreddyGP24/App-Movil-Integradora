@@ -20,6 +20,37 @@ runs:
           echo '::error::Configura TT04_BACKEND_READ_TOKEN con Contents: read del backend privado.'
           exit 1
         fi
+        python3 - <<'PY'
+        import json, os, urllib.error, urllib.request
+        token = os.environ["BACKEND_TOKEN"]
+        if token != token.strip():
+            raise SystemExit("::error::El secreto contiene espacios o saltos de línea exteriores; vuelve a guardarlo en GitHub.")
+        def get(path):
+            request = urllib.request.Request(
+                "https://api.github.com" + path,
+                headers={"Authorization": "Bearer " + token,
+                         "Accept": "application/vnd.github+json",
+                         "User-Agent": "TT-04-backend-read-check"})
+            try:
+                with urllib.request.urlopen(request, timeout=30) as response:
+                    return response.status, json.load(response)
+            except urllib.error.HTTPError as error:
+                return error.code, {}
+        identity_status, identity = get("/user")
+        print("Token identity HTTP:", identity_status)
+        if identity_status == 200:
+            print("Token belongs to backend owner:", identity.get("login", "").lower() == "brayanlopezy")
+        pair = json.load(open("ci/backend.json"))
+        assert pair["repository"] == "BrayanLopezY/labflow-saas"
+        metadata_status, _ = get("/repos/" + pair["repository"])
+        print("Backend metadata HTTP:", metadata_status)
+        import re
+        assert re.fullmatch("[0-9a-f]{40}", pair["ref"])
+        commit_status, _ = get("/repos/" + pair["repository"] + "/git/commits/" + pair["ref"])
+        print("Pinned backend commit HTTP:", commit_status)
+        if commit_status != 200:
+            raise SystemExit("::error::GitHub no permite leer el commit del backend con el secreto actual (HTTP " + str(commit_status) + "). Revisa acceso al repositorio y Contents: read del token guardado; no se necesita escritura.")
+        PY
     - name: Leer revisión del backend
       if: inputs.backend == 'true'
       shell: bash
