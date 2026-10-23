@@ -13,8 +13,27 @@
     "repositorio": "FreddyGP24/App-Movil-Integradora",
     "rama": "codex/HU-21-foto-propuestas-ia",
     "base_pr": "main",
+    "pr": "https://github.com/FreddyGP24/App-Movil-Integradora/pull/11",
+    "commit_implementacion": "8da1f716647428dccd0eaef23a39cbadefb13411",
     "revisor_solicitado": "FreddyGP24",
     "titulo_commit": "feat(HU-21): capturar y revisar propuestas de IA en el móvil"
+  },
+  "clickup": {
+    "verificado_local": "2026-10-23",
+    "historia": "complete",
+    "subtareas": {"HU-21.01": "complete", "HU-21.02": "complete", "HU-21.03": "complete", "HU-21.04": "complete", "HU-21.05": "complete"},
+    "solicitado_por_usuario": true,
+    "pr_commit_evidencia_vinculados": true,
+    "responsables_fechas_dependencias_conservados": true,
+    "alcance": "Implementación entregada y conformidad local; no acredita despliegue en nube"
+  },
+  "destino_normal": {
+    "api": "https://labflow-saas-production.up.railway.app/api/v1",
+    "entorno": "production",
+    "http_local": false,
+    "requiere_laravel_en_pc_del_usuario": false,
+    "perfil_usb": "Alternativa explícita de desarrollo",
+    "herramientas_loopback": "Sólo aceptación aislada; no se requieren en producción"
   },
   "conflictos": {
     "sin_archivos_sin_fusionar": true,
@@ -92,7 +111,7 @@
     "SQLite y archivos clínicos de prueba se crearon en una copia desechable sin .env.",
     "Las 11 pruebas opcionales se omiten en la suite general; la aceptación HU-21 se ejecutó por separado.",
     "El análisis global conserva el aviso anterior localeId de narrative_screen.dart.",
-    "ClickUp fue consultado; no se completaron la historia ni sus subtareas.",
+    "HU-21 y sus cinco subtareas se marcaron complete por solicitud del usuario; cada descripción registra evidencia y el despliegue sin verificar.",
     "Publicación solicitada por el usuario en GitHub, con PR hacia main y revisión de FreddyGP24; no se solicita fusión ni despliegue."
   ]
 }
