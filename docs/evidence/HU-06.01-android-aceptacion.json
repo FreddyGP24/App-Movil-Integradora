@@ -29,6 +29,7 @@
   "full_application_installed_after_probe": true,
   "full_application_apk_sha256": "24326B24E1A3DDACD2AA340EFCD15921AA8A8F8E91ECE6C887F86D9AB36491F8",
   "installed_application_with_different_signature_replaced_with_explicit_user_authorization": true,
-  "remaining_story_acceptance": "Real LIDIA login and SMTP recovery deferred by Freddy on 2026-10-22 while Railway connection is under maintenance.",
-  "clickup_update_pending": "Connector daily quota reached; do not treat parent story as complete."
+  "remaining_story_acceptance": "Completed on 2026-10-22 in Samsung SM-S721B: real Google exchange with Railway and physical SMTP/browser recovery.",
+  "story_acceptance_evidence": "HU-06-railway-aceptacion.json",
+  "clickup_update": "Browser fallback used after connector daily quota was reached; see current story status."
 }

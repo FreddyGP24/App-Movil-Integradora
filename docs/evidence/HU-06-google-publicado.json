@@ -1,0 +1,15 @@
+{
+  "task": "HU-06",
+  "google_identity_received": true,
+  "exchange_accepted": true,
+  "tokens_or_account_details_recorded": false,
+  "rs256": true,
+  "issuer_allowed": true,
+  "audience_matches_web": true,
+  "presenter_present": true,
+  "presenter_matches_web": false,
+  "presenter_matches_android": true,
+  "issued_at_not_future": true,
+  "not_expired": true,
+  "authorized_laboratory_count": 1
+}

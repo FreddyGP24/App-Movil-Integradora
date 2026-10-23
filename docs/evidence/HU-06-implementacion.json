@@ -1,12 +1,13 @@
 {
   "story": "HU-06",
-  "date": "2026-10-21",
+  "date": "2026-10-22",
   "timezone": "America/Mexico_City",
-  "status": "in_progress",
+  "status": "complete",
   "branch": "feature/HU-06.01-google-android",
-  "pull_request": "https://github.com/FreddyGP24/App-Movil-Integradora/pull/3",
+  "pull_request": "https://github.com/FreddyGP24/App-Movil-Integradora/pull/9",
+  "implementation_pull_request_merged": "https://github.com/FreddyGP24/App-Movil-Integradora/pull/3",
   "base": "main",
-  "draft": true,
+  "draft": false,
   "implementation_ci": {
     "head": "13e781d63459fefb36d040390a1839055266eabf",
     "url": "https://github.com/FreddyGP24/App-Movil-Integradora/actions/runs/39699974912",
@@ -26,9 +27,9 @@
     },
     {
       "id": "HU-06.03",
-      "status": "in_progress",
+      "status": "complete",
       "implementation": "371f6a40f84df624c106a27f67fd7acdf73ce601",
-      "remaining": "Real SMTP receipt from the installed mobile app; local shared Mailable verified."
+      "acceptance_evidence": "HU-06-railway-aceptacion.json"
     },
     {
       "id": "HU-06.04",
@@ -144,15 +145,13 @@
   "development_database_modified": false,
   "secrets_or_private_keys_committed": false,
   "physical_android_acceptance_executed": true,
-  "physical_end_to_end_acceptance_executed": false,
+  "physical_end_to_end_acceptance_executed": true,
   "local_validation_server_stopped": true,
-  "external_smtp_delivery_executed": false,
-  "browser_javascript_executed": false,
-  "remaining": [
-    "Review backend audience/presenter when Railway is available.",
-    "Verify real LIDIA session and permissions from the installed APK.",
-    "Receive recovery mail from the phone and complete the published browser flow."
-  ],
+  "external_smtp_delivery_executed": true,
+  "browser_javascript_executed": true,
+  "published_acceptance_evidence": "HU-06-railway-aceptacion.json",
+  "remaining": [],
   "external_acceptance_deferred": {"requested_by": "Freddy", "date": "2026-10-22", "reason": "Railway connection under maintenance; continue with HU-15."},
+  "external_acceptance_completed": {"date": "2026-10-22", "device": "Samsung SM-S721B", "evidence": "HU-06-railway-aceptacion.json", "google_exchange_report": "HU-06-google-publicado.json"},
   "ci": "See the current PR head checks; this evidence does not claim a later head was already tested."
 }
