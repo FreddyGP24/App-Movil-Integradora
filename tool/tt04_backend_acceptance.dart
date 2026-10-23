@@ -3,10 +3,16 @@ import 'dart:io';
 
 /// Runs the authors' opt-in tests against a separate, explicitly marked checkout.
 Future<void> main(List<String> arguments) async {
-  final ports = {'06': 18066, '15': 18065, '16': 18076, '18': 18078};
+  final ports = {
+    '06': 18066,
+    '15': 18065,
+    '16': 18076,
+    '18': 18078,
+    '25': 18025,
+  };
   if (arguments.length != 2 || !ports.containsKey(arguments[1])) {
     throw ArgumentError(
-      'Usage: dart tool/tt04_backend_acceptance.dart BACKEND_ROOT 06|15|16|18',
+      'Usage: dart tool/tt04_backend_acceptance.dart BACKEND_ROOT 06|15|16|18|25',
     );
   }
   final backend = Directory(arguments[0]).absolute.path;
@@ -25,6 +31,9 @@ Future<void> main(List<String> arguments) async {
   final environment = {
     'HU${story}_BACKEND_ROOT': backend,
     'HU${story}_DISPOSABLE_BACKEND': 'true',
+    if (story == '25')
+      'HU25_ACCEPTANCE_FIXTURE':
+          '$backend/storage/app/private/HU-25-fixture.json',
   };
   File(
     '$backend/.hu$story-disposable',
@@ -81,11 +90,15 @@ Future<void> main(List<String> arguments) async {
     }
     await run('flutter', [
       'test',
-      'test/hu${story}_backend_test.dart',
+      story == '25'
+          ? 'test/hu25_real_backend_test.dart'
+          : 'test/hu${story}_backend_test.dart',
       '--no-pub',
       '--reporter',
       'expanded',
-      '--dart-define=RUN_HU${story}_BACKEND_ACCEPTANCE=true',
+      story == '25'
+          ? '--dart-define=RUN_HU25_LOCAL_ACCEPTANCE=true'
+          : '--dart-define=RUN_HU${story}_BACKEND_ACCEPTANCE=true',
       '--dart-define=API_ENVIRONMENT=development',
       '--dart-define=API_ALLOW_LOCAL_HTTP=true',
       '--dart-define=API_BASE_URL=http://127.0.0.1:${ports[story]}/api/v1',
