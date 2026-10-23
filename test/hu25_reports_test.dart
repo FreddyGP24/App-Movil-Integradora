@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:labflow_mobile/models/report_catalog.dart';
+import 'package:labflow_mobile/screens/order_detail_screen.dart';
 import 'package:labflow_mobile/screens/report_pdf_screen.dart';
 import 'package:labflow_mobile/screens/report_versions_screen.dart';
 import 'package:labflow_mobile/services/api_client.dart';
@@ -14,6 +15,7 @@ import 'package:labflow_mobile/services/report_pdf_document.dart';
 
 import 'hu05_test.dart' as auth;
 import 'hu15_test.dart' as listing;
+import 'hu15_detail_test.dart' as detail;
 import 'widget_network.dart';
 
 const orderId = '10000000-0000-4000-8000-000000000118';
@@ -45,6 +47,56 @@ Map<String, dynamic> catalog({
 };
 
 void main() {
+  for (final denied in [false, true]) {
+    testWidgets(
+      'HU-25.01 acceso desde detalle: acciones ${denied ? 'denegadas' : 'ausentes'}',
+      (tester) async {
+        final h = auth.Harness();
+        await tester.runAsync(() => listing.ready(h));
+        h.server.handler = (request) {
+          if (request.path == '/ordenes/order-a') {
+            final response = detail.detailResponse();
+            if (denied) {
+              response['meta']['acciones']['consultar'] = false;
+            } else {
+              response.remove('meta');
+            }
+            return Future.value(auth.json(response));
+          }
+          if (request.path == '/ordenes/order-a/reportes') {
+            return Future.value(auth.json({'error': {}}, 403));
+          }
+          return detail.detailHandler(request);
+        };
+        await tester.pumpWidget(
+          MaterialApp(
+            home: OrderDetailScreen(
+              controller: h.controller,
+              orderId: 'order-a',
+            ),
+          ),
+        );
+        await pumpNetwork(tester);
+        final entry = find.byKey(const Key('order-report-versions'));
+        if (denied) {
+          expect(entry, findsNothing);
+        } else {
+          await tester.scrollUntilVisible(entry, 300);
+          await tester.tap(entry);
+          await pumpNetwork(tester);
+          expect(
+            find.text('No tienes permiso para realizar esta operación.'),
+            findsOneWidget,
+          );
+          expect(
+            h.server.requests.where((r) => r.path.endsWith('/pdf')),
+            isEmpty,
+          );
+        }
+      },
+    );
+  }
+
   test(
     'HU-25.04 la caché PDF no comparte documentos entre accesos o versiones',
     () {

@@ -192,7 +192,7 @@ class OrderDetailScreen extends StatelessWidget {
               ),
             if (controller.authenticated &&
                 controller.activeTenantId == order.summary.laboratoryId &&
-                order.actions.consult)
+                (!order.actions.provided || order.actions.consult))
               OutlinedButton.icon(
                 key: const Key('order-report-versions'),
                 onPressed: () => Navigator.of(context).push(

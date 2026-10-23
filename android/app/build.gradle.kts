@@ -24,6 +24,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            if (providers.gradleProperty("hu25Acceptance").orNull == "true") {
+                applicationIdSuffix = ".hu25qa"
+                versionNameSuffix = "-hu25qa"
+            }
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
