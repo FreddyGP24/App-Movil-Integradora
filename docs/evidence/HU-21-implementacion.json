@@ -1,0 +1,117 @@
+{
+  "historia": "HU-21",
+  "tarea": "https://app.clickup.com/t/86bchrra1",
+  "fecha_local": "2026-10-22",
+  "zona_horaria": "America/Mexico_City",
+  "responsable": "Luis Miguel",
+  "rama": "codex/HU-21-foto-propuestas-ia",
+  "base_movil": "9fa2cc1",
+  "contrato_backend": "020a947",
+  "estado": "Implementación validada automáticamente y funcionamiento local confirmado por el usuario; despliegue Railway sin verificar",
+  "confirmacion_usuario": {"fecha_local": "2026-10-23", "texto": "ya todo funciona", "entorno": "Android con Laravel local por USB"},
+  "entrega_github": {
+    "repositorio": "FreddyGP24/App-Movil-Integradora",
+    "rama": "codex/HU-21-foto-propuestas-ia",
+    "base_pr": "main",
+    "pr": "https://github.com/FreddyGP24/App-Movil-Integradora/pull/11",
+    "commit_implementacion": "8da1f716647428dccd0eaef23a39cbadefb13411",
+    "revisor_solicitado": "FreddyGP24",
+    "titulo_commit": "feat(HU-21): capturar y revisar propuestas de IA en el móvil"
+  },
+  "clickup": {
+    "verificado_local": "2026-10-23",
+    "historia": "complete",
+    "subtareas": {"HU-21.01": "complete", "HU-21.02": "complete", "HU-21.03": "complete", "HU-21.04": "complete", "HU-21.05": "complete"},
+    "solicitado_por_usuario": true,
+    "pr_commit_evidencia_vinculados": true,
+    "responsables_fechas_dependencias_conservados": true,
+    "alcance": "Implementación entregada y conformidad local; no acredita despliegue en nube"
+  },
+  "destino_normal": {
+    "api": "https://labflow-saas-production.up.railway.app/api/v1",
+    "entorno": "production",
+    "http_local": false,
+    "requiere_laravel_en_pc_del_usuario": false,
+    "perfil_usb": "Alternativa explícita de desarrollo",
+    "herramientas_loopback": "Sólo aceptación aislada; no se requieren en producción"
+  },
+  "conflictos": {
+    "sin_archivos_sin_fusionar": true,
+    "base_actualizada_desde_origin_main": true,
+    "cambios_preexistentes_idea_conservados": true,
+    "checkout_backend_modificado": false
+  },
+  "subtareas": [
+    {"id": "HU-21.01", "tarea": "86bchxk7m", "implementacion": "Cámara/galería, cancelación, revisión de identidad, recorte/coberturas locales y recodificación PNG", "pendiente": "Permisos y actividad de cámara en Android físico"},
+    {"id": "HU-21.02", "tarea": "86bchxk7r", "implementacion": "Multipart, procesamiento separado, progreso, consulta acotada y reintento con identidad/clave conservadas", "pendiente": "Recorrido en el despliegue Railway"},
+    {"id": "HU-21.03", "tarea": "86bchxk7t", "implementacion": "Imagen privada ampliable, comparación por parámetro, ausentes y corrección manual con decisiones explícitas", "pendiente": "Aceptación visual en el teléfono"},
+    {"id": "HU-21.04", "tarea": "86bchxk7u", "implementacion": "Confirmación HU-20, revisiones, advertencias, borrador compartido y procedencia humana en Laravel", "pendiente": "Prueba manual móvil/web del entorno compartido"},
+    {"id": "HU-21.05", "tarea": "86bchxk7w", "implementacion": "Invalidación de contexto, descarte de respuesta tardía, conflicto web y reintento sin duplicados", "pendiente": "Prueba física de conectividad"}
+  ],
+  "validacion": {
+    "analisis_archivos_modificados": {"estado": "Sin incidencias", "log": "build/hu21-analyze-scoped.log"},
+    "hu21_suite_final": {"correctas": 29, "log": "build/hu21-final-specific.log"},
+    "regresion_flutter": {"correctas": 203, "omitidas": 11, "log": "build/hu21-regression-final.log"},
+    "hu21_con_dobles_de_prueba": {"editor_modelos_imagen": 23, "pantallas": 6},
+    "laravel_http_worker_real": {"correctas": 1, "log": "build/hu21-laravel-test.log", "proveedor_openai": "HTTP simulado; llamadas externas prohibidas"},
+    "verificador_web_base": {
+      "correcto": true,
+      "valor_formulario_web": "85",
+      "revision_borrador": 1,
+      "ejecuciones": 1,
+      "revisiones_ia": 1,
+      "procedencia": ["ia_corregida", "ia_descartada"],
+      "autor_humano_verificado": true,
+      "firmas_liberaciones_reportes_creados": 0
+    }
+  },
+  "apk": {
+    "nota": "Compilación Railway histórica; app-debug.apk fue reemplazado después por el perfil local USB",
+    "ruta": "build/app/outputs/flutter-apk/app-debug.apk",
+    "perfil": "config/railway.json",
+    "compilacion": "correcta",
+    "instalacion_android": {
+      "modelo": "RMX5566",
+      "paquete": "com.lidia.labflow_mobile",
+      "actualizacion": "2026-10-22 23:54:01",
+      "adb_install": "Success",
+      "datos_app_conservados": true,
+      "inicio_actividad": "Status: ok",
+      "aceptacion_funcional": "Pendiente; instalación e inicio no equivalen a prueba de cámara o recorrido completo"
+    },
+    "log": "build/HU-21-apk-final.log",
+    "bytes": 237229306,
+    "sha256": "2A19F20BA94C2BF2053D369D543B4CE197C66F183C5CB9AC6B02CD8004F56CF9"
+  },
+  "railway": {
+    "consulta_sin_sesion": "GET /api/v1/ia/00000000-0000-4000-8000-000000000000",
+    "estado_http": 404,
+    "disponibilidad_ia_verificada": false,
+    "migraciones_o_despliegue_ejecutados": false
+  },
+  "apk_instalado_actual": {
+    "perfil": "config/android-usb.json",
+    "ruta": "build/app/outputs/flutter-apk/app-hu21-local-usb.apk",
+    "servidor": "http://127.0.0.1:9000/api/v1",
+    "modelo": "RMX5566",
+    "actualizado_local": "2026-10-22 23:59:14",
+    "instalacion": "Success",
+    "sha256": "B59AB8CE9CCC885D5972EB4202F276C2A971CBECA9B6FE38A28A69BAA06C1D2C",
+    "motivo": "Restablecer el entorno local que el usuario utilizaba en HU-18 para sus credenciales",
+    "tunel_usb": "tcp:9000 -> tcp:9000",
+    "salud_local": 200,
+    "api_sin_sesion": 401,
+    "base_local_accesible_en_lectura": true,
+    "cuentas_contrasenas_migraciones_modificadas": false,
+    "inicio_de_sesion_usuario": "Funcionamiento local confirmado por el usuario el 2026-10-23"
+  },
+  "limites": [
+    "El usuario confirmó funcionamiento local en Android; no se obtuvo registro individual de cada caso manual.",
+    "No se efectuaron llamadas pagadas a OpenAI en HU-21.",
+    "SQLite y archivos clínicos de prueba se crearon en una copia desechable sin .env.",
+    "Las 11 pruebas opcionales se omiten en la suite general; la aceptación HU-21 se ejecutó por separado.",
+    "El análisis global conserva el aviso anterior localeId de narrative_screen.dart.",
+    "HU-21 y sus cinco subtareas se marcaron complete por solicitud del usuario; cada descripción registra evidencia y el despliegue sin verificar.",
+    "Publicación solicitada por el usuario en GitHub, con PR hacia main y revisión de FreddyGP24; no se solicita fusión ni despliegue."
+  ]
+}

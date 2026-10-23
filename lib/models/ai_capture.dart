@@ -1,0 +1,184 @@
+import 'dart:math';
+
+import 'result_draft.dart';
+
+String aiRequestId() {
+  final random = Random.secure();
+  final bytes = List<int>.generate(16, (_) => random.nextInt(256));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  final s = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+  return '${s.substring(0, 8)}-${s.substring(8, 12)}-${s.substring(12, 16)}-${s.substring(16, 20)}-${s.substring(20)}';
+}
+
+class AiProposal {
+  const AiProposal({
+    required this.id,
+    required this.field,
+    required this.text,
+    required this.value,
+    required this.unit,
+    required this.reading,
+    required this.reason,
+    required this.decision,
+    required this.confirmedValue,
+  });
+  final String id, text, reading, decision;
+  final DraftField field;
+  final String? value, unit, reason, confirmedValue;
+}
+
+class AiExecution {
+  const AiExecution({
+    required this.id,
+    required this.detailId,
+    required this.state,
+    required this.revision,
+    required this.proposals,
+    this.errorCode,
+  });
+  final String id, detailId, state;
+  final int revision;
+  final String? errorCode;
+  final List<AiProposal> proposals;
+  bool get processing => {'pendiente', 'en_proceso'}.contains(state);
+  String get label => switch (state) {
+    'recibida' => 'Imagen recibida',
+    'pendiente' => 'Pendiente',
+    'en_proceso' => 'Procesando',
+    'completado' => 'Completado',
+    _ => 'Fallido',
+  };
+
+  factory AiExecution.parse(
+    Map<String, dynamic> response,
+    ResultDraft draft,
+    String detailId, {
+    String? expectedId,
+  }) {
+    final data = response['data'];
+    if (data is! Map) throw const FormatException();
+    final id = data['id'], state = data['estado'];
+    final revision =
+        data['revision_propuestas'] ?? (state == 'recibida' ? 0 : null);
+    if (id is! String ||
+        id.isEmpty ||
+        (expectedId != null && id != expectedId) ||
+        data['tenant_id'] != draft.target.laboratoryId ||
+        data['orden_clinica_id'] != draft.target.orderId ||
+        data['muestra_id'] != draft.target.sampleId ||
+        data['detalle_orden_id'] != detailId ||
+        !draft.studies.any((s) => s.id == detailId) ||
+        !{
+          'recibida',
+          'pendiente',
+          'en_proceso',
+          'completado',
+          'fallido',
+        }.contains(state) ||
+        revision is! int ||
+        revision < 0) {
+      throw const FormatException();
+    }
+    final fields = {
+      for (final field in draft.fields.where((f) => f.detailId == detailId))
+        field.id: field,
+    };
+    final raw = data['propuestas'] ?? (state == 'recibida' ? [] : null);
+    if (raw is! List || (state != 'completado' && raw.isNotEmpty)) {
+      throw const FormatException();
+    }
+    final ids = <String>{}, parameters = <String>{};
+    final proposals = <AiProposal>[];
+    for (final row in raw) {
+      if (row is! Map) throw const FormatException();
+      final field = fields[row['parametro_id']];
+      final proposalId = row['id'], text = row['texto_leido'] ?? '';
+      final value = row['valor_propuesto'], decision = row['decision'];
+      final reading = row['estado_extraccion'];
+      if (field == null ||
+          row['detalle_orden_id'] != detailId ||
+          proposalId is! String ||
+          proposalId.isEmpty ||
+          !ids.add(proposalId) ||
+          !parameters.add(field.id) ||
+          text is! String ||
+          (value != null && value is! String) ||
+          !{'legible', 'ausente', 'ambiguo'}.contains(reading) ||
+          !{'pendiente', 'aceptada', 'rechazada'}.contains(decision) ||
+          (reading != 'legible' && value != null) ||
+          (value is String && (value.isEmpty || value.length > 255)) ||
+          (row['unidad_leida'] != null && row['unidad_leida'] is! String) ||
+          (row['motivo_pendiente'] != null &&
+              row['motivo_pendiente'] is! String) ||
+          (row['valor_confirmado'] != null &&
+              row['valor_confirmado'] is! String) ||
+          (decision == 'aceptada' && row['valor_confirmado'] is! String)) {
+        throw const FormatException();
+      }
+      proposals.add(
+        AiProposal(
+          id: proposalId,
+          field: field,
+          text: text,
+          value: value as String?,
+          unit: row['unidad_leida'] as String?,
+          reading: reading as String,
+          reason: row['motivo_pendiente'] as String?,
+          decision: decision as String,
+          confirmedValue: row['valor_confirmado'] as String?,
+        ),
+      );
+    }
+    if (state == 'completado' && parameters.length != fields.length) {
+      throw const FormatException();
+    }
+    if (data['codigo_error'] != null && data['codigo_error'] is! String) {
+      throw const FormatException();
+    }
+    return AiExecution(
+      id: id,
+      detailId: detailId,
+      state: state as String,
+      revision: revision,
+      proposals: List.unmodifiable(proposals),
+      errorCode: data['codigo_error'] as String?,
+    );
+  }
+}
+
+class AiDecision {
+  const AiDecision(this.proposal, this.decision, this.value);
+  final AiProposal proposal;
+  final String decision;
+  final String? value;
+  Map<String, dynamic> toJson() => {
+    'propuesta_id': proposal.id,
+    'decision': decision,
+    if (decision == 'aceptada') 'valor': value,
+  };
+}
+
+class AiReviewAttempt {
+  AiReviewAttempt({
+    required this.draft,
+    required this.execution,
+    required List<AiDecision> decisions,
+    required this.confirmWarnings,
+  }) : decisions = List.unmodifiable(decisions),
+       requestId = aiRequestId();
+  final ResultDraft draft;
+  final AiExecution execution;
+  final List<AiDecision> decisions;
+  final bool confirmWarnings;
+  final String requestId;
+  Map<String, dynamic> toJson() => {
+    'detalle_orden_id': execution.detailId,
+    'revision_borrador': draft.revision,
+    'revision_propuestas': execution.revision,
+    'identidad_token': draft.token,
+    'confirmar_identidad': true,
+    'confirmar_advertencias': confirmWarnings,
+    'decisiones': decisions.map((d) => d.toJson()).toList(),
+  };
+}

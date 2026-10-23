@@ -235,12 +235,17 @@ class ApiClient {
     Map<String, dynamic>? data,
     String? token,
     int? expectedStatus,
+    String? idempotencyKey,
   }) async {
     try {
+      final options = _options(token: token);
+      if (idempotencyKey != null) {
+        options.headers = {'Idempotency-Key': idempotencyKey};
+      }
       final response = await _dio.post<Map<String, dynamic>>(
         path,
         data: data ?? <String, dynamic>{},
-        options: _options(token: token),
+        options: options,
       );
       if (expectedStatus != null && response.statusCode != expectedStatus) {
         throw ApiException(
@@ -248,6 +253,34 @@ class ApiClient {
           code: 'RESPUESTA_INVALIDA',
         );
       }
+      return response.data ?? <String, dynamic>{};
+    } on DioException catch (error) {
+      throw _convert(error);
+    }
+  }
+
+  Future<Map<String, dynamic>> uploadImage(
+    String path, {
+    required Map<String, String> fields,
+    required Uint8List bytes,
+    required String idempotencyKey,
+  }) async {
+    try {
+      final options = _options();
+      options.contentType = 'multipart/form-data';
+      options.headers = {'Idempotency-Key': idempotencyKey};
+      final response = await _dio.post<Map<String, dynamic>>(
+        path,
+        data: FormData.fromMap({
+          ...fields,
+          'imagen': MultipartFile.fromBytes(
+            bytes,
+            filename: 'captura.png',
+            contentType: DioMediaType('image', 'png'),
+          ),
+        }),
+        options: options,
+      );
       return response.data ?? <String, dynamic>{};
     } on DioException catch (error) {
       throw _convert(error);

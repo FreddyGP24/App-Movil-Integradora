@@ -20,6 +20,7 @@ dependencies:
   url_launcher: ^6.3.3
   pdfrx: 2.6.5
   crypto: 3.0.7
+  image_picker: ^1.2.4
 
 dev_dependencies:
   integration_test:
