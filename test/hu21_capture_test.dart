@@ -1,0 +1,555 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:labflow_mobile/models/ai_capture.dart';
+import 'package:labflow_mobile/services/ai_capture_editor.dart';
+import 'package:labflow_mobile/services/ai_photo.dart';
+
+import 'hu05_test.dart' as auth;
+import 'hu15_test.dart' as listing;
+import 'hu18_draft_test.dart' as draft;
+
+Future<AiPhoto> fixturePhoto() async {
+  final recorder = ui.PictureRecorder();
+  ui.Canvas(recorder).drawRect(
+    const ui.Rect.fromLTWH(0, 0, 200, 200),
+    ui.Paint()..color = const ui.Color(0xffff0000),
+  );
+  final picture = recorder.endRecording();
+  final image = await picture.toImage(200, 200);
+  final data = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  picture.dispose();
+  return AiPhoto(data!.buffer.asUint8List(), 200, 200);
+}
+
+Map<String, dynamic> proposalResponse({
+  String state = 'completado',
+  int revision = 0,
+  Map<String, String> decisions = const {},
+  Map<String, String?> values = const {},
+}) => {
+  'data': {
+    'id': 'execution-1',
+    'tenant_id': 'a',
+    'orden_clinica_id': 'order-a',
+    'detalle_orden_id': 'detail-1',
+    'muestra_id': 'sample-1',
+    'estado': state,
+    'revision_propuestas': revision,
+    'codigo_error': null,
+    'propuestas': state != 'completado'
+        ? []
+        : [
+            for (final type in ['numero', 'texto', 'seleccion'])
+              {
+                'id': 'proposal-$type',
+                'detalle_orden_id': 'detail-1',
+                'parametro_id': '$type-1',
+                'texto_leido': type == 'numero' ? '80 mg/dL' : null,
+                'valor_propuesto': type == 'numero' ? '80' : null,
+                'unidad_leida': type == 'numero' ? 'mg/dL' : null,
+                'estado_extraccion': type == 'numero' ? 'legible' : 'ausente',
+                'motivo_pendiente': type == 'numero' ? null : 'DATO_AUSENTE',
+                'decision': decisions['proposal-$type'] ?? 'pendiente',
+                'valor_confirmado': values['detail-1:$type-1'],
+              },
+          ],
+  },
+};
+
+class AiServer {
+  AiServer(this.photo);
+  final AiPhoto photo;
+  final drafts = draft.DraftServer();
+  final uploads = <RequestOptions>[],
+      processes = <RequestOptions>[],
+      confirmations = <RequestOptions>[];
+  final bodies = <String>[];
+  final receipts = <String, String>{};
+  final decisions = <String, String>{};
+  int proposalRevision = 0;
+  String state = 'pendiente';
+  bool loseUpload = false, loseProcess = false, loseConfirm = false;
+  bool denyImage = false, brokenStatus = false;
+  Map<String, List<String>>? reject;
+  Completer<void>? reading, release;
+
+  Map<String, dynamic> get response => proposalResponse(
+    state: state,
+    revision: proposalRevision,
+    decisions: decisions,
+    values: drafts.values,
+  );
+  Future<ResponseBody>? handle(RequestOptions request) {
+    if (request.path.endsWith('/borrador')) return drafts.handle(request);
+    if (request.path == '/ordenes/order-a/ia') return upload(request);
+    if (request.path == '/ia/execution-1/procesar') return process(request);
+    if (request.path == '/ia/execution-1') return status(request);
+    if (request.path.startsWith('/ia/execution-1/imagen')) {
+      return Future.value(
+        denyImage
+            ? auth.json({
+                'error': {'codigo': 'SIN_PERMISO'},
+              }, 403)
+            : ResponseBody.fromBytes(
+                photo.bytes,
+                200,
+                headers: {
+                  'content-type': ['image/png'],
+                },
+              ),
+      );
+    }
+    if (request.path == '/ordenes/order-a/ia/execution-1/confirmar') {
+      return confirm(request);
+    }
+    return null;
+  }
+
+  Future<ResponseBody> upload(RequestOptions request) async {
+    uploads.add(request);
+    if (loseUpload) {
+      loseUpload = false;
+      throw DioException(
+        requestOptions: request,
+        type: DioExceptionType.receiveTimeout,
+      );
+    }
+    return auth.json(
+      proposalResponse(state: 'recibida'),
+      uploads.length == 1 ? 201 : 200,
+    );
+  }
+
+  Future<ResponseBody> process(RequestOptions request) async {
+    processes.add(request);
+    if (loseProcess) {
+      loseProcess = false;
+      throw DioException(
+        requestOptions: request,
+        type: DioExceptionType.receiveTimeout,
+      );
+    }
+    return auth.json(response, 202);
+  }
+
+  Future<ResponseBody> status(RequestOptions request) async {
+    reading?.complete();
+    await release?.future;
+    if (brokenStatus) {
+      throw DioException(
+        requestOptions: request,
+        type: DioExceptionType.connectionError,
+      );
+    }
+    return auth.json(response);
+  }
+
+  Future<ResponseBody> confirm(RequestOptions request) async {
+    confirmations.add(request);
+    bodies.add(jsonEncode(request.data));
+    if (reject != null) {
+      return auth.json({
+        'error': {'codigo': 'VALIDACION', 'campos': reject},
+      }, 422);
+    }
+    final body = request.data as Map;
+    final key = request.headers['Idempotency-Key'] as String;
+    if (!receipts.containsKey(key)) {
+      if (body['revision_borrador'] != drafts.revision ||
+          body['revision_propuestas'] != proposalRevision) {
+        return auth.json({
+          'error': {'codigo': 'CONFLICTO'},
+        }, 409);
+      }
+      var accepted = false;
+      for (final row in body['decisiones']) {
+        final id = row['propuesta_id'] as String;
+        decisions[id] = row['decision'] as String;
+        if (row['decision'] == 'aceptada') {
+          drafts.values['detail-1:${id.substring('proposal-'.length)}-1'] =
+              row['valor'] as String;
+          accepted = true;
+        }
+      }
+      if (accepted) drafts.revision++;
+      proposalRevision++;
+      receipts[key] = jsonEncode(body);
+    } else if (receipts[key] != jsonEncode(body)) {
+      return auth.json({}, 409);
+    }
+    if (loseConfirm) {
+      loseConfirm = false;
+      throw DioException(
+        requestOptions: request,
+        type: DioExceptionType.receiveTimeout,
+      );
+    }
+    return auth.json({
+      'data': {
+        'propuesta': response['data'],
+        'borrador': draft.draftResponse(
+          revision: drafts.revision,
+          values: drafts.values,
+        )['data'],
+      },
+    });
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late AiPhoto photo;
+  late auth.Harness h;
+  late AiServer server;
+  late AiCaptureEditor editor;
+  setUpAll(() async {
+    photo = await fixturePhoto();
+  });
+  setUp(() async {
+    h = auth.Harness();
+    await listing.ready(h);
+    server = AiServer(photo);
+    h.server.handler = server.handle;
+    editor = AiCaptureEditor(
+      h.controller,
+      draft.target,
+      pollInterval: const Duration(hours: 1),
+    );
+    await editor.load();
+  });
+  tearDown(() {
+    editor.dispose();
+  });
+  Future<void> send() async {
+    editor.setPhoto(photo);
+    editor.confirmFictitious(true);
+    editor.confirmIdentity(true);
+    await editor.send();
+  }
+
+  Future<void> complete() async {
+    await send();
+    server.state = 'completado';
+    await editor.refresh();
+  }
+
+  test('HU-21.01 identidad y declaración explícitas antes de enviar', () async {
+    editor.setPhoto(photo);
+    await editor.send();
+    expect(server.uploads, isEmpty);
+    editor.confirmIdentity(true);
+    await editor.send();
+    expect(server.uploads, isEmpty);
+    editor.confirmFictitious(true);
+    await editor.send();
+    expect(server.uploads, hasLength(1));
+    final form = server.uploads.single.data as FormData;
+    expect(
+      Map.fromEntries(form.fields),
+      containsPair('muestra_id', 'sample-1'),
+    );
+    expect(
+      Map.fromEntries(form.fields),
+      containsPair('detalle_orden_id', 'detail-1'),
+    );
+    expect(form.files.single.value.filename, 'captura.png');
+    expect(form.files.single.value.contentType.toString(), 'image/png');
+    expect(server.uploads.single.headers['Authorization'], 'Bearer token-a');
+    expect(server.uploads.single.headers['X-Tenant-Id'], 'a');
+    expect(server.processes.single.data['ocultar'], isEmpty);
+  });
+  test(
+    'HU-21.01 conserva foto al regresar de cámara mientras se valida la sesión',
+    () {
+      h.controller.checkingSession = true;
+      editor.setPhoto(photo);
+      expect(editor.photo, same(photo));
+      expect(editor.canSend, isFalse);
+      h.controller.checkingSession = false;
+      expect(editor.canPrepare, isTrue);
+      expect(server.uploads, isEmpty);
+    },
+  );
+  test('HU-21.02 reintento de recepción conserva clave y contexto', () async {
+    server.loseUpload = true;
+    await send();
+    expect(editor.uploadUncertain, isTrue);
+    expect(editor.canPrepare, isFalse);
+    await editor.send();
+    expect(server.uploads, hasLength(2));
+    expect(
+      server.uploads[0].headers['Idempotency-Key'],
+      server.uploads[1].headers['Idempotency-Key'],
+    );
+    expect(server.processes, hasLength(1));
+  });
+  test(
+    'HU-21.02 reintento de procesamiento no vuelve a subir imagen',
+    () async {
+      server.loseProcess = true;
+      await send();
+      await editor.send();
+      expect(server.uploads, hasLength(1));
+      expect(server.processes, hasLength(2));
+      expect(server.processes[0].data, server.processes[1].data);
+    },
+  );
+  test('HU-21.02 estados y falla no escriben borrador', () async {
+    await send();
+    expect(editor.execution!.state, 'pendiente');
+    server.state = 'en_proceso';
+    await editor.refresh();
+    expect(editor.execution!.label, 'Procesando');
+    server.state = 'fallido';
+    await editor.refresh();
+    expect(editor.execution!.label, 'Fallido');
+    expect(editor.canConfirm, isFalse);
+    expect(server.confirmations, isEmpty);
+    expect(server.drafts.puts, isEmpty);
+  });
+  test(
+    'HU-21.03 campos ausentes permanecen vacíos y nada se acepta solo',
+    () async {
+      await complete();
+      expect(editor.serverImage, isNotNull);
+      expect(editor.decisions, isEmpty);
+      expect(editor.values['proposal-texto'], isNull);
+      expect(editor.canConfirm, isFalse);
+      await editor.confirm();
+      expect(server.confirmations, isEmpty);
+    },
+  );
+  test('HU-21.03 cambiar valor retira aceptación e identidad', () async {
+    await complete();
+    final row = editor.execution!.proposals.first;
+    editor.decide(row, 'aceptada');
+    editor.confirmIdentity(true);
+    editor.change(row, '85');
+    expect(editor.decisions, isEmpty);
+    expect(editor.identityConfirmed, isFalse);
+  });
+  test(
+    'HU-21.04 envía sólo decisiones explícitas y conserva otros campos',
+    () async {
+      await complete();
+      final rows = editor.execution!.proposals;
+      editor.change(rows[0], '80,50');
+      editor.decide(rows[0], 'aceptada');
+      editor.decide(rows[1], 'rechazada');
+      editor.confirmIdentity(true);
+      await editor.confirm();
+      final body = server.confirmations.single.data as Map;
+      expect(body['decisiones'], [
+        {
+          'propuesta_id': 'proposal-numero',
+          'decision': 'aceptada',
+          'valor': '80.50',
+        },
+        {'propuesta_id': 'proposal-texto', 'decision': 'rechazada'},
+      ]);
+      expect(server.drafts.values['detail-1:numero-1'], '80.50');
+      expect(server.drafts.values['detail-2:numero-2'], '99');
+      expect(editor.execution!.proposals[2].decision, 'pendiente');
+      expect(server.drafts.puts, isEmpty);
+      expect(editor.message, contains('sin liberar'));
+    },
+  );
+  test('HU-21.04 puede corregir dato ausente y validar selección', () async {
+    await complete();
+    final row = editor.execution!.proposals[2];
+    editor.change(row, 'Ajena');
+    editor.decide(row, 'aceptada');
+    editor.confirmIdentity(true);
+    await editor.confirm();
+    expect(server.confirmations, isEmpty);
+    editor.change(row, 'Positivo');
+    editor.decide(row, 'aceptada');
+    editor.confirmIdentity(true);
+    await editor.confirm();
+    expect(server.drafts.values['detail-1:seleccion-1'], 'Positivo');
+  });
+  test('HU-21.04 sólo rechazo conserva revisión del borrador', () async {
+    await complete();
+    editor.decide(editor.execution!.proposals.first, 'rechazada');
+    editor.confirmIdentity(true);
+    await editor.confirm();
+    expect(editor.draft!.revision, 0);
+    expect(editor.execution!.revision, 1);
+    expect(server.drafts.values['detail-1:numero-1'], isNull);
+  });
+  test('HU-21.04 advertencias requieren confirmación nueva', () async {
+    await complete();
+    editor.decide(editor.execution!.proposals.first, 'aceptada');
+    editor.confirmIdentity(true);
+    server.reject = {
+      'confirmar_advertencias': ['Revisa el valor'],
+    };
+    await editor.confirm();
+    expect(editor.warningsNeeded, isTrue);
+    expect(editor.canConfirm, isFalse);
+    editor.confirmWarnings(true);
+    server.reject = null;
+    await editor.confirm();
+    expect(server.confirmations.last.data['confirmar_advertencias'], isTrue);
+  });
+  test(
+    'HU-21.05 respuesta perdida repite cuerpo/clave sin duplicar revisión',
+    () async {
+      await complete();
+      final row = editor.execution!.proposals.first;
+      editor.decide(row, 'aceptada');
+      editor.confirmIdentity(true);
+      server.loseConfirm = true;
+      await editor.confirm();
+      expect(editor.uncertain, isTrue);
+      expect(editor.canDecide, isFalse);
+      editor.change(row, '999');
+      expect(editor.values[row.id], '80');
+      await editor.confirm();
+      expect(server.bodies[0], server.bodies[1]);
+      expect(
+        server.confirmations[0].headers['Idempotency-Key'],
+        server.confirmations[1].headers['Idempotency-Key'],
+      );
+      expect(server.drafts.revision, 1);
+      expect(server.proposalRevision, 1);
+      expect(editor.uncertain, isFalse);
+    },
+  );
+  test('HU-21.05 conflicto exige comparar y revisar nuevamente', () async {
+    await complete();
+    editor.decide(editor.execution!.proposals.first, 'aceptada');
+    editor.confirmIdentity(true);
+    server.drafts.revision = 1;
+    server.drafts.values['detail-1:numero-1'] = '95';
+    await editor.confirm();
+    expect(editor.conflict, isTrue);
+    expect(server.drafts.values['detail-1:numero-1'], '95');
+    final current = await editor.compare();
+    editor.useCurrent(current!.$1, current.$2);
+    expect(editor.decisions, isEmpty);
+    expect(editor.draft!.values['detail-1:numero-1'], '95');
+    expect(editor.canConfirm, isFalse);
+  });
+  test(
+    'HU-21.05 cambio de laboratorio limpia imagen y descarta respuesta tardía',
+    () async {
+      await send();
+      server.state = 'completado';
+      server.reading = Completer();
+      server.release = Completer();
+      final refresh = editor.refresh();
+      await server.reading!.future;
+      await h.controller.selectLaboratory('b');
+      server.release!.complete();
+      await refresh;
+      expect(editor.photo, isNull);
+      expect(editor.execution, isNull);
+      expect(editor.values, isEmpty);
+      expect(editor.serverImage, isNull);
+      expect(editor.canConfirm, isFalse);
+      expect(server.confirmations, isEmpty);
+    },
+  );
+  test(
+    'HU-21.05 conexión fallida conserva ejecución y consulta sin reenviar',
+    () async {
+      await send();
+      server.brokenStatus = true;
+      await editor.refresh();
+      expect(editor.execution!.id, 'execution-1');
+      server.brokenStatus = false;
+      server.state = 'completado';
+      await editor.refresh(userRequested: true);
+      expect(editor.serverImage, isNotNull);
+      expect(server.uploads, hasLength(1));
+      expect(server.processes, hasLength(1));
+    },
+  );
+  test('HU-21.05 imagen privada sin permiso elimina los valores', () async {
+    await send();
+    server.state = 'completado';
+    server.denyImage = true;
+    await editor.refresh();
+    expect(editor.execution, isNull);
+    expect(editor.photo, isNull);
+    expect(editor.values, isEmpty);
+  });
+  for (final key in [
+    'tenant_id',
+    'orden_clinica_id',
+    'detalle_orden_id',
+    'muestra_id',
+  ]) {
+    test('HU-21.05 rechaza propuesta de otro contexto: $key', () {
+      final response = proposalResponse();
+      response['data'][key] = 'other';
+      expect(
+        () => AiExecution.parse(response, editor.draft!, 'detail-1'),
+        throwsFormatException,
+      );
+    });
+  }
+  test('HU-21.03 rechaza parámetros repetidos, ajenos e incompletos', () {
+    for (final mode in ['duplicate', 'foreign', 'missing']) {
+      final response = proposalResponse();
+      final rows = response['data']['propuestas'] as List;
+      if (mode == 'duplicate') rows.add(rows[0]);
+      if (mode == 'foreign') rows[0]['parametro_id'] = 'foreign';
+      if (mode == 'missing') rows.removeLast();
+      expect(
+        () => AiExecution.parse(response, editor.draft!, 'detail-1'),
+        throwsFormatException,
+      );
+    }
+  });
+  test(
+    'HU-21.01 recorte y cobertura se graban en los píxeles enviados',
+    () async {
+      final result = await photo.prepare(
+        const ui.Rect.fromLTWH(20, 20, 160, 160),
+        [const ui.Rect.fromLTWH(20, 20, 30, 30)],
+      );
+      expect(result.width, 160);
+      expect(result.height, 160);
+      final codec = await ui.instantiateImageCodec(result.bytes);
+      final image = (await codec.getNextFrame()).image;
+      final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      expect(data!.buffer.asUint8List().sublist(0, 4), [0, 0, 0, 255]);
+      expect(
+        data.buffer.asUint8List().sublist(
+          (100 * 160 + 100) * 4,
+          (100 * 160 + 100) * 4 + 4,
+        ),
+        [255, 0, 0, 255],
+      );
+      image.dispose();
+      codec.dispose();
+    },
+  );
+  test(
+    'HU-21.01 rechaza formato falso, archivo grande y recorte pequeño',
+    () async {
+      await expectLater(
+        AiPhoto.decode(Uint8List.fromList([1, 2, 3])),
+        throwsException,
+      );
+      await expectLater(
+        AiPhoto.decode(Uint8List(AiPhoto.maxBytes + 1)),
+        throwsException,
+      );
+      await expectLater(
+        photo.prepare(const ui.Rect.fromLTWH(0, 0, 100, 100), []),
+        throwsException,
+      );
+      final normalized = await AiPhoto.decode(photo.bytes);
+      expect(normalized.width, 200);
+    },
+  );
+}

@@ -1,0 +1,513 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../models/ai_capture.dart';
+import '../models/order_consultation.dart';
+import '../models/result_draft.dart';
+import 'ai_capture_api.dart';
+import 'ai_photo.dart';
+import 'api_client.dart';
+import 'app_controller.dart';
+
+class AiCaptureEditor extends ChangeNotifier {
+  AiCaptureEditor(
+    this.controller,
+    this.target, {
+    this.pollInterval = const Duration(seconds: 3),
+  }) : api = AiCaptureApi(controller.apiClient),
+       _account = controller.user?.id,
+       _navigation = controller.navigationVersion {
+    controller.addListener(_contextChanged);
+  }
+  final AppController controller;
+  final OrderWorkTarget target;
+  final AiCaptureApi api;
+  final Duration pollInterval;
+  final String? _account;
+  final int _navigation;
+  bool _disposed = false, _invalid = false, _foreground = true;
+  int _request = 0, _polls = 0, formEpoch = 0;
+  Timer? _timer;
+  ResultDraft? draft;
+  AiExecution? execution;
+  AiPhoto? photo;
+  Uint8List? serverImage;
+  String? detailId, error, message;
+  bool busy = false, uploadUncertain = false, conflict = false;
+  bool identityConfirmed = false, fictitiousConfirmed = false;
+  bool warningsNeeded = false, warningsConfirmed = false;
+  String? _uploadKey;
+  AiReviewAttempt? pending;
+  final values = <String, String?>{};
+  final decisions = <String, String>{};
+  Map<String, List<String>> errors = {};
+
+  bool get contextValid =>
+      !_disposed &&
+      !_invalid &&
+      controller.authenticated &&
+      controller.user?.id == _account &&
+      controller.activeTenantId == target.laboratoryId &&
+      controller.navigationVersion == _navigation;
+  bool get ready => contextValid && !controller.checkingSession;
+  bool get canPrepare =>
+      ready &&
+      draft?.canEdit == true &&
+      !busy &&
+      _uploadKey == null &&
+      execution == null;
+  bool get canSend =>
+      canPrepare &&
+      photo != null &&
+      detailId != null &&
+      identityConfirmed &&
+      fictitiousConfirmed;
+  bool get canDecide =>
+      ready &&
+      !busy &&
+      !conflict &&
+      pending == null &&
+      execution?.state == 'completado' &&
+      serverImage != null;
+  bool get canConfirm =>
+      ready &&
+      !busy &&
+      !conflict &&
+      identityConfirmed &&
+      execution?.state == 'completado' &&
+      serverImage != null &&
+      (pending != null || decisions.isNotEmpty) &&
+      (!warningsNeeded || warningsConfirmed);
+  bool get hasWork => photo != null || execution != null || pending != null;
+  bool get uncertain => pending != null;
+
+  void _emit() {
+    if (!_disposed) notifyListeners();
+  }
+
+  void _clear() {
+    _timer?.cancel();
+    _request++;
+    draft = null;
+    execution = null;
+    photo = null;
+    serverImage = null;
+    pending = null;
+    _uploadKey = null;
+    detailId = null;
+    values.clear();
+    decisions.clear();
+    errors = {};
+    identityConfirmed = false;
+    fictitiousConfirmed = false;
+    warningsConfirmed = false;
+    warningsNeeded = false;
+    uploadUncertain = false;
+    conflict = false;
+    busy = false;
+    message = null;
+    formEpoch++;
+  }
+
+  void _contextChanged() {
+    if (!contextValid) {
+      _invalid = true;
+      _clear();
+      error = 'El laboratorio o la sesión cambió. Vuelve a abrir la muestra.';
+    } else if (!ready) {
+      _timer?.cancel();
+    } else {
+      _schedule();
+    }
+    _emit();
+  }
+
+  void foreground(bool value) {
+    _foreground = value;
+    if (!value) {
+      _timer?.cancel();
+    } else {
+      _schedule();
+    }
+  }
+
+  Future<void> load() async {
+    if (!ready || busy || hasWork) return;
+    final request = ++_request;
+    busy = true;
+    error = null;
+    _emit();
+    try {
+      final result = await controller.labApi.resultsDraft(target);
+      if (!contextValid || request != _request) return;
+      draft = result;
+      detailId = result.studies.first.id;
+    } catch (failure) {
+      if (contextValid && request == _request) _failure(failure);
+    } finally {
+      if (request == _request && !_disposed) {
+        busy = false;
+        _emit();
+      }
+    }
+  }
+
+  void selectStudy(String id) {
+    if (!canPrepare || !draft!.studies.any((s) => s.id == id)) return;
+    detailId = id;
+    identityConfirmed = false;
+    _emit();
+  }
+
+  void setPhoto(AiPhoto? value) {
+    // The camera result can arrive while resume validation covers the route.
+    // Keep it in this context's memory; revoked sessions clear it immediately.
+    if (!contextValid ||
+        draft?.canEdit != true ||
+        busy ||
+        _uploadKey != null ||
+        execution != null) {
+      return;
+    }
+    photo = value;
+    identityConfirmed = false;
+    fictitiousConfirmed = false;
+    error = null;
+    _emit();
+  }
+
+  void confirmIdentity(bool value) {
+    if (!ready || busy || pending != null || conflict) return;
+    identityConfirmed = value;
+    _emit();
+  }
+
+  void confirmFictitious(bool value) {
+    if (!canPrepare) return;
+    fictitiousConfirmed = value;
+    _emit();
+  }
+
+  void confirmWarnings(bool value) {
+    if (!canDecide) return;
+    warningsConfirmed = value;
+    _emit();
+  }
+
+  void _acceptExecution(AiExecution result) {
+    if (execution?.revision != result.revision ||
+        execution?.state != result.state) {
+      decisions.clear();
+      values.clear();
+      identityConfirmed = false;
+      formEpoch++;
+      for (final row in result.proposals) {
+        values[row.id] = row.value;
+      }
+    }
+    execution = result;
+  }
+
+  Future<void> send() async {
+    if (!canSend && !(ready && !busy && uploadUncertain && !conflict)) return;
+    final base = draft!, image = photo!, detail = detailId!;
+    _uploadKey ??= aiRequestId();
+    final request = ++_request;
+    busy = true;
+    error = null;
+    uploadUncertain = false;
+    _timer?.cancel();
+    _emit();
+    try {
+      var result = execution;
+      if (result == null) {
+        result = await api.upload(base, detail, image, _uploadKey!);
+        if (!contextValid || request != _request) return;
+        execution = result;
+      }
+      if (result.state == 'recibida') {
+        result = await api.process(base, result, image);
+        if (!contextValid || request != _request) return;
+      }
+      _acceptExecution(result);
+      identityConfirmed = false;
+    } catch (failure) {
+      if (contextValid && request == _request) {
+        if (failure is ApiException &&
+            failure.statusCode != null &&
+            failure.statusCode! >= 400 &&
+            failure.statusCode! < 500 &&
+            failure.statusCode != 429) {
+          _failure(failure);
+          if (failure.statusCode == 409 || failure.statusCode == 422) {
+            conflict = true;
+          }
+        } else {
+          uploadUncertain = true;
+          error =
+              'No se pudo confirmar el envío. Reintenta la misma solicitud; no se iniciará otra extracción.';
+        }
+      }
+    } finally {
+      if (request == _request && !_disposed) {
+        busy = false;
+        _emit();
+        _schedule();
+      }
+    }
+  }
+
+  void _schedule() {
+    _timer?.cancel();
+    if (!_foreground ||
+        !ready ||
+        busy ||
+        conflict ||
+        uploadUncertain ||
+        !(execution?.processing == true ||
+            (execution?.state == 'completado' && serverImage == null)) ||
+        _polls >= 40) {
+      return;
+    }
+    _timer = Timer(pollInterval, () {
+      _polls++;
+      unawaited(refresh());
+    });
+  }
+
+  Future<void> refresh({bool userRequested = false}) async {
+    if (!ready || busy || execution == null || pending != null || conflict) {
+      return;
+    }
+    if (userRequested) _polls = 0;
+    final request = ++_request;
+    busy = true;
+    error = null;
+    _timer?.cancel();
+    _emit();
+    try {
+      final result = await api.status(draft!, execution!);
+      if (!contextValid || request != _request) return;
+      _acceptExecution(result);
+      if (result.errorCode == 'CONTEXTO_CAMBIADO') {
+        serverImage = null;
+        photo = null;
+        decisions.clear();
+        values.clear();
+        conflict = true;
+      } else if (result.state == 'completado' && serverImage == null) {
+        final bytes = await api.image(result);
+        final image = await AiPhoto.decode(bytes);
+        if (!contextValid || request != _request) return;
+        serverImage = image.bytes;
+      }
+    } catch (failure) {
+      if (contextValid && request == _request) _failure(failure);
+      // A lost connection stops automatic polling; an explicit query resumes it.
+      _polls = 40;
+    } finally {
+      if (request == _request && !_disposed) {
+        busy = false;
+        _emit();
+        _schedule();
+      }
+    }
+  }
+
+  void change(AiProposal row, String? value) {
+    if (!canDecide ||
+        row.decision != 'pendiente' ||
+        !execution!.proposals.contains(row)) {
+      return;
+    }
+    values[row.id] = value;
+    decisions.remove(row.id);
+    identityConfirmed = false;
+    warningsConfirmed = false;
+    errors = {};
+    message = null;
+    _emit();
+  }
+
+  void decide(AiProposal row, String? decision) {
+    if (!canDecide ||
+        row.decision != 'pendiente' ||
+        !execution!.proposals.contains(row)) {
+      return;
+    }
+    if (decision == null) {
+      decisions.remove(row.id);
+    } else if ({'aceptada', 'rechazada'}.contains(decision)) {
+      decisions[row.id] = decision;
+    }
+    identityConfirmed = false;
+    warningsConfirmed = false;
+    error = null;
+    message = null;
+    _emit();
+  }
+
+  String? valueError(AiProposal row) {
+    final value = row.field.normalize(values[row.id]);
+    if (value == null) return 'Escribe un valor antes de aceptarlo.';
+    if (value.length > 255) return 'Usa como máximo 255 caracteres.';
+    if (row.field.type == 'numero' &&
+        double.tryParse(value)?.isFinite != true) {
+      return 'Escribe un número válido.';
+    }
+    if (row.field.type == 'seleccion' && !row.field.options.contains(value)) {
+      return 'Selecciona una opción del estudio.';
+    }
+    return null;
+  }
+
+  Future<void> confirm() async {
+    if (!canConfirm) return;
+    if (pending == null) {
+      if (execution!.proposals.any(
+        (p) => decisions[p.id] == 'aceptada' && valueError(p) != null,
+      )) {
+        error = 'Corrige los valores aceptados antes de guardar.';
+        _emit();
+        return;
+      }
+      pending = AiReviewAttempt(
+        draft: draft!,
+        execution: execution!,
+        decisions: [
+          for (final row in execution!.proposals)
+            if (decisions[row.id] != null)
+              AiDecision(
+                row,
+                decisions[row.id]!,
+                row.field.normalize(values[row.id]),
+              ),
+        ],
+        confirmWarnings: warningsConfirmed,
+      );
+    }
+    final request = ++_request;
+    busy = true;
+    error = null;
+    errors = {};
+    _emit();
+    try {
+      final (result, savedDraft) = await api.confirm(pending!);
+      if (!contextValid || request != _request) return;
+      _acceptExecution(result);
+      draft = savedDraft;
+      pending = null;
+      decisions.clear();
+      identityConfirmed = false;
+      warningsConfirmed = false;
+      warningsNeeded = false;
+      message =
+          'Revisión guardada. Borrador compartido con la web; el informe sigue sin liberar.';
+    } catch (failure) {
+      if (!contextValid || request != _request) return;
+      if (failure is ApiException &&
+          failure.statusCode != null &&
+          failure.statusCode! >= 400 &&
+          failure.statusCode! < 500) {
+        pending = null;
+        _failure(failure);
+        if (failure.statusCode == 409 ||
+            failure.errors.containsKey('identidad_token')) {
+          conflict = true;
+          identityConfirmed = false;
+          error =
+              'La identidad o el borrador cambió. Compara con el servidor y revisa de nuevo.';
+        } else if (failure.statusCode == 422) {
+          errors = failure.errors;
+          warningsNeeded = errors.containsKey('confirmar_advertencias');
+          warningsConfirmed = false;
+        }
+      } else {
+        error =
+            'No se pudo confirmar el guardado. Reintenta la misma confirmación sin duplicar valores.';
+      }
+    } finally {
+      if (request == _request && !_disposed) {
+        busy = false;
+        _emit();
+      }
+    }
+  }
+
+  Future<(ResultDraft, AiExecution)?> compare() async {
+    if (!ready || busy || execution == null) return null;
+    final request = ++_request;
+    busy = true;
+    error = null;
+    _emit();
+    try {
+      final current = await controller.labApi.resultsDraft(target);
+      final result = await api.status(current, execution!);
+      if (!contextValid || request != _request) return null;
+      return (current, result);
+    } catch (failure) {
+      if (contextValid && request == _request) _failure(failure);
+      return null;
+    } finally {
+      if (request == _request && !_disposed) {
+        busy = false;
+        _emit();
+      }
+    }
+  }
+
+  void useCurrent(ResultDraft current, AiExecution result) {
+    if (!ready ||
+        busy ||
+        current.target != target ||
+        result.id != execution?.id) {
+      return;
+    }
+    draft = current;
+    pending = null;
+    conflict = false;
+    decisions.clear();
+    values.clear();
+    for (final row in result.proposals) {
+      values[row.id] = row.value;
+    }
+    execution = result;
+    identityConfirmed = false;
+    warningsConfirmed = false;
+    warningsNeeded = false;
+    errors = {};
+    error = null;
+    message = null;
+    formEpoch++;
+    if (result.errorCode == 'CONTEXTO_CAMBIADO' || !current.canEdit) {
+      serverImage = null;
+      photo = null;
+      conflict = true;
+      error =
+          'La muestra o la orden ya no permite esta revisión. Vuelve a la captura manual.';
+    }
+    _emit();
+    _schedule();
+  }
+
+  void _failure(Object failure) {
+    if (failure is ApiException &&
+        {401, 403, 404}.contains(failure.statusCode)) {
+      _clear();
+      _invalid = true;
+    }
+    error = failure is ApiException
+        ? failure.message
+        : 'No se pudo consultar. Comprueba la conexión e intenta de nuevo.';
+    _emit();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _clear();
+    controller.removeListener(_contextChanged);
+    super.dispose();
+  }
+}

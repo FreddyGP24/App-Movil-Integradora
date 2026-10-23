@@ -6,6 +6,7 @@ import '../models/order_consultation.dart';
 import '../models/result_draft.dart';
 import '../services/app_controller.dart';
 import '../services/result_draft_editor.dart';
+import 'ai_capture_screen.dart';
 
 class CaptureResultsScreen extends StatefulWidget {
   const CaptureResultsScreen({
@@ -282,6 +283,31 @@ class _CaptureResultsScreenState extends State<CaptureResultsScreen> {
         const Text(
           'Puedes guardar avances parciales. El borrador se comparte con la web y no libera el informe.',
         ),
+        if (draft.canEdit) ...[
+          OutlinedButton.icon(
+            key: const Key('draft-ai'),
+            onPressed:
+                editor.canChange && !editor.hasUnsaved && !editor.reviewing
+                ? () async {
+                    await Navigator.of(context).push<void>(
+                      MaterialPageRoute(
+                        builder: (_) => AiCaptureScreen(
+                          controller: widget.controller,
+                          target: widget.target,
+                        ),
+                      ),
+                    );
+                    if (mounted) await editor.load();
+                  }
+                : null,
+            icon: const Icon(Icons.add_a_photo_outlined),
+            label: const Text('Capturar desde foto con IA'),
+          ),
+          if (editor.hasUnsaved)
+            const Text(
+              'Guarda o resuelve tu captura manual antes de abrir la foto con IA.',
+            ),
+        ],
         for (final study in draft.studies) ...[
           const SizedBox(height: 20),
           Text(study.name, style: Theme.of(context).textTheme.titleLarge),
