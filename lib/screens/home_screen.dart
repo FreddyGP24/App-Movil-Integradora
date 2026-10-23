@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/build_identity.dart';
 
 import '../services/app_controller.dart';
 import '../widgets/common.dart';
@@ -66,6 +67,8 @@ class _Profile extends StatelessWidget {
         try { await controller.logout(); }
         catch (error) { if (context.mounted) showApiError(context, error); }
       }, icon: const Icon(Icons.logout), label: const Text('Cerrar sesión')),
+      const SizedBox(height: 16),
+      Text(BuildIdentity.label, key: const Key('build-identity'), textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
     ]));
   }
 }
