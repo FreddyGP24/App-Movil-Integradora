@@ -1,0 +1,58 @@
+{
+  "story": "HU-25",
+  "date": "2026-10-22",
+  "timezone": "America/Mexico_City",
+  "status": "implemented_automatic_validation_passed_physical_acceptance_deferred",
+  "supersedes": "HU-25-continuacion.json",
+  "mobile_pull_request": "https://github.com/FreddyGP24/App-Movil-Integradora/pull/6",
+  "backend_pull_request": "https://github.com/BrayanLopezY/labflow-saas/pull/33",
+  "base": "main",
+  "draft": true,
+  "mobile_preceding_commits": ["3aaf9bc", "ffa29cc", "045adcf"],
+  "backend_head": "6f5b14e2bec17566a655818c6944e970ea72edfc",
+  "backend_main_with_HU_23": "d150677077901f95adfe7ae3abc7cc01d0e1bfd2",
+  "backend_new_migration": "2026_10_22_120000_create_report_share_attempts.php",
+  "published_environment_modified": false,
+  "phone_modified": false,
+  "fixtures_only": true,
+  "mobile_validation": {
+    "suite_command": "flutter test --no-pub --reporter expanded",
+    "passed": 172,
+    "optional_skipped": 10,
+    "sharing_tests_passed": 9,
+    "catalog_viewer_cache_tests_passed": 12,
+    "targeted_analysis": "No issues found",
+    "pre_existing_global_info": "narrative_screen.dart:76 deprecated localeId",
+    "real_http_tests_passed": 4,
+    "real_http_server": "Loopback Laravel, disposable SQLite, real HU-23 queue worker",
+    "real_http_share_sheet": "Test probe; no external sends",
+    "real_http_pdf_versions_match_web_bytes": true,
+    "real_http_cancel_and_logout_revoke_link": true
+  },
+  "backend_validation": {
+    "unit_feature_tests": 474,
+    "unit_feature_assertions": 5155,
+    "unit_feature_failures": 1,
+    "pre_existing_windows_failure": "ReportPdfWorkflowTest fake storage visibility public instead of private; reproduced before changes",
+    "api_contract_tests_passed": 32,
+    "api_contract_assertions": 944,
+    "postgresql_regression_added": true,
+    "postgresql_local_unavailable": "Docker engine not running; CI verification required"
+  },
+  "apk": {
+    "path": "build/app/outputs/flutter-apk/app-debug.apk",
+    "sha256": "540EE804F0BF9E58B61874B50467439E97AB101985087796396C1FBA6C580316",
+    "build": "success",
+    "installed_on_phone": false
+  },
+  "subtasks": [
+    {"id": "HU-25.01", "functional_evidence_complete": true},
+    {"id": "HU-25.02", "implemented": true, "remaining": "Native viewer inspection"},
+    {"id": "HU-25.03", "implemented": true, "remaining": "Native system share menu acceptance"},
+    {"id": "HU-25.04", "implemented": true, "remaining": "Android cache cleanup and renewal acceptance"},
+    {"id": "HU-25.05", "implemented": true, "remaining": "Native cancellation audit and permitted channel review"}
+  ],
+  "ci": "Verify exact PR heads; this artifact does not assert a future run succeeded",
+  "physical_test_deferred_by_owner": true,
+  "secrets_or_clinical_data_committed": false
+}

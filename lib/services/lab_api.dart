@@ -1,7 +1,12 @@
+import 'dart:typed_data';
+
+import 'package:crypto/crypto.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../models/models.dart';
 import '../models/order_consultation.dart';
+import '../models/report_catalog.dart';
+import '../models/report_sharing.dart';
 import '../models/sample_resolution.dart';
 import '../models/result_draft.dart';
 import 'api_client.dart';
@@ -99,6 +104,145 @@ class LabApi {
     } on FormatException {
       throw ApiException(
         'La información de la orden no coincide. Actualiza e intenta de nuevo.',
+        code: 'RESPUESTA_INVALIDA',
+      );
+    }
+  }
+
+  Future<ReportCatalog> reportCatalog(
+    String orderId, {
+    required String laboratoryId,
+  }) async {
+    if (orderId.isEmpty || laboratoryId.isEmpty) {
+      throw ApiException('Selecciona una orden del laboratorio.');
+    }
+    final response = await _client.get(
+      '/ordenes/${Uri.encodeComponent(orderId)}/reportes',
+    );
+    try {
+      return ReportCatalog.fromResponse(
+        response,
+        orderId: orderId,
+        tenantId: laboratoryId,
+      );
+    } on FormatException {
+      throw ApiException(
+        'El servidor devolvió versiones de reporte incoherentes.',
+        code: 'RESPUESTA_INVALIDA',
+      );
+    }
+  }
+
+  Future<ReportCatalog> _authorizedReportCatalog(
+    String orderId,
+    ReportVersion shown, {
+    required String laboratoryId,
+  }) async {
+    if (!shown.canOpen) {
+      throw ApiException(
+        'El PDF todavía no está disponible. Actualiza las versiones.',
+        statusCode: 409,
+        code: 'PDF_NO_DISPONIBLE',
+      );
+    }
+    final fresh = await reportCatalog(orderId, laboratoryId: laboratoryId);
+    final current = fresh.versions.where((version) => version.id == shown.id);
+    if (current.length != 1 ||
+        !current.single.canOpen ||
+        current.single.number != shown.number ||
+        current.single.sha256 != shown.sha256 ||
+        current.single.pdfPath != shown.pdfPath) {
+      throw ApiException(
+        'La versión cambió o ya no está disponible. Actualiza el listado.',
+        statusCode: 409,
+        code: 'VERSION_CAMBIADA',
+      );
+    }
+    return fresh;
+  }
+
+  Future<Uint8List> authorizedReportPdf(
+    String orderId,
+    ReportVersion shown, {
+    required String laboratoryId,
+  }) async {
+    await _authorizedReportCatalog(orderId, shown, laboratoryId: laboratoryId);
+    final Uint8List bytes;
+    try {
+      bytes = await _client.pdfBytes(
+        shown.pdfPath!.replaceFirst('/api/v1', ''),
+      );
+    } on ApiException catch (error) {
+      if (error.statusCode == 410) {
+        throw ApiException(
+          'El acceso al PDF venció. Solicita nuevo acceso.',
+          statusCode: 410,
+          code: 'ACCESO_VENCIDO',
+        );
+      }
+      rethrow;
+    }
+    if (sha256.convert(bytes).toString() != shown.sha256) {
+      throw ApiException(
+        'El PDF no coincide con la versión autorizada.',
+        code: 'RESPUESTA_INVALIDA',
+      );
+    }
+    return bytes;
+  }
+
+  Future<ReportShareGrant> prepareReportShare(
+    String orderId,
+    ReportVersion shown, {
+    required String laboratoryId,
+  }) async {
+    final catalog = await _authorizedReportCatalog(
+      orderId,
+      shown,
+      laboratoryId: laboratoryId,
+    );
+    if (!catalog.canShare) {
+      throw ApiException(
+        'No tienes permiso para compartir este reporte.',
+        statusCode: 403,
+        code: 'SIN_PERMISO',
+      );
+    }
+    final response = await _client.post(
+      '/reportes/${shown.id}/compartir',
+      data: {'canal': 'sistema', 'sha256': shown.sha256},
+    );
+    try {
+      return ReportShareGrant.fromResponse(
+        response,
+        version: shown,
+        laboratoryId: laboratoryId,
+        apiBaseUrl: _client.baseUrl,
+      );
+    } on FormatException {
+      throw ApiException(
+        'El servidor no devolvió un enlace protegido válido.',
+        code: 'RESPUESTA_INVALIDA',
+      );
+    }
+  }
+
+  Future<void> recordReportShare(
+    ReportShareGrant grant,
+    ReportShareAction action,
+  ) async {
+    final response = await _client.post(
+      '/reportes/${grant.versionId}/compartir/${grant.id}',
+      data: {'accion': action.value},
+    );
+    final data = response['data'];
+    if (data is! Map ||
+        data['intento_id'] != grant.id ||
+        data['version_id'] != grant.versionId ||
+        data['estado'] != action.value ||
+        data['entrega_confirmada'] != false) {
+      throw ApiException(
+        'No se pudo verificar el registro de la compartición.',
         code: 'RESPUESTA_INVALIDA',
       );
     }

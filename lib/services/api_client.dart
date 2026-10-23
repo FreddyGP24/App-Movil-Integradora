@@ -161,6 +161,7 @@ class ApiClient {
 
   final SecureStore _store;
   late final Dio _dio;
+  String get baseUrl => _dio.options.baseUrl;
   int _version = 0;
   bool _blocked = false;
   String? _tenantId;
@@ -293,6 +294,47 @@ class ApiClient {
         options: _options(type: ResponseType.bytes),
       );
       return Uint8List.fromList(response.data ?? const <int>[]);
+    } on DioException catch (error) {
+      throw _convert(error);
+    }
+  }
+
+  /// Report bytes never follow redirects to storage or accept an HTML login page.
+  Future<Uint8List> pdfBytes(String path) async {
+    try {
+      final response = await _dio.get<List<int>>(
+        path,
+        options: _options(
+          type: ResponseType.bytes,
+        ).copyWith(headers: {'Accept': 'application/pdf'}),
+      );
+      final type = response.headers.value(Headers.contentTypeHeader);
+      if (response.statusCode == 202) {
+        throw ApiException(
+          'El PDF está en generación. Actualiza las versiones.',
+          statusCode: 202,
+          code: 'PDF_EN_GENERACION',
+        );
+      }
+      if (type?.split(';').first.trim().toLowerCase() != 'application/pdf') {
+        throw ApiException(
+          'El servidor no devolvió un PDF autorizado.',
+          code: 'RESPUESTA_INVALIDA',
+        );
+      }
+      final bytes = Uint8List.fromList(response.data ?? const <int>[]);
+      if (bytes.length < 5 ||
+          bytes[0] != 0x25 ||
+          bytes[1] != 0x50 ||
+          bytes[2] != 0x44 ||
+          bytes[3] != 0x46 ||
+          bytes[4] != 0x2d) {
+        throw ApiException(
+          'El servidor devolvió un PDF inválido.',
+          code: 'RESPUESTA_INVALIDA',
+        );
+      }
+      return bytes;
     } on DioException catch (error) {
       throw _convert(error);
     }

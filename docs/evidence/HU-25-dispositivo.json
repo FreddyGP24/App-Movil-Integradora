@@ -1,0 +1,118 @@
+{
+  "story": "HU-25",
+  "date": "2026-10-22",
+  "timezone": "America/Mexico_City",
+  "status": "all_five_subtasks_functionally_verified_release_integration_pending",
+  "device": {
+    "android": "16",
+    "serial_published": false,
+    "normal_app_preserved": true,
+    "model": "realme RMX5566",
+    "qa_application_id": "com.lidia.labflow_mobile.hu25qa"
+  },
+  "source_commit": "a42b570d2fa15163bae54fc82b1fae624c27091c",
+  "backend_implementation": "6f5b14e2bec17566a655818c6944e970ea72edfc",
+  "environment": {
+    "api": "http://127.0.0.1:18025/api/v1",
+    "data": "fictitious only",
+    "database": "isolated SQLite",
+    "transport": "adb reverse over USB",
+    "railway_modified": false
+  },
+  "fix_found_on_device": {
+    "production_permissions_changed": false,
+    "regression_before_fix": "missing-actions scenario failed; explicit-denial scenario passed",
+    "symptom": "Order detail omitted catalog when API did not provide optional meta.acciones",
+    "after_fix": "both scenarios pass; absent metadata enables catalog query only, Laravel still authorizes PDF/sharing"
+  },
+  "validation": {
+    "native_share_menu_observed": true,
+    "real_expiration": {
+      "sha256": "09b3dd864de21ab79208d5a4665f59493358257403ee68161bf90fce0ce0e846",
+      "version": 1,
+      "attempt_id": "4fe3fa24-956b-481e-9f6c-671858d79a33",
+      "pdf_matches_web_sha256": true,
+      "expires_at": "2026-10-23 01:00:04",
+      "link_before_expiry_http": 200,
+      "link_after_expiry_http": 410
+    },
+    "focused_report_sharing_passed": 23,
+    "native_cancelled_attempt": {
+      "sent_or_delivery_confirmed": false,
+      "state": "cancelado",
+      "version": 1,
+      "id": "4fe3fa24-956b-481e-9f6c-671858d79a33",
+      "channel": "sistema"
+    },
+    "targeted_analysis": "No issues found",
+    "pdf_reference_hashes": [
+      {
+        "id": "01a16555-f078-704f-8ce6-09e5a09230ca",
+        "version": 2,
+        "sha256": "72fdf5ee72da64a437a3906924f2fc4664a9797226183b8563d6270e081edc18"
+      },
+      {
+        "id": "01a16555-ee22-7265-9456-ff31648556a1",
+        "version": 1,
+        "sha256": "09b3dd864de21ab79208d5a4665f59493358257403ee68161bf90fce0ce0e846"
+      }
+    ],
+    "optional_integrations_skipped": 10,
+    "logout_returned_to_login": true,
+    "native_share_component": "com.android.intentresolver.ChooserActivityLauncher",
+    "cache_while_open": {
+      "at": "2026-10-23T00:58:04.467Z",
+      "managed_file_count": 8,
+      "pdf_files": []
+    },
+    "cache_after_logout": {
+      "at": "2026-10-23T01:07:45.962Z",
+      "managed_file_count": 8,
+      "pdf_files": []
+    },
+    "native_pdf_versions_opened": [
+      1,
+      2
+    ],
+    "native_identity_and_version_confirmation": true,
+    "restart_did_not_revive_pdf_or_session": true,
+    "renewed_access_and_logout": {
+      "version": 1,
+      "before_logout_http": 200,
+      "attempt_id": "f74777ef-c731-4b5b-9fa9-69cdb51418a5",
+      "state": "sin_confirmacion",
+      "expires_at": "2026-10-23 01:09:20",
+      "after_logout_http": 410,
+      "still_unexpired_when_revoked": true
+    },
+    "native_selection_result": "sin_confirmacion; no delivery evidence",
+    "cache_after_restart": {
+      "at": "2026-10-23T01:08:28.541Z",
+      "managed_file_count": 8,
+      "pdf_files": []
+    },
+    "mobile_suite_passed": 174
+  },
+  "apk": {
+    "normal_sha256": "0AA6CA5BB4EB4C2D57D70107429FE225727484DDAF3CF9A530D2CD0586323500",
+    "normal_package": "com.lidia.labflow_mobile",
+    "qa_path": "build/HU-25-device-qa.apk",
+    "normal_path": "build/app/outputs/flutter-apk/app-debug.apk",
+    "qa_sha256": "306372412E15EFB25A4449AE7AF52FFFE7DAE1B40C71192186F934F1D5DD7E31",
+    "normal_installed": false
+  },
+  "screenshots": [
+    "HU-25-device/versiones.png",
+    "HU-25-device/pdf-v1.png",
+    "HU-25-device/pdf-v2.png",
+    "HU-25-device/confirmar-version.png",
+    "HU-25-device/sesion-cerrada.png"
+  ],
+  "limits": [
+    "Backend and mobile PRs still require integration to main and authorized deployment.",
+    "Sergio reviews version/content and Brayan permitted channel/audit.",
+    "A-B-A isolation has automated coverage; this physical run verified logout/restart and private cache.",
+    "No recipient delivery was asserted and no automated control pressed Send."
+  ],
+  "secrets_or_actual_clinical_data_committed": false
+}
