@@ -1,0 +1,28 @@
+{
+  "task": "TT-04",
+  "date_local": "2026-10-22",
+  "timezone": "America/Mexico_City",
+  "mobile_implementation_commit": "239693f227e97cec235e6e4e6d44452f8e2f9d0c",
+  "backend_candidate_commit": "da57cb3578dd302c5b654a4e02d6a4c714a1475a",
+  "staging_runtime_commit": "722af39750f31d5fc08defb0c706d653affe9884",
+  "apk_package": "com.lidia.labflow_mobile.tt04qa",
+  "apk_sha256": "da11d7332df288b897c86b4c7fc2d992f8b679f6f40656c8ccd413a03fab5554",
+  "scope": "HTTPS staging, fictional patients A/B, cross-tenant rejection and session revocation",
+  "candidate_deployed": false,
+  "device_result": "accepted",
+  "backend_ci": "https://github.com/BrayanLopezY/labflow-saas/actions/runs/39888579981",
+  "backend_ci_result": "success",
+  "mobile_ci": "https://github.com/FreddyGP24/App-Movil-Integradora/actions/runs/39888773869",
+  "mobile_ci_result": "unit passed; paired jobs failed: missing backend read secret",
+  "limits": [
+    "HU-15 HTTP local still fails actions.capture pending backend PR 28",
+    "Four HU-25 HTTP acceptances remain opt-in",
+    "No real SMTP, Google or AI acceptance attributed to doubles"
+  ],
+  "hashes": {
+    "android-result.json": "2cf5fbcf01a1f3d11d8ee31f2dbf1eca3cfa69ab5e77d6f52756769e4ee48f2c",
+    "paciente-web-laboratorio-A.png": "dbddc090dda05fa988e3b6769ad2a2d3c2ff80a4e2597db8119f3048cf821ada",
+    "paciente-web-laboratorio-B.png": "b89333a8767b8a9a5c601206e55fe3d7aafc1ce01526d615926459430cf12a60",
+    "sesion-cerrada-android.png": "14a3891ecf94eefe7766b6dbf9e3a6f31eb8a4f0b1f72cf585a8a18eda7fa9ec"
+  }
+}

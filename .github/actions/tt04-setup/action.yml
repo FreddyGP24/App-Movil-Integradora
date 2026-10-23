@@ -67,4 +67,3 @@ runs:
       run: echo "$GITHUB_WORKSPACE/.flutter-sdk/bin" >> "$GITHUB_PATH"
     - shell: bash
       run: flutter pub get --enforce-lockfile
-

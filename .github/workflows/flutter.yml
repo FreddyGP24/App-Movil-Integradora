@@ -46,7 +46,28 @@ jobs:
         if: matrix.suite != 'unit' && matrix.suite != 'contract'
         run: dart tool/tt04_backend_acceptance.dart "$GITHUB_WORKSPACE/backend" ${{ matrix.suite }}
       - if: always()
-        run: dart tool/tt04_evidence.dart '${{ job.status }}'
+        env:
+          TT04_JOB_STATUS: ${{ job.status }}
+        run: |
+          mkdir -p build/evidence/tt04
+          if command -v dart >/dev/null; then
+            dart tool/tt04_evidence.dart "$TT04_JOB_STATUS"
+          else
+            python3 - <<'PY'
+          import datetime, json, os, pathlib, subprocess
+          summary = {
+              "task": "TT-04", "setup_incomplete": True,
+              "outcome": os.environ.get("TT04_JOB_STATUS") or "unknown",
+              "tested_mobile_sha": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+              "source_mobile_sha": os.environ.get("TT04_SOURCE_SHA"),
+              "backend": json.loads(pathlib.Path("ci/backend.json").read_text()),
+              "created_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+              "run_url": f'{os.environ["GITHUB_SERVER_URL"]}/{os.environ["GITHUB_REPOSITORY"]}/actions/runs/{os.environ["GITHUB_RUN_ID"]}',
+              "attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
+          }
+          pathlib.Path("build/evidence/tt04/manifest.json").write_text(json.dumps(summary, indent=2) + "\n")
+          PY
+          fi
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
