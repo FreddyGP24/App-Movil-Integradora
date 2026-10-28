@@ -1,0 +1,21 @@
+{
+  "task_ids": [
+    "TT-04",
+    "TT-06"
+  ],
+  "device_manufacturer": "Xiaomi",
+  "device_model": "25078PC3EG",
+  "android": "15",
+  "serial_recorded": false,
+  "apk_version": "1.0.0-tt06.d31c620+1",
+  "apk_source": "d31c620b8e6dcdffe91c9938d69737fe4743c56c",
+  "apk_sha256": "9262ef415553494adee3d39ada5036efcd98a4db337b0e1e772e0f8d789b4156",
+  "install_mode": "adb install -r",
+  "install_result": "Success",
+  "data_reset": false,
+  "backend_observed": "722af39750f31d5fc08defb0c706d653affe9884",
+  "google_acceptance": "passed-holder-reported-google-login-and-laboratories",
+  "complete_flow_acceptance": "pending",
+  "deployment_authorization": "explicitly-approved-by-holder-for-23d228f-and-11-migrations",
+  "reviewer_acceptance": "pending"
+}

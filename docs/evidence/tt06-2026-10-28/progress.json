@@ -1,0 +1,27 @@
+{
+  "task_ids": [
+    "TT-04",
+    "TT-06"
+  ],
+  "device_model": "RMX5566",
+  "android": "16",
+  "serial_recorded": false,
+  "apk_source": "d31c620b8e6dcdffe91c9938d69737fe4743c56c",
+  "apk_sha256": "9262ef415553494adee3d39ada5036efcd98a4db337b0e1e772e0f8d789b4156",
+  "installation": "success-after-explicitly-authorized-uninstall",
+  "data_reset": true,
+  "uninstall_performed": true,
+  "backend_candidate": "23d228fb693560fcd7d45ae5d88c034a6de3252c",
+  "physical_acceptance": "pending",
+  "google_login_holder_reported": true,
+  "orders_initially_empty": true,
+  "fixture_order": "ORD-000001",
+  "fixture_order_id": "01a18379-2ae7-7276-bab9-ecb6c494be70",
+  "fixture_barcode": "M-0AD83E8FBFA34445AAF7D92CFFD34463",
+  "fixture_patient": "PAC-000001 / Paciente Ficticio Aceptacion TT A",
+  "grants_confirmed": "8884552a-c114-4a33-be2c-e145b729e4a1: GRANTs conciliados sin DELETE clinico",
+  "real_ai_probe": "4b66130d-2d10-4f60-9e7a-8e73f768e7b4: passed, 630 input / 145 output tokens",
+  "camera_scanning": "failed-twice-holder-reported; valid-code128-independently-decoded",
+  "manual_sample_resolution": "passed-holder-reported-correct-patient-and-order",
+  "draft_save": "passed-mobile-write-observed-in-web:42.5;2026-10-28T11:26:00-06:00"
+}

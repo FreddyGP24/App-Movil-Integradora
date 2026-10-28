@@ -1,0 +1,7 @@
+{
+  "decoder": "zxing-cpp 3.0.0",
+  "format": "Code 128",
+  "text": "M-0AD83E8FBFA34445AAF7D92CFFD34463",
+  "valid": true,
+  "matches_expected": true
+}
