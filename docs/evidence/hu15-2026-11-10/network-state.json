@@ -1,0 +1,17 @@
+{
+  "original": {
+    "wifi_on": "1",
+    "mobile_data": "1"
+  },
+  "authorized_by_holder": true,
+  "clinical_data_modified": false,
+  "during": {
+    "wifi_on": "0",
+    "mobile_data": "0"
+  },
+  "restored": {
+    "wifi_on": "1",
+    "mobile_data": "1"
+  },
+  "restore_errors": []
+}
