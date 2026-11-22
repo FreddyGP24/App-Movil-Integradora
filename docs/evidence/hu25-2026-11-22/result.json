@@ -1,0 +1,67 @@
+{
+  "task": "HU-25",
+  "date_local": "2026-11-22",
+  "timezone": "America/Mexico_City",
+  "cloud_physical_acceptance": "blocked",
+  "accepted": false,
+  "mobile_apk_source": "d31c620b8e6dcdffe91c9938d69737fe4743c56c",
+  "mobile_apk_sha256": "9262ef415553494adee3d39ada5036efcd98a4db337b0e1e772e0f8d789b4156",
+  "mobile_version": "1.0.0-tt06.d31c620+1",
+  "device": {
+    "model": "Xiaomi 2201116PG",
+    "android": "13"
+  },
+  "backend_source": "23d228fb693560fcd7d45ae5d88c034a6de3252c",
+  "backend_deployment": "1618b583-c534-4d12-85b4-631da3667946",
+  "automated_tests": {
+    "files": [
+      "test/hu25_reports_test.dart",
+      "test/hu25_sharing_test.dart"
+    ],
+    "failed": 0,
+    "passed": 23,
+    "scope": "Existing unit/widget coverage; not a staging PDF acceptance",
+    "source": "ff4638bf5963e914de4ee437227924444c0c3498"
+  },
+  "observed": {
+    "laboratory_a": {
+      "laboratory_profile_presence": "Not inspected; current role cannot administer profile",
+      "native_versions": 0,
+      "patient_address_present": true,
+      "order_id": "01a18379-2ae7-7276-bab9-ecb6c494be70",
+      "order": "ORD-000001",
+      "web_draft": "42.5 u/demo",
+      "release": "Rejected by existing mandatory-profile validation",
+      "native_status": "Borrador",
+      "responsible_credential_empty": true
+    },
+    "laboratory_b": {
+      "study": "QA-HU25-20261122",
+      "report_released": false,
+      "definition": "Complete with numeric parameter, fictitious method/reference and empty software container",
+      "sample_requirement_id": "01a20472-41c1-712f-aaae-49443c5480b7",
+      "account_role": "DUENO",
+      "responsible_profile": "Holder confirmed and saved test marker via web; no real signature or professional credential used",
+      "profile": "Created with clearly fictitious QA-HU25-SIN-VALIDEZ data",
+      "state": "Draft awaiting QUIMICO approval",
+      "parameter_id": "01a20471-d07b-70fb-a16e-4800c846f96f",
+      "study_id": "01a2046f-4dd5-73bb-bf39-15d4b32c8447",
+      "new_order_created": false
+    }
+  },
+  "blocker": "Holder has no access credentials for a QUIMICO account in laboratory B and no administrator account for A",
+  "pending": [
+    "Activate prepared B study using an authorized QUIMICO account",
+    "Create fictitious order and generate report versions",
+    "Compare native PDF with web",
+    "Protected share menu, cancellation and audit",
+    "Real expiry, renewal, logout revocation and tenant/cache isolation",
+    "Sergio/Brayan reviews and backend main integration"
+  ],
+  "limits": [
+    "No app or backend code changes, deployments, migrations or role changes",
+    "No PDF generated and no share attempt made",
+    "Prior local physical acceptance remains separate from this cloud attempt",
+    "Screenshots with real account email remain ignored; no serial, credential or token is published"
+  ]
+}
