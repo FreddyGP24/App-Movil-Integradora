@@ -1,0 +1,26 @@
+{
+  "task": "TT-06.04",
+  "date_local": "2026-11-22",
+  "device": {
+    "model": "Xiaomi 2201116PG",
+    "android": "13"
+  },
+  "apk_source": "d31c620b8e6dcdffe91c9938d69737fe4743c56c",
+  "version": "1.0.0-tt06.d31c620+1",
+  "backend": "23d228fb693560fcd7d45ae5d88c034a6de3252c",
+  "camera": {
+    "order": "ORD-000001",
+    "holder_confirmed_optical_reading": true,
+    "status": "Recibida",
+    "manual_entry": false,
+    "patient": "Paciente Ficticio Aceptacion TT A",
+    "screenshot_reviewed": true,
+    "code": "M-0AD83E8FBFA34445AAF7D92CFFD34463"
+  },
+  "product_changes": false,
+  "overall_acceptance": "partial",
+  "pending": [
+    "Capture/IA/PDF integrated acceptance on this device",
+    "Luis Miguel camera/capture review"
+  ]
+}
