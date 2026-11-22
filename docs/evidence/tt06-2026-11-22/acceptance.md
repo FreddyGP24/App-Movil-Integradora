@@ -4,6 +4,14 @@ El 22/11/2026, con APK d31c620 (1.0.0-tt06.d31c620+1) y staging 23d228f, el titu
 
 La captura posterior, revisada, muestra lectura pausada tras detección, el código M-0AD83E8FBFA34445AAF7D92CFFD34463, paciente ficticio A, ORD-000001, recipiente y estudio ficticios correctos y estado Recibida. El control de confirmar identidad aún está sin marcar: no se atribuye una acción posterior ni el recorrido completo a esta imagen.
 
-No fue necesario modificar el lector. Este resultado corresponde al Xiaomi; no demuestra que se haya corregido la incidencia previa del realme. Tampoco sustituye la revisión de Luis Miguel o la aceptación pendiente de captura/IA/PDF. La identidad y huella del APK siguen en docs/evidence/tt06-2026-10-23; no se genera un APK nuevo.
+No fue necesario modificar el lector. Este resultado corresponde al Xiaomi; no demuestra que se haya corregido la incidencia previa del realme. La identidad y huella del APK siguen en docs/evidence/tt06-2026-10-23; no se genera un APK nuevo.
+
+## Captura y PDF comprobados en la misma pasada
+
+Después de confirmar la identidad ficticia, el titular guardó Parametro demo = 43.5 u/demo. La pantalla mostró «Borrador guardado. Revisión 2.» y fecha 22/11/2026 12:59:26; la revisión web consultada por separado mostró el mismo valor. El botón Revisar captura quedó deshabilitado porque ya no había cambios sin guardar. No se reproduce una pérdida de borrador ni se cambia código por ese estado esperado. Evidencia: borrador-revision2.png.
+
+Tras la preparación ficticia autorizada de HU-25 y la liberación por la aplicación web normal, el visor del Xiaomi abrió la versión 1 de ORD-000001 con paciente y 43.5 correctos. Coincide visualmente con el PDF web descargado y renderizado mediante Poppler: versión 01a204a2-8d36-72db-9b18-9e527adce539 y huella del contenido ba4f7bd3f806b49b750e6df53eac68bc5c4debd4e7e2c9585833d4b51e01caa0. SHA-256 de los bytes del PDF web: 8cdc035a320877fc2f340d8a3ee82195bf4fb5603ed52f01f5697f34bbe36f1c. Evidencia: pdf-version1.png. Un enlace emitido por el menú nativo devolvió esos mismos bytes; no se envió a un destinatario.
+
+IA con foto tomada desde esta instalación y la revisión de Luis Miguel siguen pendientes. Estos resultados cubren escaneo, borrador y visor; no acreditan aún la aceptación integral de TT-06. La preparación de datos ficticios no sustituyó permisos ni la revisión humana y conservó el código desplegado 23d228f.
 
 Sólo documentación y datos ficticios. No se publican serial, credenciales ni imágenes del entorno captadas por la cámara. Tarea: https://app.clickup.com/t/86bchrt1z

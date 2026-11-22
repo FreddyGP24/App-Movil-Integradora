@@ -20,7 +20,26 @@
   "product_changes": false,
   "overall_acceptance": "partial",
   "pending": [
-    "Capture/IA/PDF integrated acceptance on this device",
+    "Real photo/IA reviewed capture on this installation",
     "Luis Miguel camera/capture review"
-  ]
+  ],
+  "draft": {
+    "value": "43.5",
+    "unit": "u/demo",
+    "revision": 2,
+    "saved_at_local": "2026-11-22 12:59:26",
+    "web_value_independently_confirmed": true,
+    "saved_message_observed": true,
+    "screenshot": "borrador-revision2.png"
+  },
+  "pdf": {
+    "version": 1,
+    "version_id": "01a204a2-8d36-72db-9b18-9e527adce539",
+    "native_viewer_observed": true,
+    "holder_confirmed_value": "43.5",
+    "web_visual_match": true,
+    "web_pdf_sha256": "8cdc035a320877fc2f340d8a3ee82195bf4fb5603ed52f01f5697f34bbe36f1c",
+    "native_share_link_download_matches_web_pdf": true,
+    "screenshot": "pdf-version1.png"
+  }
 }
