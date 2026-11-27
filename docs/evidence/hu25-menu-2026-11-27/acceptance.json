@@ -1,0 +1,86 @@
+{
+  "task": "HU-25",
+  "date_local": "2026-11-27",
+  "device": {
+    "model": "Xiaomi 2201116PG",
+    "android": "13"
+  },
+  "apk_source": "b695421e3d23235125d3e84f633783b1aac6be2f",
+  "apk_sha256": "0cb3f7546264a11f87fef47c98d375c142dbf12f3b505b276969c0af0c6009df",
+  "apk_version": "1.0.0-tt06.b695421+1",
+  "local_delivery_copy_hash_verified": true,
+  "backend_source": "23d228fb693560fcd7d45ae5d88c034a6de3252c",
+  "baseline_reports_sharing_passed": 23,
+  "regression_before_fix": {
+    "new_failed": 4,
+    "previous_sharing_passed": 9
+  },
+  "validation_after_fix": {
+    "reports_sharing_passed": 27,
+    "full_suite_passed": 209,
+    "optional_skipped": 11,
+    "targeted_analysis_issues": 0
+  },
+  "installation": {
+    "first_attempt": "INSTALL_FAILED_INSUFFICIENT_STORAGE",
+    "free_space_before": "653 MB",
+    "holder_freed_space": true,
+    "second_attempt": "Success",
+    "update_in_place": true,
+    "uninstall_performed": false
+  },
+  "physical": {
+    "google_login_holder_confirmed": true,
+    "version2_native_viewer_holder_confirmed_value": "45.5",
+    "version1_native_viewer_after_B_A_value": "43.5",
+    "version1_screenshot_reviewed": true,
+    "cancelled_message_holder_confirmed": true,
+    "cancelled_event_independently_observed": {
+      "date_local": "2026-11-27 02:43 -06:00",
+      "version": 2,
+      "channel": "sistema",
+      "state": "cancelado"
+    },
+    "tenant_B_hides_A_patient_and_PDF_holder_confirmed": true,
+    "restarted_after_logout": true,
+    "old_session_or_viewer_not_recovered": true,
+    "external_recipient_selected": false,
+    "delivery_to_recipient_claimed": false
+  },
+  "version2_protected_access": {
+    "apk_source": "b695421e3d23235125d3e84f633783b1aac6be2f",
+    "check": "version_2_protected_access",
+    "observed_at": "2026-11-27T08:46:06.913333+00:00",
+    "expires_at": "2026-11-27T08:49:51+00:00",
+    "seconds_remaining": 224,
+    "http_status": 200,
+    "is_pdf": true,
+    "cache_control": "no-store, private",
+    "sha256": "5ae9dfbee7d524a65efa5ba2c4f0128979b3a9089dcb7a6d5904e3c114a57c2c",
+    "external_recipient_selected": false,
+    "pages": 1,
+    "expected_value_45_5": true,
+    "expected_version_id": true,
+    "expected_fictitious_patient": true
+  },
+  "version2_logout_revocation": {
+    "apk_source": "b695421e3d23235125d3e84f633783b1aac6be2f",
+    "check": "version_2_revoked_on_logout",
+    "observed_at": "2026-11-27T08:47:08.751793+00:00",
+    "http_status": 410,
+    "seconds_before_expiry": 162,
+    "is_pdf": false,
+    "holder_confirmed_native_logout": true,
+    "clock_changed": false
+  },
+  "version2_pdf_visual_render_reviewed": true,
+  "limits": [
+    "Native profile private cache directories not directly inspected; memory-only implementation, automatic scoping tests and earlier debug-device inspection remain separate evidence",
+    "No literal second web-download comparison: browser download interrupted; version2 file came from protected mobile link and was matched to released web version/identity/value",
+    "Human content/channel review and main integration remain pending",
+    "OpenAI worker access and TT04 backend-read secret are independent unresolved blockers"
+  ],
+  "functional_device_checks": "passed",
+  "reviewer_acceptance_claimed": false,
+  "main_integration_claimed": false
+}
