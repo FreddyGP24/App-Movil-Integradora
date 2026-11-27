@@ -2,7 +2,7 @@
 
 Fecha: 22/11/2026, America/Mexico_City. Tarea: [HU-25](https://app.clickup.com/t/86bchrrc1).
 
-**Aceptación física de nube parcial y bloqueada. No hay PDF generado en esta ejecución.**
+**Aceptación física de nube parcial. El bloqueo inicial se superó el 22/11: versión 1, visor, menú y vencimiento real comprobados.** El relato inicial se conserva como historial; los resultados posteriores están al final.
 
 Se conserva separada la aceptación local física del 22 de octubre. No se atribuyen sus resultados de PDF, vencimiento o caché al staging actual ni al Xiaomi.
 
@@ -27,10 +27,28 @@ El editor confirmó **Datos completos para revisión final**. El estudio se cons
 
 El titular inicialmente indicó disponer de una cuenta QUÍMICO de B, pero al intentar el acceso aclaró que **no tiene sus datos de acceso**. No se introdujeron credenciales por el agente ni se enviaron recuperaciones o invitaciones. La web quedó en Acceso para continuar cuando esté disponible esa cuenta.
 
-## Punto exacto para retomar
+## Punto de continuación del intento inicial
 
 Con una cuenta de pruebas QUÍMICO de B: abrir el estudio preparado, revisar y activar su definición. Después crear una orden para el paciente ficticio B y preparar el reporte con datos de software. Alternativamente, un administrador de A puede completar los datos de prueba que correspondan para retomar ORD-000001.
 
 Siguen pendientes en esta ejecución de staging: versiones liberadas/en generación, visor PDF y comparación con web, selector de compartir, cancelación/auditoría, vencimiento real, renovación, revocación al salir y aislamiento/caché. No se envió un reporte a ningún destinatario. Las revisiones de Sergio (contenido/versiones), Brayan (canal/auditoría) y la integración backend hacia main no se atribuyen.
 
-No hay cambios de producto, migraciones, despliegues ni cambios de acceso. Las capturas web que incluyen el correo de la cuenta y los logs completos permanecen ignorados; esta entrega no publica credenciales, enlaces firmados, serial ni firmas reales. Los estados históricos de ClickUp se conservan; la aceptación publicada sigue siendo parcial.
+El intento inicial no cambió producto, migraciones, despliegues ni accesos. Las capturas web que incluyen el correo de la cuenta y los logs completos permanecen ignorados; esta entrega no publica credenciales, enlaces firmados, serial ni firmas reales. Los estados históricos de ClickUp se conservan; la aceptación publicada sigue siendo parcial.
+
+## Continuación comprobada — 22/11/2026
+
+El titular autorizó publicar y ejecutar la herramienta limitada de preparación ficticia en el backend, PR #33. Dry-run y apply completaron el perfil A ausente y la cédula ficticia vacía. Se conservó el runtime 23d228f y se restauró el pre-deploy original tras comprobar la salud del servicio. No se cambiaron roles, cuentas, secretos, firmas, esquema ni resultados mediante esa herramienta. La alternativa B no se activó ni necesita credenciales nuevas para continuar A.
+
+En el Xiaomi, el borrador guardó 43.5 u/demo, revisión 2, a las 12:59:26. La web confirmó el mismo valor. El flujo web normal liberó la versión 1 a las 13:01:31 -06:00, con modalidad autógrafa pendiente en el reporte impreso y todos los datos claramente ficticios. El worker generó el PDF; el titular abrió esa versión en el visor nativo y confirmó 43.5. Se inspeccionaron la captura nativa y el PDF web renderizado mediante Poppler. Mismo paciente, orden, versión, contenido y huella. Archivos: pdf-version1-xiaomi.png y pdf-version1-web.png.
+
+Versión: 01a204a2-8d36-72db-9b18-9e527adce539. Huella del contenido: ba4f7bd3f806b49b750e6df53eac68bc5c4debd4e7e2c9585833d4b51e01caa0. SHA-256 de los bytes web: 8cdc035a320877fc2f340d8a3ee82195bf4fb5603ed52f01f5697f34bbe36f1c.
+
+El menú real de Xiaomi se abrió desde el visor (menu-version1.png). El titular eligió Chrome para consultar sólo el reporte ficticio; no se eligieron contactos ni se envió a un destinatario. El enlace móvil por HTTPS respondió 200 con application/pdf, Cache-Control no-store/private y bytes del mismo SHA-256. Vencía a las 19:14:59 UTC. La consulta de las 19:15:01 UTC devolvió 410 sin PDF, tras el vencimiento real, sin cambiar reloj ni cancelar antes. La auditoría web mostró preparado, menu_abierto, enlace_abierto y sin_confirmacion con versión 1 y canal sistema. No se atribuye recepción al paciente. Los enlaces firmados y la jerarquía de Chrome permanecen sólo en archivos locales ignorados.
+
+Quedan para la continuación: cancelación auditada del selector, nuevo enlace válido tras vencer y revocación anticipada al cerrar sesión, aislamiento visible A-B-A y comprobaciones de caché admisibles en este APK profile. No se atribuye al Xiaomi la inspección privada realizada en la variante debug del realme en octubre. Versiones adicionales y las revisiones de Sergio/Brayan e integración backend siguen separadas de estos resultados.
+
+## Reanudación — 27/11/2026
+
+Railway conserva 23d228f, servicio web SUCCESS y pre-deploy vacío, sin cambios staged. El Xiaomi conserva el APK TT-06 d31c620. La app habitual rechazó correctamente su sesión anterior y pidió iniciar sesión de nuevo; el titular entró con Google en A. Una pantalla de acceso previa pertenecía a TT-04 QA, variante independiente usada con correo/contraseña. No se acredita un fallo de Google en el APK TT-06 por ese intento en otra variante.
+
+ORD-000001 ya está completada; la app oculta por diseño la captura ordinaria y el backend exige un flujo de nueva versión después de una liberación. Se continúa la foto/IA de TT-06 con ORD-000002, previamente preparada con muestra recibida, sin reabrir ni alterar la orden liberada.

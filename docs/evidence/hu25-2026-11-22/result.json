@@ -2,7 +2,7 @@
   "task": "HU-25",
   "date_local": "2026-11-22",
   "timezone": "America/Mexico_City",
-  "cloud_physical_acceptance": "blocked",
+  "cloud_physical_acceptance": "partial",
   "accepted": false,
   "mobile_apk_source": "d31c620b8e6dcdffe91c9938d69737fe4743c56c",
   "mobile_apk_sha256": "9262ef415553494adee3d39ada5036efcd98a4db337b0e1e772e0f8d789b4156",
@@ -49,19 +49,75 @@
       "new_order_created": false
     }
   },
-  "blocker": "Holder has no access credentials for a QUIMICO account in laboratory B and no administrator account for A",
   "pending": [
-    "Activate prepared B study using an authorized QUIMICO account",
-    "Create fictitious order and generate report versions",
-    "Compare native PDF with web",
-    "Protected share menu, cancellation and audit",
-    "Real expiry, renewal, logout revocation and tenant/cache isolation",
+    "Native share cancellation and audit",
+    "Renewal after expiration and logout revocation before expiration",
+    "Visible tenant A-B-A isolation and admissible cache verification in profile APK",
+    "Additional report version if required for current cloud evidence",
     "Sergio/Brayan reviews and backend main integration"
   ],
-  "limits": [
+  "initial_attempt_blocker": "Holder has no access credentials for a QUIMICO account in laboratory B and no administrator account for A",
+  "blocker": null,
+  "initial_attempt_limits": [
     "No app or backend code changes, deployments, migrations or role changes",
     "No PDF generated and no share attempt made",
     "Prior local physical acceptance remains separate from this cloud attempt",
     "Screenshots with real account email remain ignored; no serial, credential or token is published"
+  ],
+  "continuation": {
+    "date_local": "2026-11-22",
+    "fictitious_preparation": "Authorized CLI helper, backend PR33; source unchanged, pre-deploy restored",
+    "draft_value": "43.5 u/demo",
+    "draft_revision": 2,
+    "version": 1,
+    "version_id": "01a204a2-8d36-72db-9b18-9e527adce539",
+    "native_pdf_visually_matches_web": true,
+    "web_pdf_sha256": "8cdc035a320877fc2f340d8a3ee82195bf4fb5603ed52f01f5697f34bbe36f1c",
+    "native_share_menu_opened": true,
+    "selected_channel": "Chrome to view fictitious PDF; no recipient",
+    "audit_observed": [
+      "preparado",
+      "menu_abierto",
+      "enlace_abierto",
+      "sin_confirmacion"
+    ],
+    "audit_version": 1,
+    "audit_channel": "sistema",
+    "external_delivery_claimed": false,
+    "link_initial": {
+      "check": "native_share_link_before_expiry",
+      "observed_at": "2026-11-22T19:13:37.795443+00:00",
+      "expires_at": "2026-11-22T19:14:59+00:00",
+      "seconds_remaining": 81,
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "cache_control": "no-store, private",
+      "is_pdf": true,
+      "sha256": "8cdc035a320877fc2f340d8a3ee82195bf4fb5603ed52f01f5697f34bbe36f1c",
+      "external_recipient_selected": false
+    },
+    "link_expired": {
+      "check": "native_share_link_after_real_expiry",
+      "observed_at": "2026-11-22T19:15:01.181184+00:00",
+      "http_status": 410,
+      "is_pdf": false,
+      "clock_changed": false,
+      "cancelled_before_expiry": false,
+      "external_recipient_selected": false
+    }
+  },
+  "resumed": {
+    "date_local": "2026-11-27",
+    "same_apk_and_backend_verified": true,
+    "normal_app_expired_session_rejected": true,
+    "normal_app_google_login_holder_confirmed": true,
+    "tt04_qa_separate_variant_observed": true,
+    "completed_order_capture_hidden_by_design": true
+  },
+  "limits": [
+    "No role, account or secret changes",
+    "No external recipient selected and no delivery confirmation claimed",
+    "Profile APK private cache not inspected; prior debug acceptance remains separate",
+    "No serial, credentials or signed links published"
   ]
 }
