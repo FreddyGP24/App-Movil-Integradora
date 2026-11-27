@@ -15,3 +15,13 @@ Tras la preparación ficticia autorizada de HU-25 y la liberación por la aplica
 IA con foto tomada desde esta instalación y la revisión de Luis Miguel siguen pendientes. Estos resultados cubren escaneo, borrador y visor; no acreditan aún la aceptación integral de TT-06. La preparación de datos ficticios no sustituyó permisos ni la revisión humana y conservó el código desplegado 23d228f.
 
 Sólo documentación y datos ficticios. No se publican serial, credenciales ni imágenes del entorno captadas por la cámara. Tarea: https://app.clickup.com/t/86bchrt1z
+
+## Reanudación del 27/11/2026
+
+Se comprobó por ADB el mismo Xiaomi y APK. Al abrir la app habitual, la sesión anterior ya no era válida y apareció el acceso sin recuperar datos de la vista anterior. El titular entró con Google en el laboratorio A. Un intento anterior se había hecho en TT-04 QA (paquete independiente); se abrió el paquete habitual sin reinstalar ni borrar datos y allí el acceso funcionó.
+
+ORD-000001 ya estaba completada tras liberar el PDF: no ofrece captura ordinaria. El servidor exige el flujo de nueva versión para una corrección. Se continuó con ORD-000002 y su muestra ficticia recibida, sin reabrir ni alterar la orden liberada.
+
+La petición de imagen desde el teléfono llegó al worker el 27/11 a las 07:52:51 UTC y terminó a las 07:52:52 UTC, con estado funcional fallido. La consulta web independiente de esa ejecución mostró ACCESO_IA; el extractor mapea ese código exclusivamente a respuesta 401/403 del proveedor. No es evidencia de imagen ilegible ni de falta de cuota. No hubo propuesta utilizable ni se confirmó un resultado de IA en el borrador. Captura sanitizada: ia-acceso-rechazado.png. El titular indicó que ahora no puede revisar la clave de pruebas del worker.
+
+Para retomar: el equipo debe revisar OPENAI_API_KEY en lidia-staging / lidia-worker y aplicar una clave válida con acceso a Responses, sin compartirla en chat. Después volver desde captura manual a la pantalla de IA, tomar una nueva imagen ficticia y revisar explícitamente la propuesta antes de guardarla. No se borró la ejecución fallida, no se reintentó automáticamente ni se le atribuye aprobación humana. La aceptación de IA y revisión de Luis Miguel permanecen pendientes.

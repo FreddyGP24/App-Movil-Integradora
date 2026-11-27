@@ -20,7 +20,8 @@
   "product_changes": false,
   "overall_acceptance": "partial",
   "pending": [
-    "Real photo/IA reviewed capture on this installation",
+    "Team must review worker test API key; holder currently unavailable",
+    "Successful native photo/IA reviewed proposal and draft save",
     "Luis Miguel camera/capture review"
   ],
   "draft": {
@@ -41,5 +42,25 @@
     "web_pdf_sha256": "8cdc035a320877fc2f340d8a3ee82195bf4fb5603ed52f01f5697f34bbe36f1c",
     "native_share_link_download_matches_web_pdf": true,
     "screenshot": "pdf-version1.png"
+  },
+  "resumed": {
+    "date_local": "2026-11-27",
+    "same_apk_verified": true,
+    "normal_app_expired_session_rejected": true,
+    "google_login_holder_confirmed": true,
+    "wrong_variant_attempt_excluded": "com.lidia.labflow_mobile.tt04qa",
+    "ia_attempt": {
+      "order": "ORD-000002",
+      "worker_started_at": "2026-11-27T07:52:51Z",
+      "worker_finished_at": "2026-11-27T07:52:52Z",
+      "state": "fallido",
+      "error_code": "ACCESO_IA",
+      "provider_status_category": "401 or 403, exclusive mapping in extractor",
+      "usable_proposals": false,
+      "proposal_confirmed_by_holder": false,
+      "web_status_independently_checked": true,
+      "automatic_retry_performed": false,
+      "screenshot": "ia-acceso-rechazado.png"
+    }
   }
 }
