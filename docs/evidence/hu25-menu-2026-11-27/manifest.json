@@ -1,0 +1,39 @@
+{
+  "task": "TT-06",
+  "source_commit": "b695421e3d23235125d3e84f633783b1aac6be2f",
+  "source_clean": true,
+  "version": "1.0.0-tt06.b695421+1",
+  "mode": "profile",
+  "package": "com.lidia.labflow_mobile",
+  "api": {
+    "API_BASE_URL": "https://labflow-saas-production.up.railway.app/api/v1",
+    "API_ENVIRONMENT": "production",
+    "API_ALLOW_LOCAL_HTTP": false
+  },
+  "google_server_client_id_sha256": "79ab761c80bddd0ccc9a97552e865c4f7fb6e0174442add41ab6f0f08ae06982",
+  "certificate_sha1": "894b104de5c7c22a06a0bc7c83a0d147b23e746c",
+  "pubspec_lock_sha256": "ce5db6d53496625b3c1cedf2ddd0a4d46bb387b8038f0f60a64fa734a5123813",
+  "flutter": {
+    "frameworkVersion": "3.47.4",
+    "channel": "stable",
+    "repositoryUrl": "https://github.com/flutter/flutter.git",
+    "frameworkRevision": "9584c6713b324636289d067944a46fd6b49df14b",
+    "frameworkCommitDate": "2026-09-10 15:25:10 -0700",
+    "engineRevision": "06a2e2a110089dff50fe635cffd2a61e1b24fbcd",
+    "engineCommitDate": "2026-09-03 16:07:13.000Z",
+    "engineContentHash": "0e228ec8c8d2abc9fcf1d053e8a40665bb859ec7",
+    "engineBuildDate": "2026-09-03 10:39:13.722",
+    "dartSdkVersion": "3.13.3",
+    "devToolsVersion": "2.60.0",
+    "flutterVersion": "3.47.4",
+    "flutterRoot": "C:\\flutter"
+  },
+  "apk": "labflow-tt06-b695421-profile.apk",
+  "apk_sha256": "0cb3f7546264a11f87fef47c98d375c142dbf12f3b505b276969c0af0c6009df",
+  "apk_bytes": 117672502,
+  "created_at_utc": "2026-11-27T08:35:53.538861Z",
+  "backend_deployment_sha": null,
+  "physical_acceptance": "pending",
+  "google_physical_acceptance": "pending",
+  "distribution": "internal-testing-only"
+}
