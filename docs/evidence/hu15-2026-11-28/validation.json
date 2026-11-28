@@ -1,0 +1,119 @@
+{
+  "task": "HU-15",
+  "record_date": "2026-11-28",
+  "mobile_source": "caeb63439447950c29ebd6d8ad2037ffe051ec1b",
+  "mobile_pr_source": "9cc6b693d53a59802a7efe66622235ebf6872d87",
+  "api_review_source": "8e56e8b283d868ad36dcdf8553ad559426da2b20",
+  "apk": {
+    "file": "labflow-tt06-caeb634-profile.apk",
+    "sha256": "84721e269e20924db10148fd976c08f6b4c3fcbd67f5397130864eaa41377f62",
+    "bytes": 117672498,
+    "version": "1.0.0-tt06.caeb634+1",
+    "distribution": "internal-testing-only"
+  },
+  "runtime_during_partial_phone_test": {
+    "commit": "84d41526da830248ebc7091e156801f4f3401996",
+    "deployment": "9959d279-b5f9-438a-8cc9-27d91faa6143",
+    "status": "SUCCESS"
+  },
+  "later_runtime_observed": {
+    "commit": "b9518fd26186bac54167da9280143af4bf93e7bc",
+    "deployment": "4faf00ad-6f8e-4ad2-b6c6-8c1b353474dc",
+    "status": "SUCCESS",
+    "staged_changes": 0,
+    "source_blobs": [
+      {
+        "path": "app/Services/MobileLaboratoryAccess.php",
+        "sha": "d8c508bfd5ebe1700f79d426a01dba00169963f6",
+        "error": false
+      },
+      {
+        "path": "app/Services/MobileReportSharing.php",
+        "sha": "b6a0bd43e3d9ab16f0d0baf350e82f89aa2e4602",
+        "error": false
+      },
+      {
+        "path": "app/Http/Controllers/ApiIdentityController.php",
+        "sha": "87a13362c5cb2be094df2b39b23549d021e67add",
+        "error": false
+      },
+      {
+        "path": "app/Http/Controllers/ApiOrderController.php",
+        "sha": "a565812f4c7a4fd2a61e68d9e7eb64f2f4cd0b7f",
+        "error": false
+      },
+      {
+        "path": "app/Http/Controllers/GoogleAuthController.php",
+        "sha": "00f23c0078bba80b2953a96570657045dc9ffb80",
+        "error": false
+      },
+      {
+        "path": "app/Http/Middleware/AuthenticateAccessToken.php",
+        "sha": "77eb99c2e27938b7c220e4837f24af9921d9d805",
+        "error": false
+      },
+      {
+        "path": "app/Http/Middleware/ApiLaboratoryContext.php",
+        "sha": "6c69fa5682787fde3a115f5b156f5086475aa8f1",
+        "error": false
+      }
+    ],
+    "google_mobile_exchange": "reviewed: MobileLaboratoryAccess context before token issue"
+  },
+  "automated": {
+    "flutter": {
+      "passed": 220,
+      "optional_skipped": 11
+    },
+    "flutter_http_real_api": {
+      "passed": 1,
+      "api_commit": "84d41526da830248ebc7091e156801f4f3401996",
+      "database": "new disposable SQLite; synthetic fixtures"
+    },
+    "dart_analysis": {
+      "files": 11,
+      "issues": 0
+    },
+    "api_review_php82_php83": {
+      "tests_each": 768,
+      "assertions_each": 7926,
+      "run": 46126394421
+    },
+    "api_review_postgresql18": {
+      "tests": 115,
+      "assertions": 683,
+      "run": 46126394421
+    },
+    "api_container": {
+      "run": 46126394422,
+      "result": "success"
+    },
+    "api_runtime_local": {
+      "tests": 622,
+      "assertions": 6367
+    }
+  },
+  "physical": {
+    "status": "partial",
+    "device_model": "Samsung SM-S721B",
+    "android": 16,
+    "passed": [
+      "candidate update installed",
+      "user confirmed login to laboratory A",
+      "ADB observed orders list with four synthetic orders"
+    ],
+    "pending": [
+      "folio and patient searches",
+      "status filter and empty state",
+      "order detail and two sample containers",
+      "chemist capture entry",
+      "network error and retry",
+      "chemist-only laboratory selector"
+    ]
+  },
+  "remaining": [
+    "final physical pass on the identified candidate/runtime pair",
+    "Luis Miguel review",
+    "main integration preserving HU-25"
+  ]
+}
