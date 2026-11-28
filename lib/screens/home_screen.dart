@@ -3,6 +3,7 @@ import '../core/build_identity.dart';
 
 import '../services/app_controller.dart';
 import '../widgets/common.dart';
+import 'agenda_screen.dart';
 import 'orders_screen.dart';
 import 'patients_screen.dart';
 
@@ -22,6 +23,10 @@ class _HomeScreenState extends State<HomeScreen> {
       PatientsScreen(controller: widget.controller),
       OrdersScreen(controller: widget.controller),
       _Profile(controller: widget.controller),
+      if (_index == 3)
+        AgendaScreen(controller: widget.controller)
+      else
+        const SizedBox.shrink(),
     ];
     return Scaffold(
       body: IndexedStack(index: _index, children: pages),
@@ -32,6 +37,7 @@ class _HomeScreenState extends State<HomeScreen> {
           NavigationDestination(icon: Icon(Icons.people_outline), selectedIcon: Icon(Icons.people), label: 'Pacientes'),
           NavigationDestination(icon: Icon(Icons.science_outlined), selectedIcon: Icon(Icons.science), label: 'Órdenes'),
           NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Perfil'),
+          NavigationDestination(icon: Icon(Icons.event_outlined), selectedIcon: Icon(Icons.event), label: 'Agenda'),
         ],
       ),
     );
