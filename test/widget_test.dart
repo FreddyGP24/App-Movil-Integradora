@@ -50,7 +50,7 @@ class Backend implements HttpClientAdapter {
       'tenant_activo_id': lab,
       'laboratorios': [
         {'id': 'a', 'nombre': 'Laboratorio A', 'rol': 'QUIMICO'},
-        {'id': 'b', 'nombre': 'Laboratorio B', 'rol': 'DUENO'},
+        {'id': 'b', 'nombre': 'Laboratorio B', 'rol': 'QUIMICO'},
       ],
     };
     var status = 200;

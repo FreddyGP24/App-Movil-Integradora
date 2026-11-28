@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:labflow_mobile/models/order_consultation.dart';
+import 'package:labflow_mobile/models/models.dart';
 import 'package:labflow_mobile/screens/order_detail_screen.dart';
 import 'package:labflow_mobile/services/api_client.dart';
 import 'package:labflow_mobile/services/order_actions.dart';
@@ -53,19 +54,18 @@ void main() {
     'HU-15.05 recepción no abre captura aun con bandera manipulada',
     () async {
       final h = auth.Harness();
-      h.server.handler = (request) {
-        if (request.path == '/auth/tenant') {
-          final data = auth.context(token: 'token-recepcion', lab: 'a');
-          data['laboratorios'][0]['rol'] = 'RECEPCION';
-          return Future.value(auth.json({'data': data}));
-        }
-        return null;
-      };
-      await h.login();
-      await h.controller.selectLaboratory('a');
+      await listing.ready(h);
       h.server.handler = detail.detailHandler;
       final order = await shown(h);
       expect(order.actions.capture, true); // Simula una bandera forjada.
+      h.controller.user = UserProfile(
+        id: 'account',
+        name: 'Cuenta ficticia',
+        email: 'qa@example.test',
+        role: 'RECEPCION',
+        laboratory: 'Laboratorio A',
+        hasDigitalSignature: false,
+      );
       final before = h.server.requests.length;
       var launched = false;
       final service = OrderActionService(
@@ -221,54 +221,48 @@ void main() {
     },
   );
 
-  testWidgets('HU-15.05 recepción consulta y abre sólo un reporte autorizado', (
-    tester,
-  ) async {
-    largeView(tester);
-    final h = auth.Harness();
-    h.server.handler = (request) {
-      if (request.path == '/auth/tenant') {
-        final data = auth.context(token: 'token-recepcion', lab: 'a');
-        data['laboratorios'][0]['rol'] = 'RECEPCION';
-        return Future.value(auth.json({'data': data}));
-      }
-      return null;
-    };
-    await tester.runAsync(h.login);
-    await tester.runAsync(() => h.controller.selectLaboratory('a'));
-    h.server.handler = (request) {
-      if (request.path == '/ordenes/order-a') {
-        final response = detail.detailResponse();
-        response['meta']['acciones']['reportes'] = true;
-        return Future.value(auth.json(response));
-      }
-      return detail.detailHandler(request);
-    };
-    final opened = <Uri>[];
-    await tester.pumpWidget(
-      MaterialApp(
-        home: OrderDetailScreen(
-          controller: h.controller,
-          orderId: 'order-a',
-          actionService: OrderActionService(
-            apiBaseUrl: 'https://fixture.test/api/v1',
-            launch: (uri) async {
-              opened.add(uri);
-              return true;
-            },
+  testWidgets(
+    'HU-15.05 químico abre reporte autorizado sin permiso de captura',
+    (tester) async {
+      largeView(tester);
+      final h = auth.Harness();
+      await tester.runAsync(h.login);
+      await tester.runAsync(() => h.controller.selectLaboratory('a'));
+      h.server.handler = (request) {
+        if (request.path == '/ordenes/order-a') {
+          final response = detail.detailResponse();
+          response['meta']['acciones']['reportes'] = true;
+          response['meta']['acciones']['capturar'] = false;
+          return Future.value(auth.json(response));
+        }
+        return detail.detailHandler(request);
+      };
+      final opened = <Uri>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: OrderDetailScreen(
+            controller: h.controller,
+            orderId: 'order-a',
+            actionService: OrderActionService(
+              apiBaseUrl: 'https://fixture.test/api/v1',
+              launch: (uri) async {
+                opened.add(uri);
+                return true;
+              },
+            ),
           ),
         ),
-      ),
-    );
-    await pumpNetwork(tester);
-    expect(find.text('Paciente ficticio a'), findsOneWidget);
-    expect(find.text('Capturar resultados'), findsNothing);
-    expect(find.text('Abrir reporte'), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const Key('order-report')));
-    await tester.tap(find.byKey(const Key('order-report')));
-    await pumpNetwork(tester);
-    expect(opened.single.path, '/orders/order-a/report');
-  });
+      );
+      await pumpNetwork(tester);
+      expect(find.text('Paciente ficticio a'), findsOneWidget);
+      expect(find.text('Capturar resultados'), findsNothing);
+      expect(find.text('Abrir reporte'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('order-report')));
+      await tester.tap(find.byKey(const Key('order-report')));
+      await pumpNetwork(tester);
+      expect(opened.single.path, '/orders/order-a/report');
+    },
+  );
 
   testWidgets(
     'HU-15.05 la pantalla ofrece captura al químico, no al cambiar permisos',
