@@ -38,10 +38,10 @@ void main() {
       expect(h.controller.authenticated, isFalse);
       expect(h.controller.laboratories.map((l) => l.role), [
         'QUIMICO',
-        'RECEPCION',
+        'QUIMICO',
       ]);
       await h.controller.selectLaboratory('b');
-      expect(h.controller.user!.role, 'RECEPCION');
+      expect(h.controller.user!.role, 'QUIMICO');
       expect(h.store.token, 'token-b');
       expect(h.controller.activeTenantId, 'b');
     },

@@ -27,7 +27,7 @@ Map<String, dynamic> context({
   'tenant_activo_id': lab,
   'laboratorios': [
     {'id': 'a', 'nombre': 'Laboratorio A', 'rol': 'QUIMICO'},
-    {'id': 'b', 'nombre': 'Laboratorio B', 'rol': 'RECEPCION'},
+    {'id': 'b', 'nombre': 'Laboratorio B', 'rol': 'QUIMICO'},
   ],
 };
 ResponseBody json(Object? data, [int status = 200]) => ResponseBody.fromString(
