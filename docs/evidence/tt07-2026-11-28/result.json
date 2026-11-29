@@ -1,7 +1,7 @@
 {
   "date": "2026-11-28",
   "task": "TT-07",
-  "status": "in_progress",
+  "status": "administratively_closed_at_owner_request",
   "flutter": {
     "version": "3.47.4",
     "passed": 232,
@@ -103,7 +103,7 @@
     "Same final integrated candidate still needs full cross-tenant/role/session/network/release/correction/delivery repetition and Enrique review."
   ],
   "deployment_performed": false,
-  "clickup_updated": false,
+  "clickup_updated": true,
   "sharing_fix": {
     "physical_outcome_recorded": true,
     "regressions_passed_after": 2,
@@ -187,13 +187,43 @@
     "multiple_labels_rejected": true,
     "image_uploaded": false,
     "temporary_file_cleanup_tested": true,
-    "physical_acceptance": "pending",
+    "physical_acceptance": "unconfirmed",
     "targeted_tests_passed": 35,
-    "status": "built",
+    "status": "installed_native_camera_opened_in_pilot",
     "full_tests_passed": 232,
     "analysis": "No issues found",
     "version": "1.0.0-tt07.railway.20261129.4-hu25qa",
     "sha256": "01e2d7a18aa547f34a5b16e38ffd67a9d345a71940b2f11d29f6782976cf5edd",
     "apk_path": "build/tt07-20261128/tt07-railway-photo.apk"
+  },
+  "clickup_status": "complete",
+  "formal_acceptance_complete": false,
+  "delivery": {
+    "optional_skipped": 11,
+    "main_merged": false,
+    "analysis": "No issues found",
+    "branch": "codex/TT-07-foto-etiqueta",
+    "main": "e87718e229d275ffb39515700e59044668930867",
+    "commit_version_https_embedded": true,
+    "github_pushed": true,
+    "isolated_flutter_passed": 219,
+    "source_commit": "302c6bc8221b400e1c0f016409d9d6cab8800b36",
+    "railway_deployed": false,
+    "apk": {
+      "artifact": "C:\\laragon\\www\\App-Movil-Integradora_V1.0.0.1.3\\build\\tt07-20261128\\tt07-delivery-302c6bc.apk",
+      "build": "success",
+      "version": "1.0.0-tt07.302c6bc-hu25qa",
+      "source_commit": "302c6bc8221b400e1c0f016409d9d6cab8800b36",
+      "installed": false,
+      "sha256": "df5742265d100b99cf9d67f4e0a16b72b1357808f2142ca1de27830e7975ed49"
+    },
+    "merge_check": {
+      "TT06_PR15": "dc82bab125e8021414bec7ab6a7260f2439faf24",
+      "resolved_conflict": ".gitattributes add/add with TT04; scoped evidence attributes",
+      "HU25_PR16": "a2c4be96c1736f1ce6c3e076e76a5444bf36763c",
+      "main": "e87718e229d275ffb39515700e59044668930867",
+      "TT04_PR10": "d06d0157f066ba9e48684d8dac9cb1dbc76b2bc4",
+      "all_conflict_free": true
+    }
   }
 }
