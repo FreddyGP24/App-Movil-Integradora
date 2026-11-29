@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import '../core/app_config.dart';
+import '../core/access_profile.dart';
 import 'secure_store.dart';
 
 class ApiException implements Exception {
@@ -19,7 +20,7 @@ class ApiException implements Exception {
 }
 
 class ApiClient {
-  ApiClient(this._store, {Dio? dio}) {
+  ApiClient(this._store, {Dio? dio, this.profile = AccessProfile.clinical}) {
     _dio =
         dio ??
         Dio(
@@ -110,6 +111,9 @@ class ApiClient {
                   '/auth/login',
                   '/auth/google',
                   '/auth/tenant',
+                  '/dueno/auth/login',
+                  '/dueno/auth/google',
+                  '/dueno/auth/tenant',
                 }.contains(path) &&
                 token is String) {
               await revoke(token);
@@ -160,6 +164,13 @@ class ApiClient {
   }
 
   final SecureStore _store;
+  final AccessProfile profile;
+  String _route(String path) =>
+      profile == AccessProfile.owner &&
+          path.startsWith('/auth/') &&
+          !{'/auth/forgot-password', '/auth/reset-password'}.contains(path)
+      ? '/dueno$path'
+      : path;
   late final Dio _dio;
   String get baseUrl => _dio.options.baseUrl;
   int _version = 0;
@@ -171,6 +182,8 @@ class ApiClient {
   static bool _isPublicAuth(String path) => const {
     '/auth/login',
     '/auth/google',
+    '/dueno/auth/login',
+    '/dueno/auth/google',
     '/auth/forgot-password',
   }.contains(path);
 
@@ -220,7 +233,7 @@ class ApiClient {
   }) async {
     try {
       final response = await _dio.get<Map<String, dynamic>>(
-        path,
+        _route(path),
         queryParameters: query,
         options: _options(token: token),
       );
@@ -243,7 +256,7 @@ class ApiClient {
         options.headers = {'Idempotency-Key': idempotencyKey};
       }
       final response = await _dio.post<Map<String, dynamic>>(
-        path,
+        _route(path),
         data: data ?? <String, dynamic>{},
         options: options,
       );
@@ -309,7 +322,7 @@ class ApiClient {
   Future<bool> revoke(String token) async {
     try {
       await _dio.post<void>(
-        '/auth/logout',
+        _route('/auth/logout'),
         options: _options(token: token, independent: true),
       );
       return true;
@@ -394,8 +407,9 @@ class ApiClient {
     }
     final message = switch (status ?? 0) {
       401 => switch (error.requestOptions.path) {
-        '/auth/login' => 'Correo o contraseña incorrectos.',
-        '/auth/google' =>
+        '/auth/login' ||
+        '/dueno/auth/login' => 'Correo o contraseña incorrectos.',
+        '/auth/google' || '/dueno/auth/google' =>
           'No se pudo entrar con Google. Comprueba que tu cuenta esté vinculada a LIDIA.',
         '/auth/forgot-password' =>
           'No se pudo solicitar la recuperación. Intenta de nuevo más tarde.',
