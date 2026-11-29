@@ -29,4 +29,25 @@ Evidencia: [manifiesto, aceptación y hashes](evidence/hu25-menu-2026-11-27/). L
 
 Las comprobaciones funcionales en el dispositivo pasaron. La revisión humana y la integración a main siguen pendientes y no se consideran aprobadas por esta evidencia.
 
-Pendientes independientes: el proveedor de IA rechaza actualmente el acceso del worker (ACCESO_IA), la CI TT-04 del último head devuelve 401 con su secreto de lectura y las revisiones humanas no se atribuyen. No se publican credenciales, enlaces firmados ni imágenes originales de cámara.
+Registro histórico del 27/11: el proveedor de IA rechazó el acceso del worker
+(ACCESO_IA) y la CI TT-04 devolvió 401 con su secreto de lectura. El 29/11 se
+confirmó la extracción real y el borrador 44.5 de TT-06; el reintento de
+pull_request de TT-04 también pasó con sus propios SHA. Esas evidencias no
+atribuyen revisión humana ni sustituyen los checks de un head posterior.
+No se publican credenciales, enlaces firmados ni imágenes originales de cámara.
+
+## Preparación para integrar HU-25 — 29/11/2026
+
+El PR #16 incorpora `main e87718e229d275ffb39515700e59044668930867`
+mediante merge, conservando sus commits. Después del merge,
+`flutter test --no-pub --reporter compact` pasó: **209 pruebas correctas y
+11 aceptaciones optativas omitidas**. La omisión corresponde a la suite normal;
+no sustituye la aceptación HTTP y física conservada con sus propios commits.
+No se modifica código de producto ni se cambia el APK instalado.
+
+El backend complementario [PR #33](https://github.com/BrayanLopezY/labflow-saas/pull/33)
+ya está fusionado en main. El [PR #16](https://github.com/FreddyGP24/App-Movil-Integradora/pull/16)
+conserva la aceptación física del 27/11 y queda pendiente de revisión humana e
+integración; esta comprobación técnica no atribuye aprobación de Luis Miguel,
+Sergio o Brayan. El PR debe validarse con la CI de su head actualizado antes de
+fusionar. No se modifican Railway, roles, resultados ni secretos.

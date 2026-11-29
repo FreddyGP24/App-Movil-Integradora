@@ -1,0 +1,123 @@
+{
+  "task": "HU-25",
+  "date_local": "2026-11-22",
+  "timezone": "America/Mexico_City",
+  "cloud_physical_acceptance": "partial",
+  "accepted": false,
+  "mobile_apk_source": "d31c620b8e6dcdffe91c9938d69737fe4743c56c",
+  "mobile_apk_sha256": "9262ef415553494adee3d39ada5036efcd98a4db337b0e1e772e0f8d789b4156",
+  "mobile_version": "1.0.0-tt06.d31c620+1",
+  "device": {
+    "model": "Xiaomi 2201116PG",
+    "android": "13"
+  },
+  "backend_source": "23d228fb693560fcd7d45ae5d88c034a6de3252c",
+  "backend_deployment": "1618b583-c534-4d12-85b4-631da3667946",
+  "automated_tests": {
+    "files": [
+      "test/hu25_reports_test.dart",
+      "test/hu25_sharing_test.dart"
+    ],
+    "failed": 0,
+    "passed": 23,
+    "scope": "Existing unit/widget coverage; not a staging PDF acceptance",
+    "source": "ff4638bf5963e914de4ee437227924444c0c3498"
+  },
+  "observed": {
+    "laboratory_a": {
+      "laboratory_profile_presence": "Not inspected; current role cannot administer profile",
+      "native_versions": 0,
+      "patient_address_present": true,
+      "order_id": "01a18379-2ae7-7276-bab9-ecb6c494be70",
+      "order": "ORD-000001",
+      "web_draft": "42.5 u/demo",
+      "release": "Rejected by existing mandatory-profile validation",
+      "native_status": "Borrador",
+      "responsible_credential_empty": true
+    },
+    "laboratory_b": {
+      "study": "QA-HU25-20261122",
+      "report_released": false,
+      "definition": "Complete with numeric parameter, fictitious method/reference and empty software container",
+      "sample_requirement_id": "01a20472-41c1-712f-aaae-49443c5480b7",
+      "account_role": "DUENO",
+      "responsible_profile": "Holder confirmed and saved test marker via web; no real signature or professional credential used",
+      "profile": "Created with clearly fictitious QA-HU25-SIN-VALIDEZ data",
+      "state": "Draft awaiting QUIMICO approval",
+      "parameter_id": "01a20471-d07b-70fb-a16e-4800c846f96f",
+      "study_id": "01a2046f-4dd5-73bb-bf39-15d4b32c8447",
+      "new_order_created": false
+    }
+  },
+  "pending": [
+    "Native share cancellation and audit",
+    "Renewal after expiration and logout revocation before expiration",
+    "Visible tenant A-B-A isolation and admissible cache verification in profile APK",
+    "Additional report version if required for current cloud evidence",
+    "Sergio/Brayan reviews and backend main integration"
+  ],
+  "initial_attempt_blocker": "Holder has no access credentials for a QUIMICO account in laboratory B and no administrator account for A",
+  "blocker": null,
+  "initial_attempt_limits": [
+    "No app or backend code changes, deployments, migrations or role changes",
+    "No PDF generated and no share attempt made",
+    "Prior local physical acceptance remains separate from this cloud attempt",
+    "Screenshots with real account email remain ignored; no serial, credential or token is published"
+  ],
+  "continuation": {
+    "date_local": "2026-11-22",
+    "fictitious_preparation": "Authorized CLI helper, backend PR33; source unchanged, pre-deploy restored",
+    "draft_value": "43.5 u/demo",
+    "draft_revision": 2,
+    "version": 1,
+    "version_id": "01a204a2-8d36-72db-9b18-9e527adce539",
+    "native_pdf_visually_matches_web": true,
+    "web_pdf_sha256": "8cdc035a320877fc2f340d8a3ee82195bf4fb5603ed52f01f5697f34bbe36f1c",
+    "native_share_menu_opened": true,
+    "selected_channel": "Chrome to view fictitious PDF; no recipient",
+    "audit_observed": [
+      "preparado",
+      "menu_abierto",
+      "enlace_abierto",
+      "sin_confirmacion"
+    ],
+    "audit_version": 1,
+    "audit_channel": "sistema",
+    "external_delivery_claimed": false,
+    "link_initial": {
+      "check": "native_share_link_before_expiry",
+      "observed_at": "2026-11-22T19:13:37.795443+00:00",
+      "expires_at": "2026-11-22T19:14:59+00:00",
+      "seconds_remaining": 81,
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "cache_control": "no-store, private",
+      "is_pdf": true,
+      "sha256": "8cdc035a320877fc2f340d8a3ee82195bf4fb5603ed52f01f5697f34bbe36f1c",
+      "external_recipient_selected": false
+    },
+    "link_expired": {
+      "check": "native_share_link_after_real_expiry",
+      "observed_at": "2026-11-22T19:15:01.181184+00:00",
+      "http_status": 410,
+      "is_pdf": false,
+      "clock_changed": false,
+      "cancelled_before_expiry": false,
+      "external_recipient_selected": false
+    }
+  },
+  "resumed": {
+    "date_local": "2026-11-27",
+    "same_apk_and_backend_verified": true,
+    "normal_app_expired_session_rejected": true,
+    "normal_app_google_login_holder_confirmed": true,
+    "tt04_qa_separate_variant_observed": true,
+    "completed_order_capture_hidden_by_design": true
+  },
+  "limits": [
+    "No role, account or secret changes",
+    "No external recipient selected and no delivery confirmation claimed",
+    "Profile APK private cache not inspected; prior debug acceptance remains separate",
+    "No serial, credentials or signed links published"
+  ]
+}
