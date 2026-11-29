@@ -272,6 +272,20 @@ void main() {
     },
   );
 
+  test('TT-07 recargar desde IA elimina el aviso de una revisión anterior', () async {
+    capture('81');
+    await editor.save();
+    expect(editor.savedMessage, 'Borrador guardado. Revisión 1.');
+
+    server.revision = 2;
+    server.values['detail-1:numero-1'] = '80';
+    await editor.load();
+
+    expect(editor.draft!.revision, 2);
+    expect(editor.values['detail-1:numero-1'], '80');
+    expect(editor.savedMessage, isNull);
+  });
+
   test(
     'HU-18.03 muestra errores tanto por índice como por identificador',
     () async {

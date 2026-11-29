@@ -1,0 +1,80 @@
+diff --git a/lib/services/result_draft_editor.dart b/lib/services/result_draft_editor.dart
+--- a/lib/services/result_draft_editor.dart
++++ b/lib/services/result_draft_editor.dart
+@@ -116,6 +116,7 @@
+ 
+   void _accept(ResultDraft result) {
+     draft = result;
++    savedMessage = null;
+     latest = null;
+     values.clear();
+     _baseline.clear();
+diff --git a/lib/screens/capture_results_screen.dart b/lib/screens/capture_results_screen.dart
+--- a/lib/screens/capture_results_screen.dart
++++ b/lib/screens/capture_results_screen.dart
+@@ -188,6 +188,7 @@
+       helperMaxLines: 3,
+     );
+     return Padding(
++      key: ValueKey('draft-field-${field.key}'),
+       padding: const EdgeInsets.symmetric(vertical: 10),
+       child: Column(
+         crossAxisAlignment: CrossAxisAlignment.start,
+diff --git a/test/hu18_draft_test.dart b/test/hu18_draft_test.dart
+--- a/test/hu18_draft_test.dart
++++ b/test/hu18_draft_test.dart
+@@ -272,6 +272,20 @@
+     },
+   );
+ 
++  test('TT-07 recargar desde IA elimina el aviso de una revisión anterior', () async {
++    capture('81');
++    await editor.save();
++    expect(editor.savedMessage, 'Borrador guardado. Revisión 1.');
++
++    server.revision = 2;
++    server.values['detail-1:numero-1'] = '80';
++    await editor.load();
++
++    expect(editor.draft!.revision, 2);
++    expect(editor.values['detail-1:numero-1'], '80');
++    expect(editor.savedMessage, isNull);
++  });
++
+   test(
+     'HU-18.03 muestra errores tanto por índice como por identificador',
+     () async {
+diff --git a/test/hu18_screen_test.dart b/test/hu18_screen_test.dart
+--- a/test/hu18_screen_test.dart
++++ b/test/hu18_screen_test.dart
+@@ -66,6 +66,30 @@
+   }
+ 
+   testWidgets(
++    'TT-07 conserva el foco al escribir varios digitos del borrador',
++    (tester) async {
++      await show(tester);
++      final field = find.byType(TextFormField).first;
++      await tester.ensureVisible(field);
++      await tester.showKeyboard(field);
++      tester.testTextInput.enterText('8');
++      await tester.pumpAndSettle();
++      final editable = find.descendant(
++        of: field,
++        matching: find.byType(EditableText),
++      );
++      expect(tester.widget<EditableText>(editable).focusNode.hasFocus, isTrue);
++      tester.testTextInput.enterText('81');
++      await tester.pumpAndSettle();
++      expect(tester.widget<EditableText>(editable).controller.text, '81');
++      await tap(tester, find.byKey(const Key('draft-review')));
++      await tap(tester, find.byKey(const Key('draft-confirm')));
++      await tap(tester, find.byKey(const Key('draft-save')));
++      expect(server.values['detail-1:numero-1'], '81');
++    },
++  );
++
++  testWidgets(
+     'HU-18.01–03 formulario y confirmación guardan parcial desde la pantalla',
+     (tester) async {
+       await show(tester);

@@ -1,0 +1,9 @@
+{"check":"single_real_ai_execution_completed","success":true}
+{"check":"three_proposals","success":true}
+{"check":"one_explicit_human_review","success":true}
+{"check":"accepted_rejected_pending","success":true}
+{"check":"reviewed_80_persisted","success":true}
+{"check":"draft_revision_two","success":true}
+{"check":"no_published_results","success":true}
+{"check":"no_signatures","success":true}
+{"check":"no_released_reports","success":true}

@@ -1,0 +1,56 @@
+[
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Back",
+    "hint": "",
+    "bounds": "[7,216][88,298]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Versiones del reporte",
+    "hint": "",
+    "bounds": "[122,233][473,281]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "ORD-000001",
+    "hint": "",
+    "bounds": "[27,332][693,379]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Estado del reporte\nLiberado",
+    "hint": "",
+    "bounds": "[27,400][693,536]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Versión 1\nLiberada · PDF disponible · 2026-11-28 19:49:43.000 · Firma autógrafa pendiente",
+    "hint": "",
+    "bounds": "[27,563][693,712]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Actualizar versiones",
+    "hint": "",
+    "bounds": "[27,733][693,814]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  }
+]

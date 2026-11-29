@@ -1,0 +1,199 @@
+{
+  "date": "2026-11-28",
+  "task": "TT-07",
+  "status": "in_progress",
+  "flutter": {
+    "version": "3.47.4",
+    "passed": 232,
+    "skipped_optional": 11,
+    "failed": 0,
+    "lock_changed": false,
+    "test_log": "flutter-photo-final-tests.txt",
+    "source": "photo_candidate_working_tree"
+  },
+  "backend": {
+    "commit": "823bcf58419b0eb3191165481f2985b8be499476",
+    "tests": 674,
+    "assertions": 6575,
+    "failed": 0
+  },
+  "railway": {
+    "deployment": "4faf00ad-6f8e-4ad2-b6c6-8c1b353474dc",
+    "status": "SUCCESS",
+    "commit": "b9518fd26186bac54167da9280143af4bf93e7bc",
+    "public_http_passed": 7,
+    "authenticated_clinical_acceptance": "partial_verified_fictional_case",
+    "case": {
+      "final_revision": 2,
+      "ai_processing": "completed",
+      "released": false,
+      "folio": "ORD-000005",
+      "manual_value": "81",
+      "automatic_numeric_extraction": "pending_not_accredited",
+      "human_corrected_value": "80",
+      "manual_revision": 1
+    },
+    "native_pdf": true,
+    "native_share_cancellation": true,
+    "label": {
+      "independent_decode_300dpi": true,
+      "pc_scanner": "unavailable",
+      "letter_scale": 1,
+      "physical_print": "confirmed_by_user",
+      "size_mm": [
+        100,
+        50
+      ],
+      "physical_decode": "failed_point2_and_point3_user_report",
+      "web_generation": "passed"
+    },
+    "manual_whatsapp_delivery": "pending_user_send_and_receipt",
+    "final_device_cleanup": {
+      "logout_returned_login": true,
+      "restart_requires_login": true,
+      "remaining_pdf_files": 0,
+      "phone_screen_setting_restored": true,
+      "apk_version": "1.0.0-tt07.railway.20261128.2-hu25qa"
+    },
+    "new_session_for_print_and_whatsapp": "opened_2026-11-29"
+  },
+  "local_pilot": {
+    "android_package": "com.lidia.labflow_mobile.hu21local",
+    "model": "RMX5566",
+    "android": "16",
+    "physical_login": true,
+    "tenant_selection": true,
+    "order_sample_navigation": true,
+    "manual_draft_revision": 1,
+    "camera_denied_recovered": true,
+    "camera_opened_and_cancelled": true,
+    "real_ai_image": "fictitious_only",
+    "real_ai_completed": true,
+    "proposals": 3,
+    "human_decisions": [
+      "accepted",
+      "rejected",
+      "pending"
+    ],
+    "final_draft_revision": 2,
+    "readonly_verifications": 9
+  },
+  "updated_isolated_runtime": {
+    "port": 19007,
+    "copied_fictional_database": true,
+    "report_http_checks": 11,
+    "report_pdf_hash_matches": true,
+    "foreign_order_status": 404,
+    "logout_replay_status": 401
+  },
+  "qa_apk": {
+    "physical_pdf_share_logout_repetition": "pending_in_point3",
+    "version": "1.0.0-tt07.railway.20261129.3-hu25qa",
+    "build": "success",
+    "install": "success",
+    "source": "working_tree_with_preserved_HU21_changes",
+    "sha256": "28b0c8ee85d27dadfe429e960ccad980443fadd9a6c6aa96cc767211c8b3c5c0",
+    "physical_barcode_acceptance": "awaiting_user",
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "path": "build/tt07-20261128/tt07-railway-scanner.apk"
+  },
+  "blockers": [
+    "No PC barcode gun available for TT-07.02.",
+    "Observed laboratory session and HU-26 survey are pending; no laboratory has accepted yet.",
+    "Same final integrated candidate still needs full cross-tenant/role/session/network/release/correction/delivery repetition and Enrique review."
+  ],
+  "deployment_performed": false,
+  "clickup_updated": false,
+  "sharing_fix": {
+    "physical_outcome_recorded": true,
+    "regressions_passed_after": 2,
+    "targeted_tests_passed": 16,
+    "server_status": 200,
+    "regressions_failed_before": 2
+  },
+  "barcode": {
+    "camera_active": true,
+    "format": "Code 128",
+    "physical_decode": "passed_with_identity_confirmation",
+    "valid_independent_decode": true
+  },
+  "physical_logout": {
+    "restart_requires_login": true,
+    "remaining_pdf_files": 0,
+    "token_revoked": true,
+    "final_readonly_checks_passed": 6
+  },
+  "phone_screen_setting_restored": true,
+  "photo_button": "added_at_explicit_user_request_2026-11-29",
+  "static_analysis": "No issues found",
+  "continuation_date": "2026-11-29",
+  "clickup_criteria_read": true,
+  "clickup_criteria_read_date": "2026-11-29",
+  "focus_fix": {
+    "regression_failed_before": true,
+    "regression_passed_after": true,
+    "physical_multi_digit_capture": "81_verified_Railway"
+  },
+  "revision_message_fix": {
+    "targeted_tests_passed": 26,
+    "regression_failed_before": true,
+    "regression_passed_after": true
+  },
+  "smoke": {
+    "real_external_acceptance": false,
+    "backend_tests": 25,
+    "flutter_tests": 128,
+    "passed": true,
+    "backend_assertions": 288
+  },
+  "temporary_credential_removed": true,
+  "scanner_candidate": {
+    "tap_to_focus": true,
+    "physical_acceptance": "failed_user_report_after_focus_update",
+    "requested_resolution": [
+      1920,
+      1080
+    ],
+    "regression_passed_after": true,
+    "targeted_tests_passed": 26,
+    "regression_failed_before": true,
+    "added_photo_button": false,
+    "status": "installed_session_preserved",
+    "version": "1.0.0-tt07.railway.20261129.3-hu25qa",
+    "sha256": "28b0c8ee85d27dadfe429e960ccad980443fadd9a6c6aa96cc767211c8b3c5c0",
+    "apk_path": "build/tt07-20261128/tt07-railway-scanner.apk",
+    "full_flutter_tests_passed": 223,
+    "analysis": "No issues found",
+    "reported_image_reader": [
+      1440,
+      1080
+    ],
+    "center_focus_requested": true
+  },
+  "previous_qa_apk": {
+    "path": "build/tt07-20261128/tt07-railway-final.apk",
+    "version": "1.0.0-tt07.railway.20261128.2-hu25qa",
+    "install": "success",
+    "source": "working_tree_with_preserved_HU21_changes",
+    "final_build_start_and_logout": "passed",
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "physical_pdf_acceptance": "passed_in_previous_point1_build",
+    "sha256": "9dc5ff1bd34f277f7452d0497d90b4e8f8f53e01e2d5c187e14be3f516efc51d",
+    "build": "success"
+  },
+  "photo_candidate": {
+    "local_code128_decode": true,
+    "context_changes_rejected": true,
+    "multiple_labels_rejected": true,
+    "image_uploaded": false,
+    "temporary_file_cleanup_tested": true,
+    "physical_acceptance": "pending",
+    "targeted_tests_passed": 35,
+    "status": "built",
+    "full_tests_passed": 232,
+    "analysis": "No issues found",
+    "version": "1.0.0-tt07.railway.20261129.4-hu25qa",
+    "sha256": "01e2d7a18aa547f34a5b16e38ffd67a9d345a71940b2f11d29f6782976cf5edd",
+    "apk_path": "build/tt07-20261128/tt07-railway-photo.apk"
+  }
+}

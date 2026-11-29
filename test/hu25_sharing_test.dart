@@ -99,6 +99,52 @@ class SharingFixture {
 }
 
 void main() {
+  for (final revoked in [false, true]) {
+    test(
+      'TT-07 espera validar la sesion al cerrar compartir (revocada: $revoked)',
+      () async {
+        final f = SharingFixture();
+        await f.ready();
+        final started = Completer<void>();
+        final validation = Completer<ResponseBody>();
+        final previous = f.h.server.handler;
+        f.h.server.handler = (request) {
+          if (request.path == '/auth/me') {
+            started.complete();
+            return validation.future;
+          }
+          return previous?.call(request);
+        };
+        late Future<void> resume;
+        f.sheet.onOpen = () {
+          resume = f.h.controller.revalidateSessionOnResume();
+        };
+        final sharing = f.service.share(reports.orderId, f.version);
+        final assertion = revoked
+            ? expectLater(sharing, throwsA(isA<ApiException>()))
+            : null;
+        await started.future;
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+        validation.complete(
+          revoked
+              ? auth.json({
+                  'error': {'codigo': 'NO_AUTENTICADO'},
+                }, 401)
+              : auth.json({'data': auth.context(token: 'token-a', lab: 'a')}),
+        );
+        await resume;
+        if (revoked) {
+          await assertion;
+          expect(f.actions, ['menu_abierto']);
+        } else {
+          final result = await sharing;
+          expect(result.auditRecorded, isTrue);
+          expect(f.actions, ['menu_abierto', 'cancelado']);
+        }
+      },
+    );
+  }
+
   for (final action in [
     ReportShareAction.cancelled,
     ReportShareAction.unconfirmed,

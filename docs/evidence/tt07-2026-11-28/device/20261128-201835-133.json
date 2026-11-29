@@ -1,0 +1,83 @@
+[
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Mi perfil",
+    "hint": "",
+    "bounds": "[34,243][686,304]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Q\nQuímica ficticia TT07\ntt07@example.test\nQUIMICO · Laboratorio ficticio TT07",
+    "hint": "",
+    "bounds": "[34,338][686,675]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Firma digital pendiente\nConfigúrala primero desde la aplicación web.",
+    "hint": "",
+    "bounds": "[34,699][686,835]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Cambiar laboratorio",
+    "hint": "",
+    "bounds": "[34,869][686,950]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Cerrar sesión",
+    "hint": "",
+    "bounds": "[34,950][686,1032]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Compilación de desarrollo",
+    "hint": "",
+    "bounds": "[34,1059][686,1086]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Pacientes\nTab 1 of 3",
+    "hint": "",
+    "bounds": "[0,1434][240,1570]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Órdenes\nTab 2 of 3",
+    "hint": "",
+    "bounds": "[240,1434][480,1570]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Perfil\nTab 3 of 3",
+    "hint": "",
+    "bounds": "[480,1434][720,1570]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  }
+]

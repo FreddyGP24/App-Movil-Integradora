@@ -1,0 +1,92 @@
+[
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Back",
+    "hint": "",
+    "bounds": "[7,216][88,298]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Escanear muestra",
+    "hint": "",
+    "bounds": "[122,233][421,281]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Lectura pausada",
+    "hint": "",
+    "bounds": "[27,304][693,564]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "",
+    "hint": "Código de la muestra",
+    "bounds": "[27,591][693,720]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Copia el código completo, sin espacios.",
+    "hint": "",
+    "bounds": "[54,693][435,720]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Buscar muestra",
+    "hint": "",
+    "bounds": "[27,740][693,822]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Confirma la identidad\nPaciente ficticio TT07\nPaciente: PAC-000001\nOrden: ORD-000002\nRecipiente: Recipiente ficticio\nCódigo: M-F8099FB83EDB41A1AD514B48DABF5387\nEstudios de este recipiente\nEstudio HU-11 ficticio 1",
+    "hint": "",
+    "bounds": "[27,876][693,1543]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Preparada",
+    "hint": "",
+    "bounds": "[61,1148][238,1230]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Confirmo que el paciente y el recipiente coinciden con la etiqueta.",
+    "hint": "",
+    "bounds": "[61,1318][659,1427]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Confirmar y abrir muestra",
+    "hint": "",
+    "bounds": "[61,1427][455,1509]",
+    "enabled": "false",
+    "checked": "false",
+    "clickable": "false"
+  }
+]

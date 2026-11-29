@@ -1,0 +1,17 @@
+[
+  {
+    "label": "Back",
+    "hint": "",
+    "bounds": "[7,216][88,298]"
+  },
+  {
+    "label": "Detalle de la orden",
+    "hint": "",
+    "bounds": "[122,233][429,281]"
+  },
+  {
+    "label": "Cargando información",
+    "hint": "",
+    "bounds": "[329,907][391,968]"
+  }
+]

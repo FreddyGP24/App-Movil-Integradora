@@ -1,0 +1,128 @@
+[
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Órdenes",
+    "hint": "",
+    "bounds": "[34,243][225,304]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Laboratorio ficticio TT07",
+    "hint": "",
+    "bounds": "[34,304][303,338]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Actualizar órdenes",
+    "hint": "",
+    "bounds": "[604,250][686,332]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Escanear muestra",
+    "hint": "",
+    "bounds": "[34,359][686,440]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "",
+    "hint": "Folio o paciente",
+    "bounds": "[34,461][686,556]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Estado\nTodos los estados",
+    "hint": "",
+    "bounds": "[34,576][686,672]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Paciente ficticio TT07\nORD-000001\n2026-11-28 19:49",
+    "hint": "",
+    "bounds": "[27,699][693,889]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Completado",
+    "hint": "",
+    "bounds": "[449,719][645,801]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Anterior",
+    "hint": "",
+    "bounds": "[27,1339][158,1420]",
+    "enabled": "false",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Página 1 · 1 órdenes",
+    "hint": "",
+    "bounds": "[158,1363][550,1397]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Siguiente",
+    "hint": "",
+    "bounds": "[550,1339][693,1420]",
+    "enabled": "false",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Pacientes\nTab 1 of 3",
+    "hint": "",
+    "bounds": "[0,1434][240,1570]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Órdenes\nTab 2 of 3",
+    "hint": "",
+    "bounds": "[240,1434][480,1570]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Perfil\nTab 3 of 3",
+    "hint": "",
+    "bounds": "[480,1434][720,1570]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  }
+]

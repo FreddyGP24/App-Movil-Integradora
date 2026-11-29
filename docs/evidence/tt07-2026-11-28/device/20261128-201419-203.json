@@ -1,0 +1,65 @@
+[
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Back",
+    "hint": "",
+    "bounds": "[7,216][88,298]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Escanear muestra",
+    "hint": "",
+    "bounds": "[122,233][421,281]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Laboratorio: Laboratorio ficticio TT07",
+    "hint": "",
+    "bounds": "[27,332][693,366]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Escanear otra etiqueta",
+    "hint": "",
+    "bounds": "[27,386][693,468]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "",
+    "hint": "Código de la muestra",
+    "bounds": "[27,872][693,1001]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Copia el código completo, sin espacios.",
+    "hint": "",
+    "bounds": "[54,974][435,1001]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Buscar muestra",
+    "hint": "",
+    "bounds": "[27,1022][693,1103]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  }
+]

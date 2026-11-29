@@ -1,0 +1,56 @@
+[
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "LIDIA LabFlow",
+    "hint": "",
+    "bounds": "[41,559][679,620]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "",
+    "hint": "Correo",
+    "bounds": "[41,688][679,783]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "",
+    "hint": "Contraseña",
+    "bounds": "[41,807][679,902]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Iniciar sesión",
+    "hint": "",
+    "bounds": "[41,939][679,1028]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Continuar con Google",
+    "hint": "",
+    "bounds": "[41,1052][679,1133]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Olvidé mi contraseña",
+    "hint": "",
+    "bounds": "[41,1167][679,1249]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  }
+]

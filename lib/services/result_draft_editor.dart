@@ -116,6 +116,7 @@ class ResultDraftEditor extends ChangeNotifier {
 
   void _accept(ResultDraft result) {
     draft = result;
+    savedMessage = null;
     latest = null;
     values.clear();
     _baseline.clear();

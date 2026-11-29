@@ -1,0 +1,7 @@
+{"check":"health","status":200,"success":true}
+{"check":"landing","status":200,"success":true}
+{"check":"login","status":200,"success":true}
+{"check":"saas_login","status":200,"success":true}
+{"check":"assistant_asset","status":200,"success":true}
+{"check":"assistant_requires_login","status":302,"success":true}
+{"check":"saas_administrators_requires_login","status":302,"success":true}

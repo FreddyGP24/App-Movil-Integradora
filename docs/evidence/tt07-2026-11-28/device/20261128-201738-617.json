@@ -1,0 +1,101 @@
+[
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Back",
+    "hint": "",
+    "bounds": "[7,216][88,298]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Detalle de la muestra",
+    "hint": "",
+    "bounds": "[122,233][468,281]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "M-F8099FB83EDB41A1AD514B48DABF5387",
+    "hint": "",
+    "bounds": "[27,332][693,440]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Preparada",
+    "hint": "",
+    "bounds": "[27,440][204,522]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Paciente ficticio TT07\nOrden ORD-000002\nNacimiento: 1990-01-01 · Otro",
+    "hint": "",
+    "bounds": "[27,522][693,706]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Tipo de muestra: Muestra ficticia\nRecipiente: Recipiente ficticio\nAditivo: Sin aditivo\nSin toma registrada",
+    "hint": "",
+    "bounds": "[27,706][693,910]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Estudios asociados",
+    "hint": "",
+    "bounds": "[27,937][693,984]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Estudio HU-11 ficticio 1",
+    "hint": "",
+    "bounds": "[27,984][693,1093]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Escanear etiqueta",
+    "hint": "",
+    "bounds": "[27,1093][693,1175]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Capturar resultados",
+    "hint": "",
+    "bounds": "[27,1175][693,1256]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Actualizar muestra",
+    "hint": "",
+    "bounds": "[27,1256][693,1338]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  }
+]

@@ -1,0 +1,10 @@
+PHPUnit 11.5.56 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.16
+Configuration: C:\laragon\www\App-Movil-Integradora_V1.0.0.1.3\.worktrees\HU-38-HU-30\phpunit.xml
+
+.........................                                         25 / 25 (100%)
+
+Time: 00:37.841, Memory: 88.00 MB
+
+OK (25 tests, 288 assertions)

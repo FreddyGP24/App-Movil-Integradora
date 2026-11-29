@@ -1,0 +1,32 @@
+[
+  {
+    "label": "Back",
+    "hint": "",
+    "bounds": "[7,216][88,298]"
+  },
+  {
+    "label": "Foto y revisión de IA",
+    "hint": "",
+    "bounds": "[122,233][454,281]"
+  },
+  {
+    "label": "Paciente ficticio A\nPaciente PAC-000001 · Orden ORD-000006\nMuestra FICTICIA-HU21-005 · Tubo ficticio HU21 · recibida\nBorrador · revisión 1\nEstudio de esta muestra\nGlucosa ficticia A",
+    "hint": "",
+    "bounds": "[27,332][693,678]"
+  },
+  {
+    "label": "Tomar foto",
+    "hint": "",
+    "bounds": "[27,678][258,760]"
+  },
+  {
+    "label": "Elegir imagen",
+    "hint": "",
+    "bounds": "[272,678][532,760]"
+  },
+  {
+    "label": "Volver a captura manual",
+    "hint": "",
+    "bounds": "[27,760][693,842]"
+  }
+]
