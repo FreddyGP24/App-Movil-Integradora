@@ -1,0 +1,51 @@
+{
+  "task": "TT-06",
+  "date_local": "2026-11-29",
+  "scope": "Native Android fictitious image AI retry",
+  "user_reported_native_screen": true,
+  "user_reported_photo_preview": true,
+  "user_reported_initial_review_input_empty": true,
+  "user_suspected_photo_quality_issue": true,
+  "expected": {
+    "order": "ORD-000002",
+    "patient": "Paciente Ficticio Aceptacion TT A",
+    "parameter": "Parametro demo",
+    "value": "44.5",
+    "unit": "u/demo"
+  },
+  "web_deployment": "4faf00ad-6f8e-4ad2-b6c6-8c1b353474dc",
+  "worker_deployment": "698fa1f5-afeb-4c20-864e-de92ec4ef193",
+  "worker_jobs": [
+    {
+      "running_at_utc": "2026-11-29T07:26:45Z",
+      "done_at_utc": "2026-11-29T07:26:48Z"
+    },
+    {
+      "running_at_utc": "2026-11-29T07:31:01Z",
+      "done_at_utc": "2026-11-29T07:31:04Z"
+    }
+  ],
+  "worker_done_is_not_extraction_success": true,
+  "proposal_content": {
+    "state": "completado",
+    "value": "44.5",
+    "unit": "u/demo",
+    "review_input": "44.5",
+    "identity_matches": true,
+    "evidence": "Holder confirmed native UI; not independently captured by ADB"
+  },
+  "web_source": "b9518fd26186bac54167da9280143af4bf93e7bc",
+  "worker_source": "23d228fb693560fcd7d45ae5d88c034a6de3252c",
+  "draft_saved": {
+    "message": "Revisión guardada",
+    "reopened_value": "44.5",
+    "evidence": "Holder confirmed native UI and reopened draft",
+    "human_review_confirmed_by_holder": true,
+    "independent_database_read": false
+  },
+  "human_reviewer_luis_miguel": "pending",
+  "real_size_printed_label": "pending",
+  "released_result": false,
+  "secret_values_read": false,
+  "phone_observation_limit": "ADB escalation automatic review could not complete due to workspace credits; subsequent native UI observations provided by holder"
+}
