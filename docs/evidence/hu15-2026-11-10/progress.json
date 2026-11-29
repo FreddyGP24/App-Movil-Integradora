@@ -1,0 +1,59 @@
+{
+  "task": "HU-15",
+  "task_url": "https://app.clickup.com/t/86bchrr67",
+  "status": "acceptance-in-progress",
+  "date": "2026-11-10",
+  "device": {
+    "model": "Samsung SM-S721B",
+    "android": "16",
+    "serial_omitted": true
+  },
+  "apk": {
+    "version": "1.0.0-tt06.d31c620+1",
+    "source": "d31c620b8e6dcdffe91c9938d69737fe4743c56c",
+    "sha256": "9262ef415553494adee3d39ada5036efcd98a4db337b0e1e772e0f8d789b4156",
+    "installed_version_verified": true
+  },
+  "staging": {
+    "project": "lidia-staging",
+    "web_deployment": "1618b583-c534-4d12-85b4-631da3667946",
+    "source": "23d228fb693560fcd7d45ae5d88c034a6de3252c",
+    "all_services_success": true,
+    "staged_changes": false
+  },
+  "prior_evidence": {
+    "date": "2026-10-28",
+    "flutter_hu15": "31 tests passed",
+    "phpunit_candidate": "605 tests, 6218 assertions passed",
+    "candidate_search": "holder-confirmed folio ORD-000002 and patient Aceptacion TT A searches passed on Samsung candidate"
+  },
+  "current_results": {
+    "filters_refresh": "passed-physical-cancelado-empty-all-states-four-orders-and-refresh",
+    "two_containers": "passed-physical-two-distinct-codes-and-own-study-in-ORD-000004",
+    "web_comparison": "passed-physical-order-patient-studies-status-containers-match-web",
+    "network_retry": "passed-physical-offline-error-and-retry-same-patient-order-sample; radios-restored",
+    "laboratory_isolation": "passed-physical-A-to-B-to-A; foreign-sample-API-rejected; foreign-order-web-404-positive-control-A-restored",
+    "role_authorization": "quimico-native-capture-entry-passed; reception-staging-pending-holder-has-no-account",
+    "reviewer": "pending",
+    "main_integration": "mobile-HU15-merge-aca0472-present-in-local-origin-main; backend-PR28-open-target-main",
+    "search": "passed-physical-folio-ORD-000004-one-result-and-patient-Aceptacion-TT-A-four-results"
+  },
+  "fixture_study": "01a18406-07cf-722a-bf11-67b4bb1f9392",
+  "notes": [
+    "Only fictitious software test data is authorized; no biological material.",
+    "Scanner decoding is not required to accept HU-15 consultation criteria.",
+    "Existing local IDE changes are preserved."
+  ],
+  "handoff": "Samsung restored to Orders in laboratory A; web restored to order ORD-000004 in laboratory A. Reception account and reviewer acceptance pending.",
+  "tested_order": {
+    "folio": "ORD-000004",
+    "sample_dos": "M-40A0B61F8A7547F39E2DABF9D1990737",
+    "id": "01a1c72b-c187-73fa-ac9c-7c635ba8035b",
+    "state": "preparada; no biological collection or result saved",
+    "sample_tubo": "M-B451D01470664A8E89BBF9900B2DA2B4"
+  },
+  "authorization": [
+    "Holder explicitly authorized ADB UI testing",
+    "Holder explicitly authorized temporary Wi-Fi and mobile-data interruption; original states restored"
+  ]
+}
