@@ -214,8 +214,15 @@
       "build": "success",
       "version": "1.0.0-tt07.302c6bc-hu25qa",
       "source_commit": "302c6bc8221b400e1c0f016409d9d6cab8800b36",
-      "installed": false,
-      "sha256": "df5742265d100b99cf9d67f4e0a16b72b1357808f2142ca1de27830e7975ed49"
+      "installed": true,
+      "sha256": "df5742265d100b99cf9d67f4e0a16b72b1357808f2142ca1de27830e7975ed49",
+      "installation": {
+        "source_commit": "302c6bc8221b400e1c0f016409d9d6cab8800b36",
+        "version": "1.0.0-tt07.302c6bc-hu25qa",
+        "installed": true,
+        "physical_photo_decode": "not_accredited",
+        "installed_after_clean_build": true
+      }
     },
     "merge_check": {
       "TT06_PR15": "dc82bab125e8021414bec7ab6a7260f2439faf24",
@@ -224,6 +231,7 @@
       "main": "e87718e229d275ffb39515700e59044668930867",
       "TT04_PR10": "d06d0157f066ba9e48684d8dac9cb1dbc76b2bc4",
       "all_conflict_free": true
-    }
+    },
+    "pull_request": "https://github.com/FreddyGP24/App-Movil-Integradora/pull/18"
   }
 }
