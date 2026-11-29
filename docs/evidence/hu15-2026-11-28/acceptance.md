@@ -1,5 +1,10 @@
 # HU-15 — candidata y validación sin teléfono, 28/11/2026
 
+Actualización posterior: el titular volvió a conectar el Xiaomi y se completó
+el [recorrido físico de HU-15](xiaomi-acceptance.md). Este documento conserva
+la situación de la continuación sin teléfono y la pasada Samsung parcial;
+sus pendientes de dispositivo quedan sustituidos por esa evidencia nueva.
+
 Historia: [HU-15](https://app.clickup.com/t/86bchrr67). Revisión: Luis Miguel.
 La app móvil admite únicamente `QUIMICO` por laboratorio. Dueño y Recepción
 conservan los permisos web existentes. No hace falta una cuenta física de
@@ -73,7 +78,7 @@ La [comprobación pública de salud](cloud-smoke.json) pasó: `/up`, `/login` y
 credenciales. No se desplegó de nuevo ni se cambiaron roles, variables, permisos,
 migraciones, worker o scheduler para esta verificación.
 
-## Evidencia física y límite de aceptación
+## Estado físico al cerrar la continuación sin teléfono
 
 El titular confirmó que pudo entrar a Laboratorio ficticio TT-03 A. La observación
 ADB del 28/11 a las 08:34 UTC mostró la pestaña Órdenes con cuatro órdenes del
