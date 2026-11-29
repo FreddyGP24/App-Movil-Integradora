@@ -1,5 +1,0 @@
-# Keep captured evidence and checksums byte-for-byte across platforms.
-docs/evidence/tt07-2026-11-28/** -text -whitespace
-# Console spacing and unified-diff context are part of the original artifacts.
-docs/evidence/tt07-2026-11-28/*.txt -whitespace
-docs/evidence/tt07-2026-11-28/*.diff -whitespace
