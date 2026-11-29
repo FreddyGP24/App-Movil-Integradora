@@ -13,6 +13,7 @@ Map<String, dynamic> agenda({
   String to = '2026-12-01',
   int page = 1,
   int total = 1,
+  bool includeMaintenance = false,
 }) => {
   'data': [
     {
@@ -23,7 +24,20 @@ Map<String, dynamic> agenda({
       'inicio_local': '01/12/2026 23:45 -08:00',
       'fin_local': '02/12/2026 00:15 -08:00',
       'responsable': 'Responsable ficticio',
+      'equipo': 'Equipo reservado',
     },
+    if (includeMaintenance)
+      {
+        'id': 'mantenimiento',
+        'titulo': 'Mantenimiento: Centrífuga',
+        'tipo': 'mantenimiento_equipo',
+        'estado': 'realizado',
+        'inicio_local': '01/12/2026 00:00 -08:00',
+        'fin_local': '01/12/2026 00:00 -08:00',
+        'fecha_mantenimiento': '2026-12-01',
+        'equipo': 'Centrífuga',
+        'responsable': 'Químico de mantenimiento',
+      },
   ],
   'meta': {
     'tenant_id': tenant,
@@ -46,7 +60,9 @@ void main() {
     h.server.handler = (request) {
       if (request.path != '/agenda') return null;
       final page = request.queryParameters['pagina'] as int;
-      return Future.value(auth.json(agenda(page: page, total: 26)));
+      return Future.value(
+        auth.json(agenda(page: page, total: 26, includeMaintenance: page == 1)),
+      );
     };
     await tester.pumpWidget(
       MaterialApp(home: HomeScreen(controller: h.controller)),
@@ -59,6 +75,14 @@ void main() {
     expect(find.textContaining('01/12/2026 23:45 -08:00'), findsOneWidget);
     expect(find.textContaining('Responsable ficticio'), findsOneWidget);
     expect(find.textContaining('America/Tijuana'), findsOneWidget);
+    expect(find.textContaining('Equipo reservado'), findsOneWidget);
+    expect(find.text('Mantenimiento: Centrífuga'), findsOneWidget);
+    expect(find.textContaining('Mantenimiento · Realizado'), findsOneWidget);
+    expect(
+      find.textContaining('01/12/2026 · Sin hora asignada'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('00:00 -08:00'), findsNothing);
 
     await tester.tap(find.text('Siguiente'));
     await pumpNetwork(tester);

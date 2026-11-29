@@ -122,9 +122,16 @@ class _AgendaScreenState extends State<AgendaScreen> {
                           title: Text(activity.title),
                           subtitle: Text(
                             [
-                              '${activity.type == 'cita' ? 'Cita clínica' : 'Pendiente interno'} · ${activity.status}',
-                              'Inicio ${activity.localStart}',
-                              'Fin ${activity.localEnd}',
+                              '${activity.typeLabel} · ${activity.statusLabel}',
+                              if (activity.maintenanceDayLabel
+                                  case final date?) ...[
+                                'Fecha $date · Sin hora asignada',
+                              ] else ...[
+                                'Inicio ${activity.localStart}',
+                                'Fin ${activity.localEnd}',
+                                if (activity.equipment case final equipment?)
+                                  'Equipo $equipment',
+                              ],
                               'Responsable ${activity.responsible ?? 'Sin asignar'}',
                             ].join('\n'),
                           ),

@@ -6,6 +6,8 @@ class AgendaActivity {
     required this.localStart,
     required this.localEnd,
     required this.responsible,
+    this.equipment,
+    this.maintenanceDate,
   });
 
   factory AgendaActivity.fromJson(Map<String, dynamic> json) => AgendaActivity(
@@ -15,6 +17,8 @@ class AgendaActivity {
     localStart: json['inicio_local'] as String,
     localEnd: json['fin_local'] as String,
     responsible: json['responsable'] as String?,
+    equipment: json['equipo'] as String?,
+    maintenanceDate: json['fecha_mantenimiento'] as String?,
   );
 
   final String title;
@@ -23,6 +27,23 @@ class AgendaActivity {
   final String localStart;
   final String localEnd;
   final String? responsible;
+  final String? equipment;
+  final String? maintenanceDate;
+
+  String get typeLabel => switch (type) {
+    'cita' => 'Cita clínica',
+    'mantenimiento_equipo' => 'Mantenimiento',
+    _ => 'Pendiente interno',
+  };
+
+  String get statusLabel => switch (status) {
+    'pendiente' => 'Pendiente',
+    'realizado' => 'Realizado',
+    _ => status,
+  };
+
+  String? get maintenanceDayLabel =>
+      maintenanceDate?.split('-').reversed.join('/');
 }
 
 class AgendaPage {
