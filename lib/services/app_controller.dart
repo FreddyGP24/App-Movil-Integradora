@@ -48,7 +48,7 @@ class AppController extends ChangeNotifier {
   bool get signedIn => user != null;
   bool get authenticated =>
       signedIn &&
-      user?.role == 'QUIMICO' &&
+      user?.role == (ownerAdministration ? 'DUENO' : 'QUIMICO') &&
       activeTenantId != null &&
       !selectingLaboratory;
 
@@ -562,9 +562,11 @@ class AppController extends ChangeNotifier {
         if (lab.id == tenant) active = lab;
       }
       if (tenant != null && active == null) throw const FormatException();
-      // Membership is per laboratory; owning another lab does not grant mobile access.
-      final mobileLabs = labs.where((lab) => lab.role == 'QUIMICO').toList();
-      if (mobileLabs.isEmpty || (active != null && active.role != 'QUIMICO')) {
+      // Each profile keeps its own role and routes; ownership grants no clinical access.
+      final allowedRole = ownerAdministration ? 'DUENO' : 'QUIMICO';
+      final mobileLabs = labs.where((lab) => lab.role == allowedRole).toList();
+      if (mobileLabs.isEmpty ||
+          (active != null && active.role != allowedRole)) {
         throw _roleDenied();
       }
       return _SessionContext(
