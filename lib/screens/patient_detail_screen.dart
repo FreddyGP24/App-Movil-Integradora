@@ -48,7 +48,7 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
                 if (_patient!.email != null) Text(_patient!.email!),
                 if (_patient!.phone != null) Text(_patient!.phone!),
                 const SizedBox(height: 16),
-                if ({'DUENO', 'QUIMICO'}.contains(widget.controller.user?.role)) FilledButton.icon(
+                if (widget.controller.user?.role == 'QUIMICO') FilledButton.icon(
                   onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => NarrativeScreen(controller: widget.controller, patient: _patient!))),
                   icon: const Icon(Icons.mic_none), label: const Text('Nueva narración microscópica'),
                 ),

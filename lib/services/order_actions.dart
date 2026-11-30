@@ -40,7 +40,7 @@ class OrderActionService {
     // The native draft endpoint authorizes its own GET/PUT, including servers
     // which expose HU-17 without HU-15's optional action metadata.
     if (action == OrderAction.capture && hasNativeHandler) {
-      return {'DUENO', 'QUIMICO'}.contains(controller.user?.role) &&
+      return controller.user?.role == 'QUIMICO' &&
           sample != null &&
           sample.current &&
           {'pendiente', 'parcial'}.contains(order.summary.status) &&
@@ -50,13 +50,13 @@ class OrderActionService {
     }
     if (!order.actions.consult) return false;
     if (action == OrderAction.scan) {
-      return {'DUENO', 'QUIMICO'}.contains(controller.user?.role) &&
+      return controller.user?.role == 'QUIMICO' &&
           hasNativeHandler &&
           sample != null &&
           sample.current;
     }
     if (action == OrderAction.report) return order.actions.reports;
-    return {'DUENO', 'QUIMICO'}.contains(controller.user?.role) &&
+    return controller.user?.role == 'QUIMICO' &&
         order.actions.capture &&
         !order.samples.any((value) => value.status == 'rechazada') &&
         {'pendiente', 'parcial'}.contains(order.summary.status) &&

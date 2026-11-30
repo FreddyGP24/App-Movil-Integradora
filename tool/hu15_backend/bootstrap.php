@@ -9,7 +9,11 @@ function hu15Backend(): array
         || trim(file_get_contents($root.'/.hu15-disposable')) !== 'HU-15-local-only') {
         throw new RuntimeException('HU-15 requires a marked disposable backend without .env.');
     }
-    $data = $root.'/storage/app/private/hu15-validation';
+    $validation = getenv('HU15_VALIDATION_NAME') ?: 'hu15-validation';
+    if (! preg_match('/\Ahu15-validation(?:-[a-z0-9-]+)?\z/', $validation)) {
+        throw new RuntimeException('Invalid isolated HU-15 validation directory.');
+    }
+    $data = $root.'/storage/app/private/'.$validation;
     if (! is_dir($data)) mkdir($data, 0700, true);
     chdir($data);
     foreach ([

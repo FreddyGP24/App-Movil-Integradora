@@ -66,25 +66,19 @@ void main() {
       );
       await controller.logout();
 
-      await controller.login(
-        email: 'recepcion.a@example.test',
-        password: 'Ficticia-TT01-2026!',
-      );
-      await controller.selectLaboratory(tenantA);
-      final reception = await controller.labApi.orderConsultation(
-        orderA,
-        laboratoryId: tenantA,
-      );
-      expect(reception.summary.patientId, order.summary.patientId);
-      expect(reception.actions.capture, false);
-      await expectLater(
-        service.execute(
-          controller: controller,
-          shownOrder: reception,
-          action: OrderAction.capture,
-        ),
-        throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 403)),
-      );
+      for (final email in [
+        'recepcion.a@example.test',
+        'dueno.a@example.test',
+      ]) {
+        await expectLater(
+          controller.login(email: email, password: 'Ficticia-TT01-2026!'),
+          throwsA(
+            isA<ApiException>().having((e) => e.statusCode, 'status', 403),
+          ),
+        );
+        expect(controller.signedIn, false);
+        expect(store.token, isNull);
+      }
       expect(opened.length, 1);
     },
     skip: !runBackend ? 'Requiere servidor y SQLite desechables HU-15.' : false,

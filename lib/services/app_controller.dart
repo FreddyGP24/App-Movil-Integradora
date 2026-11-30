@@ -47,7 +47,10 @@ class AppController extends ChangeNotifier {
 
   bool get signedIn => user != null;
   bool get authenticated =>
-      signedIn && activeTenantId != null && !selectingLaboratory;
+      signedIn &&
+      user?.role == 'QUIMICO' &&
+      activeTenantId != null &&
+      !selectingLaboratory;
 
   void _notify() {
     if (!_disposed) notifyListeners();
@@ -108,8 +111,10 @@ class AppController extends ChangeNotifier {
     initializationError = null;
     initializing = true;
     _clearContext();
+    String? restoredToken;
     try {
       final token = await _storage(store.readToken);
+      restoredToken = token;
       _checkVersion(version);
       if (token != null) {
         final data = _data(await apiClient.get('/auth/me', token: token));
@@ -123,8 +128,13 @@ class AppController extends ChangeNotifier {
       }
     } on ApiException catch (error) {
       if (version != _version) return;
-      if (error.statusCode == 401) {
-        await _endSession('Tu sesión ya no es válida. Inicia sesión de nuevo.');
+      if ({401, 403}.contains(error.statusCode)) {
+        await _endSession(
+          error.statusCode == 403
+              ? mobileRoleMessage
+              : 'Tu sesión ya no es válida. Inicia sesión de nuevo.',
+          revokeToken: restoredToken,
+        );
       } else {
         initializationError = error.message;
       }
@@ -408,8 +418,13 @@ class AppController extends ChangeNotifier {
       }
     } on ApiException catch (error) {
       if (version != _version) return;
-      if (error.statusCode == 401) {
-        await _endSession('Tu sesión ya no es válida. Inicia sesión de nuevo.');
+      if ({401, 403}.contains(error.statusCode)) {
+        await _endSession(
+          error.statusCode == 403
+              ? mobileRoleMessage
+              : 'Tu sesión ya no es válida. Inicia sesión de nuevo.',
+          revokeToken: current.token,
+        );
       } else {
         // Keep only the encrypted credential for an explicit retry; hide clinical routes.
         _clearContext();
@@ -486,6 +501,15 @@ class AppController extends ChangeNotifier {
     return data;
   }
 
+  static const mobileRoleMessage =
+      'La app móvil requiere el perfil Químico en un laboratorio habilitado. Solicita al responsable que revise tu acceso.';
+
+  static ApiException _roleDenied() => ApiException(
+    mobileRoleMessage,
+    statusCode: 403,
+    code: 'PERFIL_MOVIL_NO_PERMITIDO',
+  );
+
   _SessionContext _parse(Map<String, dynamic> data, {String? token}) {
     try {
       if (ownerAdministration
@@ -538,6 +562,11 @@ class AppController extends ChangeNotifier {
         if (lab.id == tenant) active = lab;
       }
       if (tenant != null && active == null) throw const FormatException();
+      // Membership is per laboratory; owning another lab does not grant mobile access.
+      final mobileLabs = labs.where((lab) => lab.role == 'QUIMICO').toList();
+      if (mobileLabs.isEmpty || (active != null && active.role != 'QUIMICO')) {
+        throw _roleDenied();
+      }
       return _SessionContext(
         token,
         expiration.toUtc(),
@@ -550,8 +579,10 @@ class AppController extends ChangeNotifier {
           laboratory: active?.name ?? '',
           hasDigitalSignature: false,
         ),
-        List.unmodifiable(labs),
+        List.unmodifiable(mobileLabs),
       );
+    } on ApiException {
+      rethrow;
     } catch (_) {
       throw ApiException(
         'El servidor no devolvió una sesión válida. Intenta más tarde.',
