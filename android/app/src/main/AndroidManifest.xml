@@ -12,7 +12,9 @@
     </queries>
 
     <application
-        android:label="LIDIA LabFlow"
+        android:label="${applicationLabel}"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:name="${applicationName}"
         android:allowBackup="false"
         android:fullBackupContent="false"
