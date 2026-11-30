@@ -257,6 +257,7 @@ void main() {
           await pumpNetwork(tester);
           if (screen == 'perfil') {
             await tester.tap(find.text('Perfil'));
+            await tester.pump(const Duration(seconds: 2));
             await tester.pumpAndSettle();
           }
           if (screen == 'invitacion') {
