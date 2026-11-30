@@ -166,7 +166,9 @@ void main() {
     () async {
       await login();
       expect(controller.ownerAdministration, isTrue);
+      expect(controller.authenticated, isTrue);
       expect(controller.user!.role, 'DUENO');
+      expect(controller.laboratories.map((lab) => lab.id), ['a', 'b']);
       expect(server.requests.first.path, '/dueno/auth/login');
       expect(
         server.requests.first.headers.containsKey('Authorization'),
@@ -249,7 +251,9 @@ void main() {
       await staff.refresh();
       final loadedAgain = Completer<void>();
       staff.addListener(() {
-        if (staff.members.isNotEmpty && !staff.busy && !loadedAgain.isCompleted) {
+        if (staff.members.isNotEmpty &&
+            !staff.busy &&
+            !loadedAgain.isCompleted) {
           loadedAgain.complete();
         }
       });

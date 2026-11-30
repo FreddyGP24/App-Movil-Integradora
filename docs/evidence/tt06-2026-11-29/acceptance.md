@@ -59,14 +59,15 @@ zonas blancas de diez módulos por lado. No se presenta como copia del PDF web.
 Una página de 90 × 40 mm verificada con pypdf; renderizada a PNG con Poppler y
 revisada visualmente, sin recortes. [Manifiesto de preparación](label-preparation.json).
 El archivo de entrega queda fuera de Git, en output/pdf/TT-06 del checkout móvil.
-El titular no tiene impresora: imprimir al 100 % y escanear la etiqueta en papel
-siguen pendientes. La generación del archivo no acredita impresión ni lectura
+El titular indicó después «omitamos la prueba fisica de la TT-06»: imprimir y
+escanear esta etiqueta quedan omitidos por su decisión, sin acreditarse como
+realizados ni aprobados. La generación del archivo no acredita impresión ni lectura
 óptica física, ni sustituye validar el formato definitivo de la impresora del piloto.
 
 ### Aceptación restante
 
-Comprobar la etiqueta ficticia a tamaño real, obtener la revisión de cámara y
-captura de Luis Miguel en el APK de presentación, y finalizar revisión/integración
+Obtener la revisión de cámara y captura de Luis Miguel en el APK de presentación,
+y finalizar revisión/integración
 de las entregas con CI de la versión que se integre. TT-06.04 conserva la revisión
 pendiente; TT-06.05 tiene identificación técnica y mantiene su requisito TT-06.04.
 No se alteran responsables, fechas, dependencias ni estados por esta aceptación

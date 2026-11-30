@@ -1,0 +1,63 @@
+{
+  "task": "TT-06",
+  "date_local": "2026-11-28",
+  "device": {
+    "model": "Xiaomi 2201116PG",
+    "android": "13"
+  },
+  "apk_source": "caeb63439447950c29ebd6d8ad2037ffe051ec1b",
+  "version": "1.0.0-tt06.caeb634+1",
+  "apk_sha256": "84721e269e20924db10148fd976c08f6b4c3fcbd67f5397130864eaa41377f62",
+  "installed_apk_hash_verified": true,
+  "backend_source": "b9518fd26186bac54167da9280143af4bf93e7bc",
+  "deployment": "4faf00ad-6f8e-4ad2-b6c6-8c1b353474dc",
+  "installation": {
+    "update_in_place": true,
+    "result": "Success",
+    "uninstall": false
+  },
+  "checks": {
+    "google_login_holder_confirmed": true,
+    "previous_invalid_session_access_screen_observed": true,
+    "hu15_consultation_and_chemist_selector": "passed; see HU-15 Xiaomi acceptance",
+    "network_error_and_retry": "passed; original Wi-Fi 1/mobile data 0 restored",
+    "camera": {
+      "holder_confirmed_optical_lookup": true,
+      "fixture": "synthetic Code 128 for ORD-000004 / sample M-B451D01470664A8E89BBF9900B2DA2B4",
+      "expanded_chat_image_read": true,
+      "reduced_chat_thumbnail_difficult": true,
+      "printed_label_at_actual_size_tested": false,
+      "permission_denial_retested": false
+    },
+    "pdf": {
+      "version": 2,
+      "order": "ORD-000001",
+      "patient": "Paciente Ficticio Aceptacion TT A",
+      "value": "45.5 u/demo",
+      "native_viewer_holder_confirmed": true,
+      "native_viewer_independently_observed": true
+    },
+    "sharing": {
+      "cancel_message_holder_confirmed": true,
+      "message": "Compartición cancelada. No se confirmó el envío",
+      "recipient_selected": false,
+      "sent_claimed": false,
+      "current_server_event_independently_queried": false
+    }
+  },
+  "ai": {
+    "retried": false,
+    "reason": "holder confirms provider key remains unresolved; previous provider 401/403"
+  },
+  "reviewer": {
+    "luis_miguel_available": false,
+    "acceptance_claimed": false
+  },
+  "remaining": [
+    "valid provider key and real reviewed AI draft from native photo",
+    "printed fictitious label at actual size",
+    "Luis Miguel camera/capture review",
+    "review and main integration of pending PRs"
+  ],
+  "status": "partial; no full TT-06 acceptance claimed"
+}

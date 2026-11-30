@@ -72,6 +72,8 @@ void main() {
       password: account['password'] as String,
     );
     await controller.selectLaboratory(account['laboratory_id'] as String);
+    expect(controller.user!.role, 'QUIMICO');
+    expect(controller.authenticated, isTrue);
   }
 
   test(
