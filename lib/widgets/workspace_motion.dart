@@ -7,7 +7,7 @@ class WorkspaceReveal extends StatefulWidget {
     super.key,
     required this.child,
     this.replay,
-    this.duration = const Duration(milliseconds: 240),
+    this.duration = const Duration(milliseconds: 850),
   });
 
   final Widget child;
@@ -26,7 +26,7 @@ class _WorkspaceRevealState extends State<WorkspaceReveal>
   );
   late final _curve = CurvedAnimation(
     parent: _controller,
-    curve: Curves.easeOutCubic,
+    curve: Curves.easeInOut,
   );
   bool _started = false;
   bool _reducedMotion = false;

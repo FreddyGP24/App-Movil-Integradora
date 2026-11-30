@@ -38,6 +38,11 @@ void main() {
         tester.widget<FadeTransition>(getFade()).opacity.value,
         greaterThan(0),
       );
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(
+        tester.widget<FadeTransition>(getFade()).opacity.value,
+        lessThan(1),
+      );
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'Valor conservado');
       await tester.pump();
@@ -50,7 +55,10 @@ void main() {
       expect(focus.hasFocus, isTrue);
       await tester.pumpAndSettle();
       expect(tester.widget<FadeTransition>(getFade()).opacity.value, 1);
-      expect(tester.binding.transientCallbackCount, 0);
+      expect(
+        tester.widget<FadeTransition>(getFade()).opacity.status,
+        AnimationStatus.completed,
+      );
     },
   );
 

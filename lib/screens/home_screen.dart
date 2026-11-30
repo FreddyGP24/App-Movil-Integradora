@@ -22,6 +22,12 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _index = 0;
+  int? _pendingIndex;
+  Timer? _sectionTimer;
+  int _sectionRequest = 0;
+  String? _sectionAccount;
+  String? _sectionTenant;
+  int? _sectionNavigation;
   List<AgendaReminder> _reminders = const [];
   late final AppLifecycleListener _lifecycle;
   Timer? _reminderTimer;
@@ -30,6 +36,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    widget.controller.addListener(_validatePendingSection);
     _lifecycle = AppLifecycleListener(
       onStateChange: (state) {
         if (state == AppLifecycleState.resumed) {
@@ -44,10 +51,82 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    _sectionTimer?.cancel();
+    _sectionRequest++;
+    widget.controller.removeListener(_validatePendingSection);
     _reminderTimer?.cancel();
     _lifecycle.dispose();
     super.dispose();
   }
+
+  @override
+  void didUpdateWidget(covariant HomeScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_validatePendingSection);
+      widget.controller.addListener(_validatePendingSection);
+      _cancelSection();
+      _index = 0;
+      _reminders = const [];
+      _startReminders();
+    }
+  }
+
+  void _cancelSection() {
+    _sectionTimer?.cancel();
+    _sectionTimer = null;
+    _sectionRequest++;
+    _pendingIndex = null;
+  }
+
+  bool get _sectionContextValid =>
+      widget.controller.authenticated &&
+      !widget.controller.checkingSession &&
+      widget.controller.user?.id == _sectionAccount &&
+      widget.controller.activeTenantId == _sectionTenant &&
+      widget.controller.navigationVersion == _sectionNavigation;
+
+  void _validatePendingSection() {
+    if (_pendingIndex != null && !_sectionContextValid) {
+      setState(_cancelSection);
+    }
+  }
+
+  void _selectSection(int value) {
+    if (value == _pendingIndex || (_pendingIndex == null && value == _index)) {
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _cancelSection();
+      if (value == _index ||
+          !widget.controller.authenticated ||
+          widget.controller.checkingSession) {
+        return;
+      }
+      _pendingIndex = value;
+      _sectionAccount = widget.controller.user?.id;
+      _sectionTenant = widget.controller.activeTenantId;
+      _sectionNavigation = widget.controller.navigationVersion;
+      final request = _sectionRequest;
+      _sectionTimer = Timer(const Duration(seconds: 2), () {
+        if (!mounted || request != _sectionRequest) return;
+        if (!_sectionContextValid) {
+          setState(_cancelSection);
+          return;
+        }
+        setState(() {
+          _index = value;
+          _pendingIndex = null;
+          _sectionTimer = null;
+        });
+      });
+    });
+  }
+
+  String _sectionLabel(int index) => widget.controller.ownerAdministration
+      ? const ['Personal', 'Perfil'][index]
+      : const ['Pacientes', 'Órdenes', 'Perfil', 'Agenda'][index];
 
   void _startReminders() {
     _reminderTimer?.cancel();
@@ -105,20 +184,39 @@ class _HomeScreenState extends State<HomeScreen> {
       ],
       _Profile(controller: widget.controller),
       if (!ownerAdministration)
-        if (_index == 3)
+        if (_index == 3 || _pendingIndex == 3)
           AgendaScreen(controller: widget.controller, reminders: _reminders)
         else
           const SizedBox.shrink(),
     ];
     return Scaffold(
-      body: WorkspaceBody(
-        motionKey: _index,
-        child: IndexedStack(index: _index, children: pages),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          Offstage(
+            offstage:
+                _pendingIndex != null ||
+                !widget.controller.authenticated ||
+                widget.controller.checkingSession,
+            child: TickerMode(
+              enabled: _pendingIndex == null,
+              child: WorkspaceBody(
+                motionKey: _index,
+                child: IndexedStack(index: _index, children: pages),
+              ),
+            ),
+          ),
+          if (_pendingIndex case final pending?)
+            _SectionLoading(label: _sectionLabel(pending))
+          else if (!widget.controller.authenticated ||
+              widget.controller.checkingSession)
+            const Center(child: Text('Comprobando sesión…')),
+        ],
       ),
       bottomNavigationBar: NavigationBar(
         animationDuration: const Duration(milliseconds: 240),
-        selectedIndex: _index,
-        onDestinationSelected: (value) => setState(() => _index = value),
+        selectedIndex: _pendingIndex ?? _index,
+        onDestinationSelected: _selectSection,
         destinations: [
           if (ownerAdministration)
             const NavigationDestination(
@@ -160,6 +258,49 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+}
+
+class _SectionLoading extends StatelessWidget {
+  const _SectionLoading({required this.label});
+  final String label;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    label: 'Cargando $label…',
+    child: ExcludeSemantics(
+      child: Center(
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox.square(
+                  dimension: 56,
+                  child: MediaQuery.disableAnimationsOf(context)
+                      ? const Icon(Icons.hourglass_bottom_outlined, size: 40)
+                      : const CircularProgressIndicator(strokeWidth: 3),
+                ),
+                const SizedBox(height: 24),
+                Text(
+                  'Cargando $label…',
+                  key: const Key('section-loading'),
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Un momento, por favor.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class _Profile extends StatelessWidget {
