@@ -1,0 +1,100 @@
+name: Entorno TT-04
+description: Flutter fijado y backend desechable identificado por commit
+inputs:
+  backend-token:
+    description: Token de lectura del repositorio privado backend
+    default: ''
+  backend:
+    description: Preparar Laravel para contrato o pruebas HTTP
+    default: 'true'
+runs:
+  using: composite
+  steps:
+    - name: Comprobar acceso al backend privado
+      if: inputs.backend == 'true'
+      shell: bash
+      env:
+        BACKEND_TOKEN: ${{ inputs.backend-token }}
+      run: |
+        if [ -z "$BACKEND_TOKEN" ]; then
+          echo '::error::Configura TT04_BACKEND_READ_TOKEN con Contents: read del backend privado.'
+          exit 1
+        fi
+        python3 - <<'PY'
+        import json, os, urllib.error, urllib.request
+        token = os.environ["BACKEND_TOKEN"]
+        if token != token.strip():
+            raise SystemExit("::error::El secreto contiene espacios o saltos de línea exteriores; vuelve a guardarlo en GitHub.")
+        def get(path):
+            request = urllib.request.Request(
+                "https://api.github.com" + path,
+                headers={"Authorization": "Bearer " + token,
+                         "Accept": "application/vnd.github+json",
+                         "User-Agent": "TT-04-backend-read-check"})
+            try:
+                with urllib.request.urlopen(request, timeout=30) as response:
+                    return response.status, json.load(response)
+            except urllib.error.HTTPError as error:
+                return error.code, {}
+        identity_status, identity = get("/user")
+        print("Token identity HTTP:", identity_status)
+        if identity_status == 200:
+            print("Token belongs to backend owner:", identity.get("login", "").lower() == "brayanlopezy")
+        pair = json.load(open("ci/backend.json"))
+        assert pair["repository"] == "BrayanLopezY/labflow-saas"
+        metadata_status, _ = get("/repos/" + pair["repository"])
+        print("Backend metadata HTTP:", metadata_status)
+        import re
+        assert re.fullmatch("[0-9a-f]{40}", pair["ref"])
+        commit_status, _ = get("/repos/" + pair["repository"] + "/git/commits/" + pair["ref"])
+        print("Pinned backend commit HTTP:", commit_status)
+        if commit_status != 200:
+            raise SystemExit("::error::GitHub no permite leer el commit del backend con el secreto actual (HTTP " + str(commit_status) + "). Revisa acceso al repositorio y Contents: read del token guardado; no se necesita escritura.")
+        PY
+    - name: Leer revisión del backend
+      if: inputs.backend == 'true'
+      shell: bash
+      id: paired
+      run: |
+        python3 - <<'PY'
+        import json, os, re
+        data = json.load(open("ci/backend.json"))
+        assert data["repository"] == "BrayanLopezY/labflow-saas"
+        assert re.fullmatch("[0-9a-f]{40}", data["ref"])
+        with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+            f.write("ref=" + data["ref"] + "\n")
+        with open(os.environ["GITHUB_ENV"], "a") as f:
+            f.write("TT04_BACKEND_SHA=" + data["ref"] + "\n")
+        PY
+    - if: inputs.backend == 'true'
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        repository: BrayanLopezY/labflow-saas
+        ref: ${{ steps.paired.outputs.ref }}
+        path: backend
+        persist-credentials: false
+        token: ${{ inputs.backend-token }}
+    - if: inputs.backend == 'true'
+      uses: shivammathur/setup-php@d52fc211a0436f8839a587b3b5b8efddab4744ea
+      with:
+        php-version: '8.3'
+        extensions: mbstring, dom, fileinfo, gd, exif, zip, pdo_sqlite, sqlite3
+        tools: composer:v2
+        coverage: none
+    - if: inputs.backend == 'true'
+      shell: bash
+      working-directory: backend
+      run: |
+        composer install --no-interaction --prefer-dist --no-progress
+        test ! -f .env
+        echo TT-04-local-only > .tt04-disposable
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        repository: flutter/flutter
+        ref: '3.47.4'
+        path: .flutter-sdk
+        persist-credentials: false
+    - shell: bash
+      run: echo "$GITHUB_WORKSPACE/.flutter-sdk/bin" >> "$GITHUB_PATH"
+    - shell: bash
+      run: flutter pub get --enforce-lockfile

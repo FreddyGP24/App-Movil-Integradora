@@ -1,0 +1,22 @@
+{
+  "task": "TT-04.04",
+  "api_base": "https://labflow-saas-production.up.railway.app/api/v1",
+  "results": [
+    {
+      "laboratorio": "A",
+      "paciente_web": "01a158db-2a68-714e-83d1-122fe5b4dc91",
+      "consulta_propia": 200,
+      "consulta_ajena": 404
+    },
+    {
+      "laboratorio": "B",
+      "paciente_web": "01a158d8-16ad-71bc-a0cb-aaabf32c2ced",
+      "consulta_propia": 200,
+      "consulta_ajena": 404
+    }
+  ],
+  "logout": true,
+  "secure_token_removed": true,
+  "revoked_token_http": 401,
+  "accepted": true
+}

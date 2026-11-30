@@ -32,7 +32,7 @@ function hu15Backend(): array
     $app['config']->set('logging.default', 'single');
     $app['config']->set('logging.channels.single.path', $data.'/laravel.log');
     foreach (['cache', 'sessions'] as $directory) {
-        if (! is_dir($data.'/'.$directory)) mkdir($data, 0700, true);
+        if (! is_dir($data.'/'.$directory)) mkdir($data.'/'.$directory, 0700, true);
     }
     return [$app, $data];
 }

@@ -16,6 +16,7 @@ android {
     kotlinOptions { jvmTarget = JavaVersion.VERSION_17.toString() }
 
     defaultConfig {
+        manifestPlaceholders["appLabel"] = "LIDIA LabFlow"
         applicationId = "com.lidia.labflow_mobile"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
@@ -25,7 +26,11 @@ android {
 
     buildTypes {
         debug {
-            if (providers.gradleProperty("hu25Acceptance").orNull == "true") {
+            if (providers.gradleProperty("tt04Acceptance").orNull == "true") {
+                manifestPlaceholders["appLabel"] = "TT-04 QA"
+                applicationIdSuffix = ".tt04qa"
+                versionNameSuffix = "-tt04qa"
+            } else if (providers.gradleProperty("hu25Acceptance").orNull == "true") {
                 applicationIdSuffix = ".hu25qa"
                 versionNameSuffix = "-hu25qa"
             }
