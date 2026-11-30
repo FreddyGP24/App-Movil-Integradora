@@ -1,0 +1,82 @@
+[
+  {
+    "label": "Back",
+    "hint": "",
+    "bounds": "[7,216][88,298]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "label": "Detalle de la muestra",
+    "hint": "",
+    "bounds": "[122,233][468,281]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "label": "FICTICIA-HU21-005",
+    "hint": "",
+    "bounds": "[27,332][693,386]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "label": "Recibida",
+    "hint": "",
+    "bounds": "[27,386][183,468]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "label": "Paciente ficticio A\nOrden ORD-000006\nNacimiento: 1990-01-01 · Otro",
+    "hint": "",
+    "bounds": "[27,468][693,651]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "label": "Tipo de muestra: Sangre ficticia\nRecipiente: Tubo ficticio HU21\nAditivo: Sin registrar\nSin toma registrada",
+    "hint": "",
+    "bounds": "[27,651][693,855]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "label": "Estudios asociados",
+    "hint": "",
+    "bounds": "[27,882][693,930]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "label": "Glucosa ficticia A",
+    "hint": "",
+    "bounds": "[27,930][693,1039]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "label": "Capturar resultados",
+    "hint": "",
+    "bounds": "[27,1039][693,1120]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "label": "Actualizar muestra",
+    "hint": "",
+    "bounds": "[27,1120][693,1202]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  }
+]

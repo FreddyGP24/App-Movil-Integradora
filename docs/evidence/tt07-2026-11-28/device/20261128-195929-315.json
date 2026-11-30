@@ -1,0 +1,191 @@
+[
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Back",
+    "hint": "",
+    "bounds": "[7,216][88,298]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Reporte · versión 1",
+    "hint": "",
+    "bounds": "[122,233][435,281]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Compartir reporte",
+    "hint": "",
+    "bounds": "[638,216][720,298]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Page 1",
+    "hint": "",
+    "bounds": "[9,483][711,1391]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Laboratorio ficticio TT07",
+    "hint": "",
+    "bounds": "[69,585][304,598]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Domicilio ficticio TT07",
+    "hint": "",
+    "bounds": "[69,622][162,629]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Responsable sanitario: Química ficticia TT07 · Cédula TEST-TT07",
+    "hint": "",
+    "bounds": "[69,638][345,647]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Folio de orden ORD-000001 · Versión 1",
+    "hint": "",
+    "bounds": "[69,662][235,670]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Paciente: Paciente ficticio TT07",
+    "hint": "",
+    "bounds": "[69,679][202,686]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Nacimiento: 1990-01-01 · Edad al acto: 36 años · Género: Otro",
+    "hint": "",
+    "bounds": "[69,694][337,701]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Liberación: 2026-11-28 19:49:43 -06:00 · America/Mexico_City",
+    "hint": "",
+    "bounds": "[69,710][337,719]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Estudio ficticio TT07",
+    "hint": "",
+    "bounds": "[69,746][196,754]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Método: No registrado",
+    "hint": "",
+    "bounds": "[69,774][163,782]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Prueba Resultado Unidad Intervalo de referencia",
+    "hint": "",
+    "bounds": "[74,804][605,810]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Parámetro TT07 80 mg/dL 70–100",
+    "hint": "",
+    "bounds": "[74,830][521,838]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Pendiente firma autógrafa: _________________________________",
+    "hint": "",
+    "bounds": "[69,880][328,889]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Química ficticia TT07 · Cédula TEST-TT07",
+    "hint": "",
+    "bounds": "[68,896][244,904]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Identificador de versión: 01a224fe-6b30-73d8-8738-5f80fdf72f89",
+    "hint": "",
+    "bounds": "[68,919][293,925]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Huella del contenido: 486249cfc98a5a554d37a454f42efd7196189516cece1d651120ecc496072efa",
+    "hint": "",
+    "bounds": "[68,932][410,938]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Reporte de resultados · Versión 1 · Página 1",
+    "hint": "",
+    "bounds": "[68,1344][219,1351]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "No se pudo registrar el resultado del menú. La entrega no está confirmada.",
+    "hint": "",
+    "bounds": "[0,1454][720,1570]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  }
+]

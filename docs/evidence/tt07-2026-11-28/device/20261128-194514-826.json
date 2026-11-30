@@ -1,0 +1,114 @@
+[
+  {
+    "label": "Back",
+    "hint": "",
+    "bounds": "[7,216][88,298]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "label": "Capturar resultados",
+    "hint": "",
+    "bounds": "[122,233][450,281]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "label": "Paciente ficticio A\nPaciente PAC-000001\nOrden ORD-000006\nMuestra FICTICIA-HU21-005\nRecipiente: Tubo ficticio HU21 · recibida\nBorrador · revisión 2\nGuardado: 2026-11-28 19:43:58",
+    "hint": "",
+    "bounds": "[27,332][693,651]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "label": "Capturar desde foto con IA",
+    "hint": "",
+    "bounds": "[27,651][693,733]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "label": "Glucosa ficticia A",
+    "hint": "",
+    "bounds": "[27,767][693,814]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "label": "",
+    "hint": "Glucosa ficticia (mg/dL)",
+    "bounds": "[27,814][693,1005]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "label": "Requerido para liberar; puede quedar pendiente en el borrador.",
+    "hint": "",
+    "bounds": "[54,933][580,988]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "label": "253 characters remaining",
+    "hint": "",
+    "bounds": "[607,933][666,961]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "label": "",
+    "hint": "Observación ficticia HU21",
+    "bounds": "[27,1005][693,1168]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "label": "255 characters remaining",
+    "hint": "",
+    "bounds": "[606,1124][666,1151]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "label": "Selección ficticia HU21\nPendiente",
+    "hint": "",
+    "bounds": "[27,1168][693,1297]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "label": "Borrador guardado. Revisión 1.",
+    "hint": "",
+    "bounds": "[27,1297][693,1331]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "label": "Revisar captura",
+    "hint": "",
+    "bounds": "[27,1331][693,1413]",
+    "enabled": "false",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "label": "Volver para cambiar de muestra",
+    "hint": "",
+    "bounds": "[27,1413][693,1494]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  }
+]

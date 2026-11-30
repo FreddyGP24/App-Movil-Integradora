@@ -1,0 +1,1 @@
+enum AccessProfile { clinical, owner }

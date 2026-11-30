@@ -112,6 +112,10 @@ class ReportSharing {
         action = ReportShareAction.unavailable;
       }
       guard();
+      // Android can return the sheet result while resume validation has the API
+      // suspended. Finish that validation before creating the audit request.
+      await controller.revalidateSessionOnResume();
+      guard();
       try {
         await controller.labApi.recordReportShare(grant, action);
         guard();

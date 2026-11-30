@@ -1,0 +1,57 @@
+[
+  {
+    "label": "Back",
+    "hint": "",
+    "bounds": "[7,216][88,298]"
+  },
+  {
+    "label": "Foto y revisión de IA",
+    "hint": "",
+    "bounds": "[122,233][454,281]"
+  },
+  {
+    "label": "Paciente ficticio A\nPaciente PAC-000001 · Orden ORD-000006\nMuestra FICTICIA-HU21-005 · Tubo ficticio HU21 · recibida\nBorrador · revisión 1\nEstudio de esta muestra\nGlucosa ficticia A",
+    "hint": "",
+    "bounds": "[27,332][693,678]"
+  },
+  {
+    "label": "Tomar foto",
+    "hint": "",
+    "bounds": "[27,678][258,760]"
+  },
+  {
+    "label": "Elegir imagen",
+    "hint": "",
+    "bounds": "[272,678][532,760]"
+  },
+  {
+    "label": "Imagen para recorte y cobertura\nImagen: 1300 × 820 px · 0/25 coberturas",
+    "hint": "",
+    "bounds": "[27,760][693,1309]"
+  },
+  {
+    "label": "Cubrir datos",
+    "hint": "",
+    "bounds": "[27,760][360,842]"
+  },
+  {
+    "label": "Recortar",
+    "hint": "",
+    "bounds": "[360,760][693,842]"
+  },
+  {
+    "label": "Quitar imagen",
+    "hint": "",
+    "bounds": "[27,1309][693,1391]"
+  },
+  {
+    "label": "Confirmo que es una imagen ficticia y que no hay identificadores visibles.",
+    "hint": "",
+    "bounds": "[27,1391][693,1499]"
+  },
+  {
+    "label": "Revisé paciente, orden, muestra, estudio e imagen antes de enviarla.",
+    "hint": "",
+    "bounds": "[27,1499][693,1570]"
+  }
+]

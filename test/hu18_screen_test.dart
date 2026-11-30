@@ -66,6 +66,30 @@ void main() {
   }
 
   testWidgets(
+    'TT-07 conserva el foco al escribir varios digitos del borrador',
+    (tester) async {
+      await show(tester);
+      final field = find.byType(TextFormField).first;
+      await tester.ensureVisible(field);
+      await tester.showKeyboard(field);
+      tester.testTextInput.enterText('8');
+      await tester.pumpAndSettle();
+      final editable = find.descendant(
+        of: field,
+        matching: find.byType(EditableText),
+      );
+      expect(tester.widget<EditableText>(editable).focusNode.hasFocus, isTrue);
+      tester.testTextInput.enterText('81');
+      await tester.pumpAndSettle();
+      expect(tester.widget<EditableText>(editable).controller.text, '81');
+      await tap(tester, find.byKey(const Key('draft-review')));
+      await tap(tester, find.byKey(const Key('draft-confirm')));
+      await tap(tester, find.byKey(const Key('draft-save')));
+      expect(server.values['detail-1:numero-1'], '81');
+    },
+  );
+
+  testWidgets(
     'HU-18.01–03 formulario y confirmación guardan parcial desde la pantalla',
     (tester) async {
       await show(tester);

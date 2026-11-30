@@ -1,0 +1,4 @@
+{"check":"latest_physical_share_cancelled","success":true}
+{"check":"physical_menu_audited","success":true}
+{"check":"physical_cancel_audited","success":true}
+{"check":"no_delivery_invented","success":true}

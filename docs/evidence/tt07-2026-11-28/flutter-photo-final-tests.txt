@@ -1,0 +1,279 @@
+00:00 +0: loading C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/auth_errors_test.dart
+00:00 +0: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/auth_errors_test.dart: HU-06.05 Google failure 0 leaves a usable form and a successful retry
+00:01 +1: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/auth_errors_test.dart: HU-06.05 Google failure 401 leaves a usable form and a successful retry
+00:02 +2: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/auth_errors_test.dart: HU-06.05 Google failure 403 leaves a usable form and a successful retry
+00:02 +3: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/auth_errors_test.dart: HU-06.05 Google failure 422 leaves a usable form and a successful retry
+00:03 +4: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/auth_errors_test.dart: HU-06.05 Google failure 429 leaves a usable form and a successful retry
+00:03 +5: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/auth_errors_test.dart: HU-06.05 Google failure 503 leaves a usable form and a successful retry
+00:04 +6: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/auth_errors_test.dart: HU-06.05 provider cancel=true never sends an invalid identity or exposes SDK errors
+00:04 +7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/auth_errors_test.dart: HU-06.05 provider cancel=false never sends an invalid identity or exposes SDK errors
+00:04 +8: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/auth_errors_test.dart: HU-06.05 recovery failure 0 permits retry and a return to login
+00:06 +9: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/auth_errors_test.dart: HU-06.05 recovery failure 422 permits retry and a return to login
+00:06 +10: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/auth_errors_test.dart: HU-06.05 recovery failure 429 permits retry and a return to login
+00:07 +11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/auth_errors_test.dart: HU-06.05 recovery failure 503 permits retry and a return to login
+00:08 +12: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/auth_errors_test.dart: HU-06.05 returning during a recovery request discards its late response
+00:08 +13: loading C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/google_exchange_test.dart
+00:09 +13: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/google_exchange_test.dart: HU-06.02 sends only Google identity and device, stores only LIDIA token, then selects a server role
+00:09 +14: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/google_exchange_test.dart: HU-06.02 public exchange omits a previous token and tenant even while the API session is blocked
+00:09 +15: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/google_exchange_test.dart: HU-06.02 401 and 403 cannot create a session or store an identity
+00:09 +16: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/google_exchange_test.dart: HU-06.02 rejecting Google does not revoke a different existing bearer
+00:09 +17: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/google_exchange_test.dart: HU-06.02 a late minted token after logout is revoked and cannot restore a session
+00:09 +18: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/google_exchange_test.dart: HU-06.02 an unauthorized tenant or empty memberships in a success response is rejected and revoked
+00:09 +19: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/google_exchange_test.dart: HU-06.02 rejects missing or oversized identity before any HTTP request
+00:09 +20: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/google_exchange_test.dart: HU-06.02 real login button exchanges identity and opens the existing laboratory selector
+00:11 +21: loading C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/google_identity_test.dart
+00:13 +21: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/google_identity_test.dart: HU-06.01 requires a public server client ID before starting Google
+00:13 +22: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/google_identity_test.dart: HU-06.01 obtains only an ID token for the configured audience and clears SDK state
+00:13 +23: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/google_identity_test.dart: HU-06.01 cancellation returns no identity and permits retry
+00:13 +24: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/google_identity_test.dart: HU-06.01 provider failures never expose native diagnostics
+00:13 +25: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/google_identity_test.dart: HU-06.01 empty identity and unsupported devices cannot authenticate
+00:13 +26: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/google_identity_test.dart: HU-06.01 concurrent calls cannot open a second Google flow
+00:13 +27: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/google_identity_test.dart: HU-06.01 SDK cleanup failure does not expose details or prevent retry
+00:13 +28: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/google_identity_test.dart: HU-06.01 provider stage works without password and cannot create a LIDIA session
+00:14 +29: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/google_identity_test.dart: HU-06.01 waiting disables both login methods and cancellation restores the form
+00:14 +30: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/google_identity_test.dart: HU-06.01 delivers identity to its next step once and does not display it
+00:14 +31: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/google_identity_test.dart: HU-06.01 leaving the screen discards a late Google identity
+00:14 +32: loading C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu05_test.dart
+00:15 +32: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu05_test.dart: HU-05.01 configura origen o prefijo y exige HTTPS salvo desarrollo local explícito
+00:15 +33: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu05_test.dart: HU-05.02 login conserva contraseña exacta y valida contexto antes de guardar
+00:16 +34: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu05_test.dart: HU-05.02 sesión incompleta no concede acceso y revoca token recibido
+00:16 +35: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu05_test.dart: HU-05.03 restaura mediante auth/me sin persistir identidad o contraseña
+00:16 +36: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu05_test.dart: HU-05.03 fallo de lectura no muestra cuenta y admite reintento
+00:16 +37: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu05_test.dart: HU-05.04 no selecciona laboratorio sin membresía ni llama al servidor
+00:16 +38: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu05_test.dart: HU-05.04 selección rota y vincula cabeceras al laboratorio del servidor
+00:16 +39: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu05_test.dart: HU-05.04 respuesta tardía 200 de A no aparece en B ni borra su token
+00:16 +40: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu05_test.dart: HU-05.04 respuesta tardía 401 de A no aparece en B ni borra su token
+00:16 +41: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu05_test.dart: HU-05.05 salir retira contexto antes de esperar red y borra el token
+00:16 +42: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu05_test.dart: HU-05.05 sin red cierra localmente e informa revocación sin confirmar
+00:16 +43: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu05_test.dart: HU-05.05 fallo al borrar bloquea acceso hasta limpiar, sin restaurar el token viejo
+00:16 +44: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu05_test.dart: HU-05.05 salir durante guardado serializa el borrado posterior
+00:16 +45: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu05_test.dart: HU-05.05 token rotado tardío se revoca y no restaura la sesión cerrada
+00:16 +46: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu05_test.dart: HU-05.05 temporizador vence sin nueva interacción
+00:16 +47: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu05_test.dart: HU-05.05 401 distingue sesión inválida de permiso insuficiente
+00:16 +48: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu05_test.dart: HU-05.05 403 distingue sesión inválida de permiso insuficiente
+00:16 +49: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu05_test.dart: HU-05.01 no envía credenciales a una URL ajena
+00:16 +50: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu05_test.dart: HU-05.05 vencimiento al reanudar retira rutas y laboratorio visible
+00:17 +51: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu05_test.dart: HU-05.05 borrado fallido muestra Reintentar y oculta el formulario
+00:18 +52: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu05_test.dart: HU-05.02 error de credenciales o red 401 no muestra secretos ni concede acceso
+00:18 +53: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu05_test.dart: HU-05.02 error de credenciales o red 0 no muestra secretos ni concede acceso
+00:18 +54: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu05_test.dart: HU-05.04 no acepta cambio silencioso de cuenta ni persiste el token recibido
+00:18 +55: loading C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu06_backend_test.dart
+00:19 +55: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu06_backend_test.dart: HU-06.04 web reset accepts new Flutter login and revokes the prior mobile token
+00:19 +55 ~1: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu06_backend_test.dart: HU-06.03 Dart requests the shared recovery Mailable from real Laravel
+00:19 +55 ~2: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu06_backend_test.dart: HU-06.02 Dart exchanges signed test JWT with real Laravel and cannot bypass memberships
+00:19 +55 ~3: loading C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_actions_test.dart
+00:21 +55 ~3: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_actions_test.dart: HU-15.05 acciones ausentes o malformadas no habilitan captura
+00:21 +56 ~3: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_actions_test.dart: HU-15.05 recepción no abre captura aun con bandera manipulada
+00:21 +57 ~3: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_actions_test.dart: HU-15.05 revalida bandera y abre sólo URL web sin credenciales
+00:21 +58 ~3: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_actions_test.dart: HU-15.05 reporte requiere versión disponible y conserva el origen
+00:21 +59 ~3: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_actions_test.dart: HU-15.05 cambiar de laboratorio durante la comprobación no abre la web
+00:21 +60 ~3: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_actions_test.dart: HU-15.05 recepción consulta y abre sólo un reporte autorizado
+00:22 +61 ~3: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_actions_test.dart: HU-15.05 la pantalla ofrece captura al químico, no al cambiar permisos
+00:24 +62 ~3: loading C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_backend_test.dart
+00:25 +62 ~3: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_backend_test.dart: HU-15 real API: listado, detalle, muestra, roles y aislamiento
+  Skip: Requiere servidor y SQLite desechables HU-15.
+00:25 +62 ~4: loading C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_detail_test.dart
+00:28 +62 ~4: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_detail_test.dart: HU-15.02 une las dos proyecciones reales sin inventar fecha de toma
+00:28 +63 ~4: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_detail_test.dart: HU-15.02 rechaza asociaciones, identidades y estados incoherentes
+00:28 +64 ~4: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_detail_test.dart: HU-15.02 abrir desde listado muestra paciente, folio, estudios y recipientes
+00:29 +65 ~4: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_detail_test.dart: HU-15.02 un UUID ajeno conserva el 404 sin mostrar paciente
+00:29 +66 ~4: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_detail_test.dart: HU-15.02 cambiar laboratorio invalida un detalle pendiente sin consultar otro paciente
+00:30 +67 ~4: loading C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_sample_test.dart
+00:31 +67 ~4: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_sample_test.dart: HU-15.03 el segundo recipiente abre sólo sus estudios y conserva la identidad
+00:32 +68 ~4: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_sample_test.dart: HU-15.03 entrega el contexto validado a escaneo y captura
+00:32 +69 ~4: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_sample_test.dart: HU-15.03 un ID de muestra ajeno nunca selecciona el primer recipiente
+00:32 +70 ~4: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_sample_test.dart: HU-15.03 un ID desconocido no muestra datos de otra muestra
+00:32 +71 ~4: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_sample_test.dart: HU-15.03 conserva el rechazo y no ofrece captura del recipiente no vigente
+00:33 +72 ~4: loading C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_states_test.dart
+00:35 +72 ~4: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_states_test.dart: HU-15.04 otra cuenta no reutiliza el detalle de la cuenta anterior
+00:36 +73 ~4: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_states_test.dart: HU-15.04 distingue carga, vacío y error y permite reintentar
+00:37 +74 ~4: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_states_test.dart: HU-15.04 una búsqueda anterior no reemplaza la más reciente
+00:38 +75 ~4: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_states_test.dart: HU-15.04 un cambio de laboratorio rechazado recupera el mismo detalle
+00:38 +76 ~4: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_states_test.dart: HU-15.04 un cambio rechazado recupera el listado y conserva su búsqueda
+00:38 +77 ~4: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_states_test.dart: HU-15.04 reintenta sin conexión con la misma orden y el mismo paciente
+00:39 +78 ~4: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_states_test.dart: HU-15.04 salir de la ruta descarta una respuesta tardía
+00:39 +79 ~4: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_states_test.dart: HU-15.04 cambiar la muestra de la ruta oculta la anterior mientras consulta
+00:39 +80 ~4: loading C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_test.dart
+00:40 +80 ~4: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_test.dart: HU-15.01 solicita una página con búsqueda y estado usando el token del laboratorio
+00:40 +81 ~4: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_test.dart: HU-15.01 rechaza datos de otro laboratorio y paginación inválida
+00:40 +82 ~4: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_test.dart: HU-15.01 no envía filtros inválidos
+00:40 +83 ~4: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_test.dart: HU-15.01 pagina, busca y filtra sin acumular órdenes de páginas anteriores
+00:42 +84 ~4: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_test.dart: HU-15.01 una respuesta tardía de A no aparece después de seleccionar B
+00:43 +85 ~4: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu15_test.dart: HU-15.01 no muestra una orden ajena aunque el servidor la incluya en un éxito
+00:43 +86 ~4: loading C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_backend_test.dart
+00:43 +86 ~4: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_backend_test.dart: HU-16 Laravel real: misma identidad, muestra ajena, código inválido y revocación
+00:43 +86 ~5: loading C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_lookup_test.dart
+00:44 +86 ~5: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_lookup_test.dart: HU-16 una muestra rechazada en la orden bloquea la entrada a captura
+00:44 +87 ~5: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_lookup_test.dart: HU-16.03 resuelve con el contrato PC, token y laboratorio activos
+00:44 +88 ~5: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_lookup_test.dart: HU-16.05 código inválido no envía peticiones ni corrige el identificador
+00:44 +89 ~5: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_lookup_test.dart: HU-16.03 conserva caracteres reservados en codigo como query, sin usarlos de ruta
+00:44 +90 ~5: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_lookup_test.dart: HU-16.05 rechaza identidad alterada y asociaciones incompatibles
+00:44 +91 ~5: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_lookup_test.dart: HU-16.05 rechazada o cancelada se detiene antes de abrir el detalle
+00:44 +92 ~5: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_lookup_test.dart: HU-16.03 no acepta una orden de otro laboratorio
+00:44 +93 ~5: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_lookup_test.dart: HU-16.05 muestra desconocida o ajena mantiene el 404 del servidor
+00:44 +94 ~5: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_lookup_test.dart: HU-16.03 cambio de laboratorio descarta una resolución pendiente
+00:44 +95 ~5: loading C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart
+00:46 +95 ~5: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16 campo manual e identidad caben en pantalla pequeña con teclado
+00:47 +96 ~5: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16.02 permite búsqueda manual sin abrir cámara
+00:47 +97 ~5: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: TT-07 foto pausa cámara y exige confirmar identidad
+00:48 +98 ~5: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: TT-07 cancelar foto no consulta ni deja bloqueado el lector
+00:48 +99 ~5: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: TT-07 descarta foto con contexto revocado o cambiado (false)
+00:48 +100 ~5: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: TT-07 descarta foto con contexto revocado o cambiado (true)
+00:49 +101 ~5: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: TT-07 tocar las barras solicita enfoque sin resolver otra muestra
+00:49 +102 ~5: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16.01 Code 128 libera cámara y permite salir y reabrir
+00:50 +103 ~5: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16.01 pausa en segundo plano y al cubrir la ruta
+00:50 +104 ~5: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16.01 cerrar durante permiso pendiente serializa la reapertura
+00:50 +105 ~5: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16.02 permiso denegado mantiene campo manual y reintento
+00:50 +106 ~5: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16.05 lecturas repetidas generan una consulta e identidad
+00:51 +107 ~5: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16.04 exige confirmación, revalida y abre una sola pantalla
+00:52 +108 ~5: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16.04 revalidar otra identidad exige buscar otra vez
+00:52 +109 ~5: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16.04 cambiar el campo descarta la identidad confirmada
+00:52 +110 ~5: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16.05 código inválido y ajeno permiten corregir o reintentar
+00:53 +111 ~5: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16.03 fallo de red conserva código y permite reintentar
+00:53 +112 ~5: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16.04 revocar vigencia durante confirmación bloquea navegación
+00:54 +113 ~5: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16.05 desde recipiente no acepta etiqueta de otro recipiente
+00:54 +114 ~5: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16.03 cambio de laboratorio elimina datos y respuesta tardía
+00:55 +115 ~5: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16 acceso desde Órdenes y cierre al terminar sesión
+00:56 +116 ~5: loading C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_backend_test.dart
+00:57 +116 ~5: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_backend_test.dart: HU-18 Laravel real: tipos, borrador parcial, reintento, conflicto y lectura compartida
+00:57 +116 ~6: loading C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_draft_test.dart
+00:59 +116 ~6: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_draft_test.dart: HU-18.01 respeta tipos, unidades y referencias y limita el formulario al recipiente
+00:59 +117 ~6: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_draft_test.dart: HU-18.01 rechaza identidades, asociaciones y definiciones incoherentes
+00:59 +118 ~6: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_draft_test.dart: HU-18.02 exige revisar y confirmar; editar invalida la confirmación
+00:59 +119 ~6: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_draft_test.dart: HU-18.03 guarda parcial con identidad y autor del token, sin liberar ni tocar otra muestra
+00:59 +120 ~6: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_draft_test.dart: TT-07 recargar desde IA elimina el aviso de una revisión anterior
+00:59 +121 ~6: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_draft_test.dart: HU-18.03 muestra errores tanto por índice como por identificador
+00:59 +122 ~6: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_draft_test.dart: HU-18.03 confirma advertencias del servidor antes de un nuevo envío
+00:59 +123 ~6: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_draft_test.dart: HU-18.04 respuesta perdida conserva valores y reintenta exactamente una sola operación
+00:59 +124 ~6: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_draft_test.dart: HU-18.04 impide doble envío mientras la primera petición está pendiente
+00:59 +125 ~6: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_draft_test.dart: HU-18.05 conflicto conserva lo local y combina sólo campos modificados tras comparar
+00:59 +126 ~6: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_draft_test.dart: HU-18.05 permite descartar cambios y usar el borrador del servidor
+00:59 +127 ~6: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_draft_test.dart: HU-18.05 token vencido exige volver a consultar y confirmar
+00:59 +128 ~6: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_draft_test.dart: HU-18.05 limpia información al cambiar de laboratorio o revocar permisos
+00:59 +129 ~6: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_draft_test.dart: HU-18.05 descarta respuesta tardía tras cerrar sesión
+00:59 +130 ~6: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_draft_test.dart: HU-18.03 conserva texto y selección y permite dejar un requerido pendiente
+00:59 +131 ~6: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_draft_test.dart: HU-18 muestra no recibida no permite modificar ni guardar
+00:59 +132 ~6: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_draft_test.dart: HU-18 revalidar una sesión vigente oculta temporalmente y conserva los cambios
+00:59 +133 ~6: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_draft_test.dart: HU-18 comparar con permisos revocados oculta los datos de la captura
+00:59 +134 ~6: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_draft_test.dart: HU-18 permiso revocado al guardar borra la información de la vista
+00:59 +135 ~6: loading C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_samples_refresh_test.dart
+01:01 +135 ~6: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_samples_refresh_test.dart: HU-18 al volver de la web consulta los recipientes recién registrados
+01:03 +136 ~6: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_samples_refresh_test.dart: HU-18 actualizar recipientes carga los registrados sin salir de la app
+01:03 +137 ~6: loading C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_screen_test.dart
+01:05 +137 ~6: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_screen_test.dart: TT-07 conserva el foco al escribir varios digitos del borrador
+01:07 +138 ~6: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_screen_test.dart: HU-18.01–03 formulario y confirmación guardan parcial desde la pantalla
+01:08 +139 ~6: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_screen_test.dart: HU-18.05 volver o cambiar de muestra pide confirmar y permite continuar
+01:08 +140 ~6: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_screen_test.dart: HU-18.04 pantalla conserva captura y permite reintento sin duplicar
+01:10 +141 ~6: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_screen_test.dart: HU-18.05 comparación permite usar cambios web sin sobrescribirlos
+01:11 +142 ~6: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_screen_test.dart: HU-18.01 entrada nativa funciona con HU17 sin metadatos opcionales de acciones
+01:12 +143 ~6: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_screen_test.dart: HU-18 pantalla pequeña permite revisar y corregir sin desbordamientos
+01:13 +144 ~6: loading C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_backend_test.dart
+01:15 +144 ~6: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_backend_test.dart: HU-21 Laravel real: recepción, worker, imagen privada, revisión y borrador compartido
+01:15 +144 ~7: loading C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_capture_test.dart
+01:17 +144 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_capture_test.dart: (setUpAll)
+01:17 +144 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_capture_test.dart: HU-21.01 identidad y declaración explícitas antes de enviar
+01:17 +145 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_capture_test.dart: HU-21.01 conserva foto al regresar de cámara mientras se valida la sesión
+01:17 +146 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_capture_test.dart: HU-21.02 reintento de recepción conserva clave y contexto
+01:17 +147 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_capture_test.dart: HU-21.02 reintento de procesamiento no vuelve a subir imagen
+01:17 +148 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_capture_test.dart: HU-21.02 estados y falla no escriben borrador
+01:17 +149 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_capture_test.dart: HU-21.03 campos ausentes permanecen vacíos y nada se acepta solo
+01:17 +150 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_capture_test.dart: HU-21.03 aceptar antes de corregir conserva la elección y exige confirmar el valor final
+01:17 +151 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_capture_test.dart: HU-21.04 envía sólo decisiones explícitas y conserva otros campos
+01:17 +152 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_capture_test.dart: HU-21.04 puede corregir dato ausente y validar selección
+01:17 +153 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_capture_test.dart: HU-21.04 sólo rechazo conserva revisión del borrador
+01:17 +154 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_capture_test.dart: HU-21 guardar un campo conserva las correcciones pendientes
+01:17 +155 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_capture_test.dart: HU-21 descartar captura conserva valores previamente guardados
+01:17 +156 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_capture_test.dart: HU-21 no reinicia ni descarta un guardado de respuesta perdida
+01:17 +157 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_capture_test.dart: HU-21 una extracción fallida permite preparar otra foto
+01:17 +158 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_capture_test.dart: HU-21 otra foto renueva identidad y versión del borrador
+01:17 +159 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_capture_test.dart: HU-21 otra foto respeta el nuevo bloqueo de la orden
+01:17 +160 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_capture_test.dart: HU-21.04 advertencias requieren confirmación nueva
+01:17 +161 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_capture_test.dart: HU-21.05 respuesta perdida repite cuerpo/clave sin duplicar revisión
+01:17 +162 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_capture_test.dart: HU-21.05 conflicto exige comparar y revisar nuevamente
+01:17 +163 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_capture_test.dart: HU-21.05 cambio de laboratorio limpia imagen y descarta respuesta tardía
+01:17 +164 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_capture_test.dart: HU-21.05 conexión fallida conserva ejecución y consulta sin reenviar
+01:17 +165 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_capture_test.dart: HU-21.05 imagen privada sin permiso elimina los valores
+01:17 +166 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_capture_test.dart: HU-21.05 rechaza propuesta de otro contexto: tenant_id
+01:17 +167 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_capture_test.dart: HU-21.05 rechaza propuesta de otro contexto: orden_clinica_id
+01:17 +168 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_capture_test.dart: HU-21.05 rechaza propuesta de otro contexto: detalle_orden_id
+01:17 +169 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_capture_test.dart: HU-21.05 rechaza propuesta de otro contexto: muestra_id
+01:17 +170 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_capture_test.dart: HU-21.03 rechaza parámetros repetidos, ajenos e incompletos
+01:17 +171 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_capture_test.dart: HU-21.01 recorte y cobertura se graban en los píxeles enviados
+01:17 +172 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_capture_test.dart: HU-21.01 rechaza formato falso, archivo grande y recorte pequeño
+01:17 +173 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_capture_test.dart: (tearDownAll)
+01:17 +173 ~7: loading C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_screen_test.dart
+01:20 +173 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_screen_test.dart: (setUpAll)
+01:20 +173 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_screen_test.dart: HU-21 acepta primero, permite escribir y guarda el valor final
+01:27 +174 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_screen_test.dart: HU-21 revisión completa muestra guardado y vuelve al borrador sin repetir decisiones
+01:29 +175 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_screen_test.dart: HU-21.01 cámara o galería canceladas no envían imagen
+01:30 +176 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_screen_test.dart: HU-21 rellena el input y guarda con confirmación visible
+01:32 +177 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_screen_test.dart: HU-21 cancelar la confirmación conserva la revisión sin guardar
+01:34 +178 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_screen_test.dart: HU-21 descartar toda la captura requiere confirmación y permite otra foto
+01:36 +179 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_screen_test.dart: HU-21 quitar una foto antes de enviar permite elegir otra
+01:38 +180 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_screen_test.dart: HU-21 cerrar sesión durante la confirmación no guarda ni falla
+01:42 +181 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_screen_test.dart: HU-21.01 vista pequeña prepara foto y exige ambas confirmaciones
+01:44 +182 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_screen_test.dart: HU-21.03–04 comparación y aceptación guardan desde la pantalla
+01:46 +183 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_screen_test.dart: HU-21.02 permiso denegado mantiene salida a captura manual
+01:47 +184 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_screen_test.dart: HU-21.05 cambiar muestra durante selección ignora la foto anterior
+01:47 +185 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_screen_test.dart: HU-21.01 entrada respeta captura manual pendiente
+01:47 +186 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu21_screen_test.dart: (tearDownAll)
+01:47 +186 ~7: loading C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu25_real_backend_test.dart
+01:48 +186 ~7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu25_real_backend_test.dart: HU-25.01 Flutter consulta estados, versiones y aislamiento en Laravel HTTP real
+01:48 +186 ~8: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu25_real_backend_test.dart: HU-25.02 Flutter descarga el mismo PDF conservado para cada versión web
+01:48 +186 ~9: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu25_real_backend_test.dart: HU-25.03-05 enlace real cancelado: PDF exacto y revocación
+01:48 +186 ~10: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu25_real_backend_test.dart: HU-25.03-05 enlace real sin_confirmacion: PDF exacto y revocación
+01:49 +186 ~11: loading C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu25_reports_test.dart
+01:50 +186 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu25_reports_test.dart: HU-25.01 acceso desde detalle: acciones ausentes
+01:51 +187 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu25_reports_test.dart: HU-25.01 acceso desde detalle: acciones denegadas
+01:52 +188 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu25_reports_test.dart: HU-25.04 la caché PDF no comparte documentos entre accesos o versiones
+01:52 +189 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu25_reports_test.dart: HU-25.01 distingue liberado, generación y borrador sin inventar PDF
+01:52 +190 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu25_reports_test.dart: HU-25.01 rechaza tenant, orden, ruta y versiones incoherentes
+01:52 +191 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu25_reports_test.dart: HU-25.02 descarga sólo el PDF de la versión validada por SHA-256
+01:52 +192 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu25_reports_test.dart: HU-25.02 HTML, hash diferente y catálogo ajeno no abren PDF
+01:52 +193 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu25_reports_test.dart: HU-25.01 muestra estado y descarta datos al cambiar de laboratorio
+01:52 +194 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu25_reports_test.dart: HU-25.01 una versión pendiente se muestra sin habilitar PDF
+01:52 +195 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu25_reports_test.dart: HU-25.01 una versión generando se muestra sin habilitar PDF
+01:53 +196 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu25_reports_test.dart: HU-25.01 una versión fallido se muestra sin habilitar PDF
+01:53 +197 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu25_reports_test.dart: HU-25.04 invalida una descarga pendiente al cambiar laboratorio
+01:53 +198 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu25_reports_test.dart: HU-25.04 volver al laboratorio anterior no revive un visor invalidado
+01:53 +199 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu25_reports_test.dart: HU-25.04 un PDF vencido permite revalidar acceso sin conservar URL
+01:54 +200 ~11: loading C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu25_sharing_test.dart
+01:55 +200 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu25_sharing_test.dart: TT-07 espera validar la sesion al cerrar compartir (revocada: false)
+01:55 +201 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu25_sharing_test.dart: TT-07 espera validar la sesion al cerrar compartir (revocada: true)
+01:55 +202 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu25_sharing_test.dart: HU-25.05 cancelado se audita sin confirmar envío
+01:55 +203 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu25_sharing_test.dart: HU-25.05 sin_confirmacion se audita sin confirmar envío
+01:55 +204 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu25_sharing_test.dart: HU-25.05 no_disponible se audita sin confirmar envío
+01:55 +205 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu25_sharing_test.dart: HU-25.03 permiso ausente o rechazo servidor no abre el menú
+01:55 +206 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu25_sharing_test.dart: HU-25.03 un enlace ajeno nunca llega al menú del sistema
+01:55 +207 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu25_sharing_test.dart: HU-25.05 un fallo al registrar el resultado no inventa confirmación
+01:55 +208 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu25_sharing_test.dart: HU-25.04 cambio A-B-A durante consulta invalida la compartición
+01:55 +209 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu25_sharing_test.dart: HU-25.03 identidad y versión se confirman antes de preparar enlace
+01:56 +210 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu25_sharing_test.dart: HU-25.04 el modal oculta la identidad anterior al cambiar de laboratorio
+01:57 +211 ~11: loading C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/models_test.dart
+01:58 +211 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/models_test.dart: parses a patient returned by the shared backend
+01:58 +212 ~11: loading C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/password_recovery_test.dart
+02:00 +212 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/password_recovery_test.dart: HU-06.03 public request normalizes only email and never sends bearer or laboratory
+02:00 +213 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/password_recovery_test.dart: HU-06.03 rejects invalid mail before HTTP and requires the accepted API contract
+02:00 +214 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/password_recovery_test.dart: HU-06.03 login opens recovery, sends once and returns without disclosing account existence
+02:01 +215 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/password_recovery_test.dart: HU-06.03 invalid mail stays usable and makes no request
+02:01 +216 ~11: loading C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/session_resume_test.dart
+02:02 +216 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/session_resume_test.dart: HU-06.04 resuming validates server revocation and removes encrypted access
+02:02 +217 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/session_resume_test.dart: HU-06.04 valid resume preserves route/context and shares concurrent validation
+02:02 +218 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/session_resume_test.dart: HU-06.04 an offline resume hides clinical context but permits secure retry
+02:02 +219 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/session_resume_test.dart: HU-06.04 returning from browser covers old routes until the revoked session is rejected
+02:03 +220 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/session_resume_test.dart: HU-06.04 valid server validation preserves the open route
+02:04 +221 ~11: loading C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/tt06_config_test.dart
+02:04 +221 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/tt06_config_test.dart: TT-06 acepta únicamente el destino HTTPS de pruebas
+02:04 +222 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/tt06_config_test.dart: TT-06 rechaza secretos y Google sin configurar antes de compilar
+02:04 +223 ~11: loading C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/tt07_label_photo_test.dart
+02:05 +223 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/tt07_label_photo_test.dart: foto decodifica localmente un Code128 y elimina el archivo temporal
+02:05 +224 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/tt07_label_photo_test.dart: cancelar no analiza ningún archivo
+02:05 +225 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/tt07_label_photo_test.dart: varias etiquetas se rechazan sin elegir una y se limpia la foto
+02:05 +226 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/tt07_label_photo_test.dart: un QR o un código inválido no se usan como identidad
+02:05 +227 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/tt07_label_photo_test.dart: error del analizador también limpia la foto
+02:05 +228 ~11: loading C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/widget_test.dart
+02:06 +228 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/widget_test.dart: login v1 requires selection; logout clears local access even on server failure
+02:06 +229 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/widget_test.dart: v1 error code and field messages reach the client
+02:06 +230 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/widget_test.dart: switching laboratories discards the previous patient screen
+02:08 +231 ~11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/widget_test.dart: logout also removes a pushed patient detail route
+02:10 +232 ~11: All tests passed!

@@ -19,11 +19,11 @@ const attemptId = '10000000-0000-4000-8000-000000000966';
 class Sheet implements ReportShareSheet {
   final opened = <Uri>[];
   ReportShareAction action = ReportShareAction.cancelled;
-  void Function()? onOpen;
+  FutureOr<void> Function()? onOpen;
   @override
   Future<ReportShareAction> open(Uri uri) async {
     opened.add(uri);
-    onOpen?.call();
+    await onOpen?.call();
     return action;
   }
 }
@@ -99,6 +99,52 @@ class SharingFixture {
 }
 
 void main() {
+  for (final revoked in [false, true]) {
+    test(
+      'TT-07 espera validar la sesion al cerrar compartir (revocada: $revoked)',
+      () async {
+        final f = SharingFixture();
+        await f.ready();
+        final started = Completer<void>();
+        final validation = Completer<ResponseBody>();
+        final previous = f.h.server.handler;
+        f.h.server.handler = (request) {
+          if (request.path == '/auth/me') {
+            started.complete();
+            return validation.future;
+          }
+          return previous?.call(request);
+        };
+        late Future<void> resume;
+        f.sheet.onOpen = () {
+          resume = f.h.controller.revalidateSessionOnResume();
+        };
+        final sharing = f.service.share(reports.orderId, f.version);
+        final assertion = revoked
+            ? expectLater(sharing, throwsA(isA<ApiException>()))
+            : null;
+        await started.future;
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+        validation.complete(
+          revoked
+              ? auth.json({
+                  'error': {'codigo': 'NO_AUTENTICADO'},
+                }, 401)
+              : auth.json({'data': auth.context(token: 'token-a', lab: 'a')}),
+        );
+        await resume;
+        if (revoked) {
+          await assertion;
+          expect(f.actions, ['menu_abierto']);
+        } else {
+          final result = await sharing;
+          expect(result.auditRecorded, isTrue);
+          expect(f.actions, ['menu_abierto', 'cancelado']);
+        }
+      },
+    );
+  }
+
   for (final action in [
     ReportShareAction.cancelled,
     ReportShareAction.unconfirmed,
@@ -119,7 +165,56 @@ void main() {
         isTrue,
       );
     });
+
+    test(
+      'HU-25.05 ${action.value} espera la sesión al volver del menú',
+      () async {
+        final f = SharingFixture();
+        await f.ready();
+        final validationStarted = Completer<void>();
+        final validation = Completer<ResponseBody>();
+        final handler = f.h.server.handler;
+        f.h.server.handler = (request) {
+          if (request.path == '/auth/me') {
+            validationStarted.complete();
+            return validation.future;
+          }
+          return handler?.call(request);
+        };
+        f.sheet.action = action;
+        f.sheet.onOpen = () async {
+          unawaited(f.h.controller.revalidateSessionOnResume());
+          await validationStarted.future;
+        };
+        final sharing = f.service.share(reports.orderId, f.version);
+        await validationStarted.future;
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect(f.actions, ['menu_abierto']);
+        validation.complete(auth.json({'data': auth.context(lab: 'a')}));
+        final result = await sharing;
+        expect(result.auditRecorded, isTrue);
+        expect(f.actions, ['menu_abierto', action.value]);
+        expect(f.sheet.opened, hasLength(1));
+        expect(f.actions, isNot(contains('enviado')));
+      },
+    );
   }
+
+  test('HU-25.05 sesión revocada al volver no registra el resultado', () async {
+    final f = SharingFixture();
+    await f.ready();
+    final handler = f.h.server.handler;
+    f.h.server.handler = (request) => request.path == '/auth/me'
+        ? Future.value(auth.json({'message': 'Sin sesión'}, 401))
+        : handler?.call(request);
+    await expectLater(
+      f.service.share(reports.orderId, f.version),
+      throwsA(isA<ApiException>()),
+    );
+    expect(f.h.controller.authenticated, isFalse);
+    expect(f.actions, ['menu_abierto']);
+    expect(f.sheet.opened, hasLength(1));
+  });
 
   test('HU-25.03 permiso ausente o rechazo servidor no abre el menú', () async {
     final f = SharingFixture();

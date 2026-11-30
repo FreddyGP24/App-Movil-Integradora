@@ -1,0 +1,27 @@
+00:00 +0: loading C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_screen_test.dart
+00:00 +0: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_screen_test.dart: TT-07 conserva el foco al escribir varios digitos del borrador
+00:05 +1: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_screen_test.dart: HU-18.01–03 formulario y confirmación guardan parcial desde la pantalla
+00:06 +2: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_screen_test.dart: HU-18.01–03 formulario y confirmación guardan parcial desde la pantalla
+00:06 +3: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_screen_test.dart: HU-18.01–03 formulario y confirmación guardan parcial desde la pantalla
+00:06 +4: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_screen_test.dart: HU-18.01–03 formulario y confirmación guardan parcial desde la pantalla
+00:06 +5: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_screen_test.dart: HU-18.01–03 formulario y confirmación guardan parcial desde la pantalla
+00:06 +6: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_screen_test.dart: HU-18.01–03 formulario y confirmación guardan parcial desde la pantalla
+00:06 +7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_screen_test.dart: HU-18.01–03 formulario y confirmación guardan parcial desde la pantalla
+00:06 +8: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_screen_test.dart: HU-18.01–03 formulario y confirmación guardan parcial desde la pantalla
+00:06 +9: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_screen_test.dart: HU-18.01–03 formulario y confirmación guardan parcial desde la pantalla
+00:06 +10: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_screen_test.dart: HU-18.01–03 formulario y confirmación guardan parcial desde la pantalla
+00:06 +11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_screen_test.dart: HU-18.01–03 formulario y confirmación guardan parcial desde la pantalla
+00:06 +12: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_screen_test.dart: HU-18.01–03 formulario y confirmación guardan parcial desde la pantalla
+00:06 +13: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_screen_test.dart: HU-18.01–03 formulario y confirmación guardan parcial desde la pantalla
+00:06 +14: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_screen_test.dart: HU-18.01–03 formulario y confirmación guardan parcial desde la pantalla
+00:06 +15: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_screen_test.dart: HU-18.01–03 formulario y confirmación guardan parcial desde la pantalla
+00:06 +16: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_screen_test.dart: HU-18.01–03 formulario y confirmación guardan parcial desde la pantalla
+00:06 +17: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_screen_test.dart: HU-18.01–03 formulario y confirmación guardan parcial desde la pantalla
+00:06 +18: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_draft_test.dart: HU-18 comparar con permisos revocados oculta los datos de la captura
+00:06 +19: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_screen_test.dart: HU-18.05 volver o cambiar de muestra pide confirmar y permite continuar
+00:06 +20: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_screen_test.dart: HU-18.05 volver o cambiar de muestra pide confirmar y permite continuar
+00:07 +21: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_screen_test.dart: HU-18.04 pantalla conserva captura y permite reintento sin duplicar
+00:08 +22: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_screen_test.dart: HU-18.05 comparación permite usar cambios web sin sobrescribirlos
+00:10 +23: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_screen_test.dart: HU-18.01 entrada nativa funciona con HU17 sin metadatos opcionales de acciones
+00:10 +24: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_screen_test.dart: HU-18 pantalla pequeña permite revisar y corregir sin desbordamientos
+00:11 +25: All tests passed!

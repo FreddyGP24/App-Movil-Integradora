@@ -1,0 +1,14 @@
+00:00 +0: loading C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_draft_test.dart
+00:00 +0: TT-07 recargar desde IA elimina el aviso de una revisión anterior
+00:00 +0 -1: TT-07 recargar desde IA elimina el aviso de una revisión anterior [E]
+  Expected: null
+    Actual: 'Borrador guardado. Revisión 1.'
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\hu18_draft_test.dart 286:5                     main.<fn>
+  
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu18_draft_test.dart: TT-07 recargar desde IA elimina el aviso de una revisión anterior

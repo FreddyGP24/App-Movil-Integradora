@@ -1,0 +1,34 @@
+[
+  {
+    "label": "Back",
+    "hint": "",
+    "bounds": "[7,216][88,298]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "label": "Versiones del reporte",
+    "hint": "",
+    "bounds": "[122,233][473,281]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "label": "No se encontró la información solicitada.",
+    "hint": "",
+    "bounds": "[139,900][581,934]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "label": "Reintentar",
+    "hint": "",
+    "bounds": "[262,954][458,1036]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  }
+]

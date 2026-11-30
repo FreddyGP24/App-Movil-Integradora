@@ -1,0 +1,13 @@
+{
+  "task": "TT-07",
+  "kind": "automated_regression_smoke",
+  "passed": true,
+  "mobile_head": "fc5d7b8bb1ccdbea6963a570147ca25e6bd8cace",
+  "mobile_working_tree": true,
+  "backend_commit": "823bcf58419b0eb3191165481f2985b8be499476",
+  "lock_sha256": "ce5db6d53496625b3c1cedf2ddd0a4d46bb387b8038f0f60a64fa734a5123813",
+  "flutter_exit": 0,
+  "backend_exit": 0,
+  "real_cloud_or_device_acceptance": false,
+  "source_manifest": "mobile-source-point2-hashes.json"
+}

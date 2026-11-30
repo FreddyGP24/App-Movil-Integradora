@@ -1,0 +1,66 @@
+{
+  "task": "TT-06.04",
+  "date_local": "2026-11-22",
+  "device": {
+    "model": "Xiaomi 2201116PG",
+    "android": "13"
+  },
+  "apk_source": "d31c620b8e6dcdffe91c9938d69737fe4743c56c",
+  "version": "1.0.0-tt06.d31c620+1",
+  "backend": "23d228fb693560fcd7d45ae5d88c034a6de3252c",
+  "camera": {
+    "order": "ORD-000001",
+    "holder_confirmed_optical_reading": true,
+    "status": "Recibida",
+    "manual_entry": false,
+    "patient": "Paciente Ficticio Aceptacion TT A",
+    "screenshot_reviewed": true,
+    "code": "M-0AD83E8FBFA34445AAF7D92CFFD34463"
+  },
+  "product_changes": false,
+  "overall_acceptance": "partial",
+  "pending": [
+    "Team must review worker test API key; holder currently unavailable",
+    "Successful native photo/IA reviewed proposal and draft save",
+    "Luis Miguel camera/capture review"
+  ],
+  "draft": {
+    "value": "43.5",
+    "unit": "u/demo",
+    "revision": 2,
+    "saved_at_local": "2026-11-22 12:59:26",
+    "web_value_independently_confirmed": true,
+    "saved_message_observed": true,
+    "screenshot": "borrador-revision2.png"
+  },
+  "pdf": {
+    "version": 1,
+    "version_id": "01a204a2-8d36-72db-9b18-9e527adce539",
+    "native_viewer_observed": true,
+    "holder_confirmed_value": "43.5",
+    "web_visual_match": true,
+    "web_pdf_sha256": "8cdc035a320877fc2f340d8a3ee82195bf4fb5603ed52f01f5697f34bbe36f1c",
+    "native_share_link_download_matches_web_pdf": true,
+    "screenshot": "pdf-version1.png"
+  },
+  "resumed": {
+    "date_local": "2026-11-27",
+    "same_apk_verified": true,
+    "normal_app_expired_session_rejected": true,
+    "google_login_holder_confirmed": true,
+    "wrong_variant_attempt_excluded": "com.lidia.labflow_mobile.tt04qa",
+    "ia_attempt": {
+      "order": "ORD-000002",
+      "worker_started_at": "2026-11-27T07:52:51Z",
+      "worker_finished_at": "2026-11-27T07:52:52Z",
+      "state": "fallido",
+      "error_code": "ACCESO_IA",
+      "provider_status_category": "401 or 403, exclusive mapping in extractor",
+      "usable_proposals": false,
+      "proposal_confirmed_by_holder": false,
+      "web_status_independently_checked": true,
+      "automatic_retry_performed": false,
+      "screenshot": "ia-acceso-rechazado.png"
+    }
+  }
+}

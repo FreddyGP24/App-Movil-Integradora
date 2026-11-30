@@ -1,0 +1,27 @@
+[
+  {
+    "label": "Hay cambios pendientes",
+    "hint": "",
+    "bounds": "[109,754][611,808]"
+  },
+  {
+    "label": "Si sales para cambiar de muestra, se perderán los valores que todavía no has guardado.",
+    "hint": "",
+    "bounds": "[109,835][611,903]"
+  },
+  {
+    "label": "Seguir capturando",
+    "hint": "",
+    "bounds": "[226,944][468,1026]"
+  },
+  {
+    "label": "Salir",
+    "hint": "",
+    "bounds": "[482,944][611,1026]"
+  },
+  {
+    "label": "Dismiss",
+    "hint": "",
+    "bounds": "[0,135][720,1570]"
+  }
+]

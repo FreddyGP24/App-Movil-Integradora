@@ -5,6 +5,7 @@ import 'core/app_theme.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/laboratory_screen.dart';
+import 'screens/owner_administration_screen.dart';
 import 'services/app_controller.dart';
 import 'services/google_identity.dart';
 
@@ -137,6 +138,14 @@ class _LabFlowAppState extends State<LabFlowApp> with WidgetsBindingObserver {
         : LoginScreen(
             controller: controller,
             googleIdentityProvider: widget.googleIdentityProvider,
+            ownerEntryBuilder: controller.ownerAdministration
+                ? null
+                : (_) => OwnerAdministrationScreen(
+                    appBuilder: (ownerController) => LabFlowApp(
+                      controller: ownerController,
+                      googleIdentityProvider: widget.googleIdentityProvider,
+                    ),
+                  ),
           );
   }
 

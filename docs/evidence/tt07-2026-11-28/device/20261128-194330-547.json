@@ -1,0 +1,62 @@
+[
+  {
+    "label": "Back",
+    "hint": "",
+    "bounds": "[7,216][88,298]"
+  },
+  {
+    "label": "Foto y revisión de IA",
+    "hint": "",
+    "bounds": "[122,233][454,281]"
+  },
+  {
+    "label": "",
+    "hint": "Observación ficticia HU21\nLectura: Sin observaciones\nPropuesta: Sin observaciones · Unidad leída: Ausente\nUnidad del estudio: Sin unidad\nBorrador actual: Pendiente\nValor revisado",
+    "bounds": "[27,316][693,866]"
+  },
+  {
+    "label": "238 characters remaining",
+    "hint": "",
+    "bounds": "[566,642][632,669]"
+  },
+  {
+    "label": "Aceptar valor",
+    "hint": "",
+    "bounds": "[61,669][266,751]"
+  },
+  {
+    "label": "Descartar",
+    "hint": "",
+    "bounds": "[280,669][446,751]"
+  },
+  {
+    "label": "Pendiente",
+    "hint": "",
+    "bounds": "[61,751][263,832]"
+  },
+  {
+    "label": "Selección ficticia HU21\nLectura: Negativo\nPropuesta: Negativo · Unidad leída: Ausente\nUnidad del estudio: Sin unidad\nBorrador actual: Pendiente\nValor revisado\nNegativo",
+    "hint": "",
+    "bounds": "[27,866][693,1383]"
+  },
+  {
+    "label": "Aceptar valor",
+    "hint": "",
+    "bounds": "[61,1186][266,1268]"
+  },
+  {
+    "label": "Descartar",
+    "hint": "",
+    "bounds": "[280,1186][446,1268]"
+  },
+  {
+    "label": "Pendiente",
+    "hint": "",
+    "bounds": "[61,1268][263,1349]"
+  },
+  {
+    "label": "",
+    "hint": "Glucosa ficticia\nLectura: 80 mg/dL\nPropuesta: 80 · Unidad leída: mg/dL\nUnidad del estudio: mg/dL\nBorrador actual: 8\nValor revisado",
+    "bounds": "[27,1383][693,1570]"
+  }
+]

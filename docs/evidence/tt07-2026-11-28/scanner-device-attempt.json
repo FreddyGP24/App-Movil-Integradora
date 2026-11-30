@@ -1,0 +1,12 @@
+{
+  "requested_resolution": [
+    1920,
+    1080
+  ],
+  "center_focus_requested": true,
+  "physical_decode_confirmed": false,
+  "reported_image_reader": [
+    1440,
+    1080
+  ]
+}

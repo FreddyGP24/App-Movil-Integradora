@@ -1,0 +1,300 @@
+{
+    "format": 1,
+    "backend_sha": "da57cb3578dd302c5b654a4e02d6a4c714a1475a",
+    "fixtures_sha256": "3acc1175b1be3a1016c8280ce096df8044fee6296989a0aa2c19c5d0186d7c6a",
+    "expected": {
+        "tenant_id": "10000000-0000-4000-8000-000000000100",
+        "account_id": "10000000-0000-4000-8000-000000000106",
+        "email": "quimico.a@example.test",
+        "patient_id": "10000000-0000-4000-8000-000000000114",
+        "patient_name": "Paciente ficticio A",
+        "birth_date": "1990-01-01",
+        "order_id": "10000000-0000-4000-8000-000000000118",
+        "foreign_patient_id": "10000000-0000-4000-8000-000000000214"
+    },
+    "cases": {
+        "login": {
+            "status": 200,
+            "body": {
+                "data": {
+                    "token": "fictional-login-token",
+                    "tipo_token": "Bearer",
+                    "expira_at": "2026-10-23T03:16:41.548006Z",
+                    "tenant_activo_id": null,
+                    "cuenta": {
+                        "id": "10000000-0000-4000-8000-000000000106",
+                        "correo": "quimico.a@example.test",
+                        "nombre": "QUIMICO ficticio A"
+                    },
+                    "laboratorios": [
+                        {
+                            "id": "10000000-0000-4000-8000-000000000100",
+                            "nombre": "Laboratorio ficticio A",
+                            "sucursal_id": "10000000-0000-4000-8000-000000000101",
+                            "rol": "QUIMICO",
+                            "zona_horaria": "America\/Mexico_City",
+                            "sucursal_zona_horaria": "America\/Mexico_City"
+                        }
+                    ]
+                }
+            }
+        },
+        "selected": {
+            "status": 200,
+            "body": {
+                "data": {
+                    "token": "fictional-selected-token",
+                    "tipo_token": "Bearer",
+                    "expira_at": "2026-10-23T03:16:41.573046Z",
+                    "tenant_activo_id": "10000000-0000-4000-8000-000000000100",
+                    "cuenta": {
+                        "id": "10000000-0000-4000-8000-000000000106",
+                        "correo": "quimico.a@example.test",
+                        "nombre": "QUIMICO ficticio A"
+                    },
+                    "laboratorios": [
+                        {
+                            "id": "10000000-0000-4000-8000-000000000100",
+                            "nombre": "Laboratorio ficticio A",
+                            "sucursal_id": "10000000-0000-4000-8000-000000000101",
+                            "rol": "QUIMICO",
+                            "zona_horaria": "America\/Mexico_City",
+                            "sucursal_zona_horaria": "America\/Mexico_City"
+                        }
+                    ]
+                }
+            }
+        },
+        "me": {
+            "status": 200,
+            "body": {
+                "data": {
+                    "expira_at": "2026-10-23T03:16:41.000000Z",
+                    "tenant_activo_id": "10000000-0000-4000-8000-000000000100",
+                    "cuenta": {
+                        "id": "10000000-0000-4000-8000-000000000106",
+                        "correo": "quimico.a@example.test",
+                        "nombre": "QUIMICO ficticio A"
+                    },
+                    "laboratorios": [
+                        {
+                            "id": "10000000-0000-4000-8000-000000000100",
+                            "nombre": "Laboratorio ficticio A",
+                            "sucursal_id": "10000000-0000-4000-8000-000000000101",
+                            "rol": "QUIMICO",
+                            "zona_horaria": "America\/Mexico_City",
+                            "sucursal_zona_horaria": "America\/Mexico_City"
+                        }
+                    ]
+                }
+            }
+        },
+        "patients": {
+            "status": 200,
+            "body": {
+                "data": [
+                    {
+                        "id": "10000000-0000-4000-8000-000000000114",
+                        "tenant_id": "10000000-0000-4000-8000-000000000100",
+                        "folio": "PAC-000001",
+                        "nombres": "Paciente ficticio",
+                        "apellidos": "A",
+                        "fecha_nacimiento": "1990-01-01",
+                        "edad": 36,
+                        "genero": "Otro",
+                        "domicilio": "Domicilio ficticio A",
+                        "correo": "paciente.a@example.test",
+                        "telefono": null,
+                        "activo": true
+                    }
+                ],
+                "meta": {
+                    "pagina": 1,
+                    "por_pagina": 25,
+                    "total": 1
+                }
+            }
+        },
+        "patient": {
+            "status": 200,
+            "body": {
+                "data": {
+                    "id": "10000000-0000-4000-8000-000000000114",
+                    "tenant_id": "10000000-0000-4000-8000-000000000100",
+                    "folio": "PAC-000001",
+                    "nombres": "Paciente ficticio",
+                    "apellidos": "A",
+                    "fecha_nacimiento": "1990-01-01",
+                    "edad": 36,
+                    "genero": "Otro",
+                    "domicilio": "Domicilio ficticio A",
+                    "correo": "paciente.a@example.test",
+                    "telefono": null,
+                    "activo": true
+                }
+            }
+        },
+        "orders": {
+            "status": 200,
+            "body": {
+                "data": [
+                    {
+                        "id": "10000000-0000-4000-8000-000000000118",
+                        "folio": "ORD-000001",
+                        "estatus": "pendiente",
+                        "version_vigente": null,
+                        "fecha_creacion": "2026-10-23T02:16:41.000000Z",
+                        "contexto_historico": false,
+                        "paciente": {
+                            "id": "10000000-0000-4000-8000-000000000114",
+                            "folio": "PAC-000001",
+                            "nombre_completo": "Paciente ficticio A",
+                            "fecha_nacimiento": "1990-01-01",
+                            "genero": "Otro"
+                        },
+                        "laboratorio": {
+                            "id": "10000000-0000-4000-8000-000000000100",
+                            "nombre": "Laboratorio ficticio A"
+                        },
+                        "sucursal": {
+                            "id": "10000000-0000-4000-8000-000000000101",
+                            "nombre": "Sucursal ficticia A"
+                        },
+                        "paciente_al_crear": null,
+                        "medico_referente": null,
+                        "estudios": [
+                            {
+                                "id": "10000000-0000-4000-8000-000000000116",
+                                "detalle_id": "10000000-0000-4000-8000-000000000119",
+                                "nombre": "Glucosa ficticia A",
+                                "codigo": null,
+                                "precio": "100.00",
+                                "definicion": {
+                                    "schema_version": 1,
+                                    "origen": "catalogo_disponible_al_conservar",
+                                    "estudio": {
+                                        "id": "10000000-0000-4000-8000-000000000116",
+                                        "tenant_id": "10000000-0000-4000-8000-000000000100",
+                                        "estudio_maestro_id": null,
+                                        "area_maestra_id": "10000000-0000-4000-8000-000000000115",
+                                        "nombre": "Glucosa ficticia A",
+                                        "activo": true,
+                                        "fecha_creacion": "2026-10-23T02:16:41.000000Z",
+                                        "codigo_loinc": null,
+                                        "metodo_analitico": null,
+                                        "codigo_interno": null,
+                                        "estado_catalogo": "activo",
+                                        "version_catalogo": 1,
+                                        "plantilla_origen_id": null,
+                                        "procedencia_plantilla": null,
+                                        "instrucciones_paciente": null
+                                    },
+                                    "aprobacion": {
+                                        "id": "59a0f4e0-ffba-406f-acdf-66236c52e61a",
+                                        "aprobado_por": "10000000-0000-4000-8000-000000000103",
+                                        "nombre_aprobador": "Químico ficticio de fixtures",
+                                        "aprobado_at": "2026-10-23T02:16:41.000000Z",
+                                        "version_catalogo": 1
+                                    },
+                                    "parametros": [
+                                        {
+                                            "datos": {
+                                                "id": "10000000-0000-4000-8000-000000000117",
+                                                "tenant_id": "10000000-0000-4000-8000-000000000100",
+                                                "nombre": "Glucosa ficticia",
+                                                "unidad_medida": "mg\/dL",
+                                                "activo": true,
+                                                "tipo_captura": "numero",
+                                                "requerido": true,
+                                                "opciones": null,
+                                                "valor_min_validacion": null,
+                                                "valor_max_validacion": null,
+                                                "codigo_loinc": null,
+                                                "unidad_ucum": null,
+                                                "metodo_analitico": null
+                                            },
+                                            "referencias": []
+                                        }
+                                    ],
+                                    "requisitos_muestra": []
+                                }
+                            }
+                        ],
+                        "total": "100.00",
+                        "preparar_muestras_url": "http:\/\/localhost\/orders\/10000000-0000-4000-8000-000000000118\/samples\/prepare",
+                        "muestras": [
+                            {
+                                "id": "10000000-0000-4000-8000-000000000120",
+                                "codigo": "FICTICIA-A-001",
+                                "estado": "recolectada",
+                                "tipo_muestra": "sangre",
+                                "recipiente": null,
+                                "aditivo": null,
+                                "fecha_recoleccion": "2026-10-16T15:00:00.000000Z",
+                                "reemplaza_id": null,
+                                "reemplazo_id": null,
+                                "motivo_reemplazo": null,
+                                "historial": [],
+                                "acciones_permitidas": [
+                                    "recibir",
+                                    "rechazar"
+                                ],
+                                "orden": {
+                                    "id": "10000000-0000-4000-8000-000000000118",
+                                    "folio": "ORD-000001"
+                                },
+                                "paciente": {
+                                    "id": "10000000-0000-4000-8000-000000000114",
+                                    "folio": "PAC-000001",
+                                    "nombre_completo": "Paciente ficticio A",
+                                    "fecha_nacimiento": "1990-01-01",
+                                    "genero": "Otro"
+                                },
+                                "estudios": [
+                                    {
+                                        "detalle_id": "10000000-0000-4000-8000-000000000119",
+                                        "estudio_id": "10000000-0000-4000-8000-000000000116",
+                                        "nombre": "Glucosa ficticia A"
+                                    }
+                                ],
+                                "requisitos_confirmados": null,
+                                "vigente": true
+                            }
+                        ]
+                    }
+                ],
+                "meta": {
+                    "pagina": 1,
+                    "por_pagina": 25,
+                    "total": 1
+                }
+            }
+        },
+        "foreign_patient": {
+            "status": 404,
+            "body": {
+                "error": {
+                    "codigo": "NO_ENCONTRADO",
+                    "mensaje": "No se pudo completar la solicitud.",
+                    "campos": [],
+                    "request_id": "ba244ebc-ce24-4039-9612-f8e84fc2111b"
+                }
+            }
+        },
+        "logout": {
+            "status": 204,
+            "body": null
+        },
+        "revoked": {
+            "status": 401,
+            "body": {
+                "error": {
+                    "codigo": "NO_AUTENTICADO",
+                    "mensaje": "No se pudo completar la solicitud.",
+                    "campos": [],
+                    "request_id": "ae74f185-e8dd-405e-bb27-6d31c57fbece"
+                }
+            }
+        }
+    }
+}

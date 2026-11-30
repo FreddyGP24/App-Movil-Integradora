@@ -1,0 +1,12 @@
+[
+  {
+    "path": "/up",
+    "status": 200,
+    "elapsed_ms": 525
+  },
+  {
+    "path": "/api/v1/auth/me",
+    "status": 401,
+    "elapsed_ms": 279
+  }
+]

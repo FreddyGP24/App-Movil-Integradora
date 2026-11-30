@@ -1,0 +1,27 @@
+[
+  {
+    "label": "Volver a captura manual",
+    "hint": "",
+    "bounds": "[109,696][611,750]"
+  },
+  {
+    "label": "Las decisiones sin guardar se perderán. Una extracción ya enviada puede continuar; no modifica el borrador sin tu confirmación.",
+    "hint": "",
+    "bounds": "[109,777][611,879]"
+  },
+  {
+    "label": "Seguir revisando",
+    "hint": "",
+    "bounds": "[388,920][611,1002]"
+  },
+  {
+    "label": "Volver a captura manual",
+    "hint": "",
+    "bounds": "[267,1002][611,1083]"
+  },
+  {
+    "label": "Dismiss",
+    "hint": "",
+    "bounds": "[0,135][720,1570]"
+  }
+]

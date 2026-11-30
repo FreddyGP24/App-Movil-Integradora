@@ -1,0 +1,72 @@
+[
+  {
+    "label": "Back",
+    "hint": "",
+    "bounds": "[7,216][88,298]"
+  },
+  {
+    "label": "Detalle de la orden",
+    "hint": "",
+    "bounds": "[122,233][429,281]"
+  },
+  {
+    "label": "ORD-000006",
+    "hint": "",
+    "bounds": "[27,332][693,413]"
+  },
+  {
+    "label": "Pendiente",
+    "hint": "",
+    "bounds": "[520,332][693,413]"
+  },
+  {
+    "label": "2026-10-23 09:53",
+    "hint": "",
+    "bounds": "[27,413][693,447]"
+  },
+  {
+    "label": "Paciente ficticio A\nPaciente PAC-000001\nNacimiento: 1990-01-01 · Otro\nMédico referente: Sin registrar",
+    "hint": "",
+    "bounds": "[27,468][693,685]"
+  },
+  {
+    "label": "Estudios",
+    "hint": "",
+    "bounds": "[27,712][693,760]"
+  },
+  {
+    "label": "Glucosa ficticia A",
+    "hint": "",
+    "bounds": "[27,760][693,869]"
+  },
+  {
+    "label": "Recipientes",
+    "hint": "",
+    "bounds": "[27,896][693,978]"
+  },
+  {
+    "label": "Actualizar recipientes",
+    "hint": "",
+    "bounds": "[611,896][693,978]"
+  },
+  {
+    "label": "FICTICIA-HU21-005\nSangre ficticia · Tubo ficticio HU21",
+    "hint": "",
+    "bounds": "[27,978][693,1114]"
+  },
+  {
+    "label": "Recibida",
+    "hint": "",
+    "bounds": "[489,1005][645,1086]"
+  },
+  {
+    "label": "Ver estado y versiones del reporte",
+    "hint": "",
+    "bounds": "[27,1114][693,1195]"
+  },
+  {
+    "label": "Actualizar orden",
+    "hint": "",
+    "bounds": "[27,1216][693,1297]"
+  }
+]

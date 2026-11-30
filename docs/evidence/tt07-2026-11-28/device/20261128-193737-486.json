@@ -1,0 +1,77 @@
+[
+  {
+    "label": "Back",
+    "hint": "",
+    "bounds": "[7,216][88,298]"
+  },
+  {
+    "label": "Capturar resultados",
+    "hint": "",
+    "bounds": "[122,233][450,281]"
+  },
+  {
+    "label": "",
+    "hint": "Glucosa ficticia (mg/dL)",
+    "bounds": "[27,304][693,373]"
+  },
+  {
+    "label": "Requerido para liberar; puede quedar pendiente en el borrador.",
+    "hint": "",
+    "bounds": "[54,304][583,356]"
+  },
+  {
+    "label": "254 characters remaining",
+    "hint": "",
+    "bounds": "[611,304][666,329]"
+  },
+  {
+    "label": "",
+    "hint": "Observación ficticia HU21",
+    "bounds": "[27,373][693,536]"
+  },
+  {
+    "label": "255 characters remaining",
+    "hint": "",
+    "bounds": "[606,492][666,519]"
+  },
+  {
+    "label": "Selección ficticia HU21\nPendiente",
+    "hint": "",
+    "bounds": "[27,536][693,666]"
+  },
+  {
+    "label": "Revisar antes de guardar",
+    "hint": "",
+    "bounds": "[27,693][693,740]"
+  },
+  {
+    "label": "Paciente ficticio A\nPaciente PAC-000001\nOrden ORD-000006\nMuestra FICTICIA-HU21-005\nRecipiente: Tubo ficticio HU21 · recibida\nBorrador · revisión 0",
+    "hint": "",
+    "bounds": "[27,740][693,1026]"
+  },
+  {
+    "label": "Glucosa ficticia\n8 mg/dL",
+    "hint": "",
+    "bounds": "[27,1026][693,1148]"
+  },
+  {
+    "label": "Confirmo paciente, orden, muestra y valores.",
+    "hint": "",
+    "bounds": "[27,1148][693,1257]"
+  },
+  {
+    "label": "Guardar borrador",
+    "hint": "",
+    "bounds": "[27,1257][693,1339]"
+  },
+  {
+    "label": "Modificar valores",
+    "hint": "",
+    "bounds": "[27,1339][693,1420]"
+  },
+  {
+    "label": "Volver para cambiar de muestra",
+    "hint": "",
+    "bounds": "[27,1420][693,1502]"
+  }
+]

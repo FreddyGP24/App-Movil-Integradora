@@ -1,0 +1,7 @@
+{
+  "comparison": "main differences are documentation only; equivalent sharing fix exists in HU25 PR16; capture fixes are distinct",
+  "merged": false,
+  "remote_main": "e87718e229d275ffb39515700e59044668930867",
+  "sharing_equivalent_fix": "c7850f08efc4e5f40406b7c04ae06e1977e2ec2c",
+  "source": "fc5d7b8bb1ccdbea6963a570147ca25e6bd8cace"
+}

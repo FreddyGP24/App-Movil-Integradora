@@ -1,0 +1,70 @@
+{
+  "task": "TT-04",
+  "date_local": "2026-11-22",
+  "timezone": "America/Mexico_City",
+  "mobile_test_source": "6468663fc9690d1710d4a1446b40e25b07450ed9",
+  "backend_source": "23d228fb693560fcd7d45ae5d88c034a6de3252c",
+  "backend_deployment": "1618b583-c534-4d12-85b4-631da3667946",
+  "device": {
+    "android": "13",
+    "model": "Xiaomi 2201116PG",
+    "adb_authorized": true
+  },
+  "qa_apk": {
+    "package": "com.lidia.labflow_mobile.tt04qa",
+    "version": "1.0.0-tt04qa",
+    "sha256": "a15b1d56d3d88d480b7b1a509e793de2a3464252e2f03b720a7af4b0255c93e7",
+    "build_exit_code": 0,
+    "bytes": 167481357,
+    "installed": true,
+    "installed_hash_verified": true,
+    "installation_method": "holder_confirmed_android_file_installer"
+  },
+  "installed_labflow": {
+    "sha256": "9262ef415553494adee3d39ada5036efcd98a4db337b0e1e772e0f8d789b4156",
+    "installation": "success",
+    "login_lab_a": "confirmed_by_holder_and_screenshot",
+    "login_method": "not_recorded",
+    "source": "d31c620b8e6dcdffe91c9938d69737fe4743c56c"
+  },
+  "targeted_tests": {
+    "files": [
+      "test/tt04_result_test.dart",
+      "test/backend_contract_test.dart"
+    ],
+    "failed": 0,
+    "passed": 3
+  },
+  "device_smoke": {
+    "status": "passed",
+    "accepted": true,
+    "flutter_drive_exit_code": 0,
+    "completed_at_utc": "2026-11-22T17:46:21.2910717Z",
+    "results": [
+      {
+        "laboratorio": "A",
+        "paciente_web": "01a158db-2a68-714e-83d1-122fe5b4dc91",
+        "consulta_propia": 200,
+        "consulta_ajena": 404
+      },
+      {
+        "laboratorio": "B",
+        "paciente_web": "01a158d8-16ad-71bc-a0cb-aaabf32c2ced",
+        "consulta_propia": 200,
+        "consulta_ajena": 404
+      }
+    ],
+    "logout": true,
+    "secure_token_removed": true,
+    "revoked_token_http": 401,
+    "prior_usb_installation_attempts_rejected": 5,
+    "used_existing_app": true,
+    "temporary_adb_forward_removed": true
+  },
+  "limitations": [
+    "Smoke básico de TT-04: no acredita por sí mismo Google, SMTP, IA, cámara, captura ni PDF reales.",
+    "TT-04 QA y la app normal usan paquetes separados; logout y eliminación local comprobados corresponden a QA.",
+    "Luis Miguel review pending; parent task and PR integration remain pending.",
+    "No system security settings changed. No serial, credential, API token or VM endpoint is published."
+  ]
+}
