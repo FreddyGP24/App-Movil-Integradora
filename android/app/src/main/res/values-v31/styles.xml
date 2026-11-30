@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="LaunchTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/lidia_canvas</item>
+        <item name="android:windowSplashScreenBackground">@color/lidia_canvas</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/lidia_launcher_foreground</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/lidia_teal</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">@color/lidia_canvas</item>
+    </style>
+</resources>

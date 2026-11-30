@@ -76,6 +76,11 @@ void main() {
     expect(find.textContaining('Responsable ficticio'), findsOneWidget);
     expect(find.textContaining('America/Tijuana'), findsOneWidget);
     expect(find.textContaining('Equipo reservado'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Mantenimiento: Centrífuga'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Mantenimiento: Centrífuga'), findsOneWidget);
     expect(find.textContaining('Mantenimiento · Realizado'), findsOneWidget);
     expect(
@@ -84,6 +89,11 @@ void main() {
     );
     expect(find.textContaining('00:00 -08:00'), findsNothing);
 
+    await tester.scrollUntilVisible(
+      find.text('Siguiente'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Siguiente'));
     await pumpNetwork(tester);
     expect(find.text('Pendiente siguiente'), findsOneWidget);

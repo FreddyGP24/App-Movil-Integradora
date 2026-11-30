@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../core/app_theme.dart';
+import '../widgets/workspace.dart';
 import '../services/app_controller.dart';
 import '../widgets/common.dart';
 
@@ -28,7 +30,19 @@ class _LaboratoryScreenState extends State<LaboratoryScreen> {
     body: ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        Text(widget.controller.user!.name),
+        WorkspaceHeading(
+          title: 'Hola, ${widget.controller.user!.name}',
+          subtitle: 'Tu espacio de trabajo comienza aquí.',
+          icon: Icons.domain_outlined,
+          eyebrow: 'SELECCIÓN DE LABORATORIO',
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Selecciona el laboratorio con el que vas a trabajar.',
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium?.copyWith(color: AppTheme.muted),
+        ),
         const SizedBox(height: 16),
         if (widget.controller.sessionMessage != null)
           Text(widget.controller.sessionMessage!),

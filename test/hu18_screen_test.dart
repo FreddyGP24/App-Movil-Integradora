@@ -208,7 +208,11 @@ void main() {
     (tester) async {
       await show(tester, small: true);
       await tester.scrollUntilVisible(
-        find.byType(TextFormField).first,
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is TextFormField &&
+              widget.key.toString().contains('numero-1'),
+        ),
         200,
         scrollable: find.byType(Scrollable).first,
       );

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../widgets/workspace.dart';
 
 import '../models/order_consultation.dart';
 import '../models/result_draft.dart';
@@ -179,7 +180,6 @@ class _CaptureResultsScreenState extends State<CaptureResultsScreen> {
         '${field.name}${field.unit == null ? '' : ' (${field.unit})'}';
     final decoration = InputDecoration(
       labelText: label,
-      border: const OutlineInputBorder(),
       errorText: editor.fieldError(field),
       errorMaxLines: 4,
       helperText: field.required
@@ -278,6 +278,13 @@ class _CaptureResultsScreenState extends State<CaptureResultsScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        const WorkspaceHeading(
+          title: 'Captura de resultados',
+          subtitle:
+              'Completa los valores y revísalos antes de guardar el borrador.',
+          icon: Icons.edit_note_outlined,
+          eyebrow: 'ÁREA DE CAPTURA',
+        ),
         _identity(draft),
         if (draft.reason != null)
           Padding(padding: const EdgeInsets.all(8), child: Text(draft.reason!)),
@@ -309,11 +316,23 @@ class _CaptureResultsScreenState extends State<CaptureResultsScreen> {
               'Guarda o resuelve tu captura manual antes de abrir la foto con IA.',
             ),
         ],
-        for (final study in draft.studies) ...[
-          const SizedBox(height: 20),
-          Text(study.name, style: Theme.of(context).textTheme.titleLarge),
-          for (final field in study.fields) _field(field),
-        ],
+        for (final study in draft.studies)
+          Card(
+            key: ValueKey('draft-study-${study.id}'),
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SectionHeading(
+                    study.name,
+                    subtitle: 'Valores e intervalos de referencia del estudio.',
+                  ),
+                  for (final field in study.fields) _field(field),
+                ],
+              ),
+            ),
+          ),
         if (editor.error != null)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),

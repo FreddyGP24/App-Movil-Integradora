@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../core/access_profile.dart';
+import '../core/app_theme.dart';
 import '../services/api_client.dart';
 import '../services/app_controller.dart';
 import '../services/secure_store.dart';
@@ -72,6 +73,13 @@ class _OwnerAdministrationScreenState extends State<OwnerAdministrationScreen> {
           icon: const Icon(Icons.arrow_back),
         ),
         title: const Text('Administración del dueño'),
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(4),
+          child: ColoredBox(
+            color: AppTheme.teal,
+            child: SizedBox(height: 3, width: double.infinity),
+          ),
+        ),
       ),
       body: _leaving
           ? const Center(child: CircularProgressIndicator())

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../widgets/workspace.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../models/order_consultation.dart';
@@ -396,7 +397,12 @@ class _SampleScannerScreenState extends State<SampleScannerScreen>
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                Text('Laboratorio: ${widget.controller.user!.laboratory}'),
+                WorkspaceHeading(
+                  title: 'Identificar una muestra',
+                  subtitle: widget.controller.user!.laboratory,
+                  icon: Icons.qr_code_scanner,
+                  eyebrow: 'LECTURA DE ETIQUETA',
+                ),
                 const SizedBox(height: 12),
                 const Text(
                   'Usaremos la cámara para leer el código de barras de la etiqueta. '
@@ -477,6 +483,10 @@ class _SampleScannerScreenState extends State<SampleScannerScreen>
                     ),
                   ),
                 const SizedBox(height: 16),
+                const SectionHeading(
+                  'Ingreso manual',
+                  subtitle: 'Una alternativa cuando no puedes usar la cámara.',
+                ),
                 TextField(
                   key: const Key('sample-code-input'),
                   controller: _manual,

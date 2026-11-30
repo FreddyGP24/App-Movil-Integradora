@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/workspace.dart';
 import '../models/order_consultation.dart';
 import '../services/app_controller.dart';
 import '../services/order_actions.dart';
@@ -37,20 +38,24 @@ class OrderDetailScreen extends StatelessWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16),
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    order.summary.folio,
-                    key: const Key('order-folio'),
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                ),
-                StatusChip(status: order.summary.status),
-              ],
+            WorkspaceHeading(
+              title: order.summary.folio,
+              titleKey: const Key('order-folio'),
+              subtitle: order.summary.createdAt.toLocal().toString().substring(
+                0,
+                16,
+              ),
+              icon: Icons.receipt_long_outlined,
+              eyebrow: 'RESUMEN DE LA ORDEN',
             ),
-            Text(order.summary.createdAt.toLocal().toString().substring(0, 16)),
-            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: StatusChip(status: order.summary.status),
+            ),
+            const SectionHeading(
+              'Paciente',
+              subtitle: 'Verifica la identidad antes de continuar.',
+            ),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -75,7 +80,10 @@ class OrderDetailScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            Text('Estudios', style: Theme.of(context).textTheme.titleLarge),
+            const SectionHeading(
+              'Estudios',
+              subtitle: 'Pruebas solicitadas para esta orden.',
+            ),
             if (order.studies.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(12),
@@ -85,6 +93,7 @@ class OrderDetailScreen extends StatelessWidget {
               Card(
                 child: ListTile(
                   key: ValueKey('study-${study.detailId}'),
+                  leading: const WorkspaceIcon(icon: Icons.science_outlined),
                   title: Text(study.name),
                   subtitle: study.code == null ? null : Text(study.code!),
                 ),
@@ -124,6 +133,9 @@ class OrderDetailScreen extends StatelessWidget {
               Card(
                 child: ListTile(
                   key: ValueKey('sample-${sample.id}'),
+                  leading: const WorkspaceIcon(
+                    icon: Icons.inventory_2_outlined,
+                  ),
                   title: Text(sample.code),
                   subtitle: Text(
                     '${sample.type ?? 'Tipo sin registrar'} · ${sample.container ?? 'Recipiente sin registrar'}',
@@ -157,7 +169,11 @@ class OrderDetailScreen extends StatelessWidget {
                   OrderAction.report,
                 )) ...[
               const SizedBox(height: 16),
-              Text('Acciones', style: Theme.of(context).textTheme.titleLarge),
+              const SectionHeading(
+                'Acciones',
+                subtitle:
+                    'Herramientas disponibles según el estado de la orden.',
+              ),
               const Text(
                 'Se abrirá la página segura del laboratorio. Inicia sesión allí si se solicita.',
               ),

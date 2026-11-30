@@ -72,6 +72,11 @@ class FakeScannerPlatform extends MobileScannerPlatform {
 }
 
 Future<void> tap(WidgetTester tester, Finder finder) async {
+  await tester.scrollUntilVisible(
+    finder,
+    200,
+    scrollable: find.byType(Scrollable).first,
+  );
   await tester.ensureVisible(finder);
   await tester.tap(finder);
 }

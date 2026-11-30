@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/workspace.dart';
 
 import '../models/report_catalog.dart';
 import '../services/app_controller.dart';
@@ -33,7 +34,12 @@ class ReportVersionsScreen extends StatelessWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16),
           children: [
-            Text(orderFolio, style: Theme.of(context).textTheme.titleLarge),
+            WorkspaceHeading(
+              title: orderFolio,
+              subtitle: 'Estado, firma e historial de documentos liberados.',
+              icon: Icons.history_outlined,
+              eyebrow: 'REPORTES DEL LABORATORIO',
+            ),
             const SizedBox(height: 12),
             Card(
               child: ListTile(
@@ -43,8 +49,11 @@ class ReportVersionsScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
+            const SectionHeading('Historial de versiones'),
             if (catalog.versions.isEmpty)
-              const Text('Todavía no hay versiones PDF liberadas.'),
+              const WorkspaceNotice(
+                message: 'Todavía no hay versiones PDF liberadas.',
+              ),
             for (final version in catalog.versions)
               Card(
                 child: ListTile(

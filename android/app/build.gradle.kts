@@ -31,6 +31,7 @@ android {
                 applicationIdSuffix = ".tt04qa"
                 versionNameSuffix = "-tt04qa"
             } else if (providers.gradleProperty("hu25Acceptance").orNull == "true") {
+                manifestPlaceholders["appLabel"] = "LIDIA QA"
                 applicationIdSuffix = ".hu25qa"
                 versionNameSuffix = "-hu25qa"
             }

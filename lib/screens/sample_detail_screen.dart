@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/workspace.dart';
 import '../models/order_consultation.dart';
 import '../services/app_controller.dart';
 import '../services/order_actions.dart';
@@ -44,10 +45,12 @@ class SampleDetailScreen extends StatelessWidget {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(16),
             children: [
-              Text(
-                sample.code,
-                key: const Key('sample-code'),
-                style: Theme.of(context).textTheme.headlineSmall,
+              WorkspaceHeading(
+                title: sample.code,
+                titleKey: const Key('sample-code'),
+                subtitle: 'Identificación, trazabilidad y estudios asociados.',
+                icon: Icons.inventory_2_outlined,
+                eyebrow: 'FICHA DE LA MUESTRA',
               ),
               Align(
                 alignment: Alignment.centerLeft,
@@ -64,6 +67,7 @@ class SampleDetailScreen extends StatelessWidget {
                 const Text(
                   'La orden contiene una muestra rechazada. La captura está bloqueada.',
                 ),
+              const SectionHeading('Paciente y orden'),
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -106,10 +110,7 @@ class SampleDetailScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              Text(
-                'Estudios asociados',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
+              const SectionHeading('Estudios asociados'),
               if (sample.studies.isEmpty)
                 const Text('Sin estudios asociados a este recipiente.'),
               for (final study in sample.studies)

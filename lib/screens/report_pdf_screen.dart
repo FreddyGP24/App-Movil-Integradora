@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import '../widgets/workspace.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import '../models/report_catalog.dart';
@@ -146,36 +147,53 @@ class _ReportPdfScreenState extends State<ReportPdfScreen> {
           ),
       ],
     ),
-    body: !_valid
-        ? const Center(
-            child: Text(
-              'El laboratorio o la sesión cambió. Vuelve al listado para consultar.',
-              textAlign: TextAlign.center,
-            ),
-          )
-        : _loading
-        ? const Center(child: CircularProgressIndicator())
-        : _error != null
-        ? Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(_error!, textAlign: TextAlign.center),
-                const SizedBox(height: 12),
-                FilledButton(
-                  onPressed: _load,
-                  child: const Text('Solicitar nuevo acceso'),
-                ),
-              ],
-            ),
-          )
-        : PdfViewer(
-            ReportPdfDocument(
-              _bytes!,
-              version: widget.version,
-              accessScope: _documentScope,
-            ),
-            key: ValueKey(widget.version.id),
+    body: Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: WorkspaceNotice(
+            message:
+                '${widget.orderFolio ?? 'Reporte'} · Versión ${widget.version.number}',
+            icon: Icons.picture_as_pdf_outlined,
           ),
+        ),
+        Expanded(
+          child: !_valid
+              ? const Center(
+                  child: Text(
+                    'El laboratorio o la sesión cambió. Vuelve al listado para consultar.',
+                    textAlign: TextAlign.center,
+                  ),
+                )
+              : _loading
+              ? const Center(child: CircularProgressIndicator())
+              : _error != null
+              ? Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        WorkspaceNotice(message: _error!),
+                        const SizedBox(height: 12),
+                        FilledButton(
+                          onPressed: _load,
+                          child: const Text('Solicitar nuevo acceso'),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : PdfViewer(
+                  ReportPdfDocument(
+                    _bytes!,
+                    version: widget.version,
+                    accessScope: _documentScope,
+                  ),
+                  key: ValueKey(widget.version.id),
+                ),
+        ),
+      ],
+    ),
   );
 }
