@@ -90,6 +90,56 @@ void main() {
     expect(find.text('Preparar bitácora'), findsNothing);
   });
 
+  testWidgets('actualiza los avisos y descarta los de otro laboratorio', (
+    tester,
+  ) async {
+    final h = auth.Harness();
+    await tester.runAsync(() => listing.ready(h));
+    var due = false;
+    var responseTenant = 'a';
+    h.server.handler = (request) {
+      if (request.path == '/agenda') return Future.value(auth.json(agenda()));
+      if (request.path != '/agenda/avisos') return null;
+      expect(request.headers['X-Tenant-Id'], 'a');
+      return Future.value(
+        auth.json({
+          'data': [
+            if (due)
+              {
+                'titulo': 'Cita clínica',
+                'inicio_local': '01/12/2026 10:30 -08:00',
+              },
+          ],
+          'meta': {'tenant_id': responseTenant},
+        }),
+      );
+    };
+
+    await tester.pumpWidget(
+      MaterialApp(home: HomeScreen(controller: h.controller)),
+    );
+    await pumpNetwork(tester);
+    final visibleBadge = find.byWidgetPredicate(
+      (widget) => widget is Badge && widget.isLabelVisible,
+    );
+    expect(visibleBadge, findsNothing);
+    due = true;
+    await tester.pump(const Duration(seconds: 30));
+    await pumpNetwork(tester);
+    expect(visibleBadge, findsOneWidget);
+
+    await tester.tap(find.text('Agenda'));
+    await pumpNetwork(tester);
+    expect(find.text('Avisos de agenda'), findsOneWidget);
+    expect(find.text('Comienza 01/12/2026 10:30 -08:00'), findsOneWidget);
+
+    responseTenant = 'b';
+    await tester.pump(const Duration(seconds: 30));
+    await pumpNetwork(tester);
+    expect(visibleBadge, findsNothing);
+    expect(find.text('Avisos de agenda'), findsNothing);
+  });
+
   test(
     'envía el periodo y rechaza una respuesta de otro laboratorio',
     () async {

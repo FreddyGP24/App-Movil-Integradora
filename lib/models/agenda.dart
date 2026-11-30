@@ -1,3 +1,15 @@
+class AgendaReminder {
+  const AgendaReminder({required this.title, required this.localStart});
+
+  factory AgendaReminder.fromJson(Map<String, dynamic> json) => AgendaReminder(
+    title: json['titulo'] as String,
+    localStart: json['inicio_local'] as String,
+  );
+
+  final String title;
+  final String localStart;
+}
+
 class AgendaActivity {
   const AgendaActivity({
     required this.title,

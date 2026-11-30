@@ -5,9 +5,14 @@ import '../services/app_controller.dart';
 import '../widgets/laboratory_query.dart';
 
 class AgendaScreen extends StatefulWidget {
-  const AgendaScreen({super.key, required this.controller});
+  const AgendaScreen({
+    super.key,
+    required this.controller,
+    this.reminders = const [],
+  });
 
   final AppController controller;
+  final List<AgendaReminder> reminders;
 
   @override
   State<AgendaScreen> createState() => _AgendaScreenState();
@@ -107,6 +112,26 @@ class _AgendaScreenState extends State<AgendaScreen> {
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
                   children: [
+                    if (widget.reminders.isNotEmpty) ...[
+                      Semantics(
+                        header: true,
+                        liveRegion: true,
+                        child: Text(
+                          'Avisos de agenda',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ),
+                      for (final reminder in widget.reminders)
+                        Card(
+                          color: Theme.of(context).colorScheme.primaryContainer,
+                          child: ListTile(
+                            leading: const Icon(Icons.notifications_active),
+                            title: Text(reminder.title),
+                            subtitle: Text('Comienza ${reminder.localStart}'),
+                          ),
+                        ),
+                      const SizedBox(height: 16),
+                    ],
                     Text('${result.laboratory} · ${result.zone}'),
                     Text(
                       result.from == result.to

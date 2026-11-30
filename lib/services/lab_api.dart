@@ -41,6 +41,23 @@ class LabApi {
     }
   }
 
+  Future<List<AgendaReminder>> agendaReminders({
+    required String laboratoryId,
+  }) async {
+    final response = await _client.get('/agenda/avisos');
+    try {
+      final meta = response['meta'] as Map<String, dynamic>;
+      if (meta['tenant_id'] != laboratoryId) {
+        throw ApiException('Los avisos no corresponden al laboratorio activo.');
+      }
+      return (response['data'] as List<dynamic>)
+          .map((item) => AgendaReminder.fromJson(item as Map<String, dynamic>))
+          .toList(growable: false);
+    } on TypeError {
+      throw ApiException('El servidor devolvió avisos inválidos.');
+    }
+  }
+
   Future<List<Patient>> patients({String query = ''}) async {
     return (await _collection(
       '/pacientes',
