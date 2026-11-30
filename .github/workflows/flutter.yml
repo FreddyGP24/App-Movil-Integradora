@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, 'fix/TT-03.05-*', 'fix/HU-05']
   pull_request:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
