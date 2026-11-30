@@ -183,7 +183,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         Text(
                           'Órdenes',
                           style: Theme.of(context).textTheme.headlineMedium
-                              ?.copyWith(fontWeight: FontWeight.w900),
+                              ?.copyWith(fontWeight: FontWeight.w700),
                         ),
                         Text(widget.controller.user?.laboratory ?? ''),
                       ],

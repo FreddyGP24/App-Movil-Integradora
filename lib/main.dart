@@ -77,11 +77,26 @@ class _LabFlowAppState extends State<LabFlowApp> with WidgetsBindingObserver {
                         ),
                         child: SizedBox(
                           width: double.infinity,
-                          child: Text(
-                            'Laboratorio activo: ${controller.user!.laboratory}',
-                            key: const Key('active-laboratory'),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.domain_outlined,
+                                size: 18,
+                                color: AppTheme.teal,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Laboratorio activo: ${controller.user!.laboratory}',
+                                  key: const Key('active-laboratory'),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),

@@ -42,7 +42,7 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
           ? const EmptyState(icon: Icons.error_outline, title: 'No disponible', message: 'No se pudo cargar el paciente.')
           : RefreshIndicator(onRefresh: _load, child: ListView(padding: const EdgeInsets.all(16), children: [
               Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(_patient!.fullName, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+                Text(_patient!.fullName, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 8),
                 Text('${_patient!.age} años · ${_patient!.gender} · Nacimiento ${_patient!.birthDate}'),
                 if (_patient!.email != null) Text(_patient!.email!),

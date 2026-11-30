@@ -17,6 +17,7 @@ android {
 
     defaultConfig {
         applicationId = "com.lidia.labflow_mobile"
+        manifestPlaceholders["applicationLabel"] = "LIDIA LabFlow"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
@@ -27,6 +28,7 @@ android {
         debug {
             if (providers.gradleProperty("hu25Acceptance").orNull == "true") {
                 applicationIdSuffix = ".hu25qa"
+                manifestPlaceholders["applicationLabel"] = "LIDIA QA"
                 versionNameSuffix = "-hu25qa"
             }
         }

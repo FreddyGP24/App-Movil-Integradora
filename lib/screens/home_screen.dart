@@ -76,7 +76,7 @@ class _Profile extends StatelessWidget {
             'Mi perfil',
             style: Theme.of(
               context,
-            ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w900),
+            ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 20),
           Card(

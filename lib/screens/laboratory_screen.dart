@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/app_controller.dart';
 import '../widgets/common.dart';
+import '../core/app_theme.dart';
 
 class LaboratoryScreen extends StatefulWidget {
   const LaboratoryScreen({super.key, required this.controller});
@@ -28,7 +29,17 @@ class _LaboratoryScreenState extends State<LaboratoryScreen> {
     body: ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        Text(widget.controller.user!.name),
+        Text(
+          'Hola, ${widget.controller.user!.name}',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Selecciona el laboratorio con el que vas a trabajar.',
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium?.copyWith(color: AppTheme.muted),
+        ),
         const SizedBox(height: 16),
         if (widget.controller.sessionMessage != null)
           Text(widget.controller.sessionMessage!),
@@ -39,6 +50,15 @@ class _LaboratoryScreenState extends State<LaboratoryScreen> {
         for (final lab in widget.controller.laboratories)
           Card(
             child: ListTile(
+              leading: Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: AppTheme.teal.withValues(alpha: .08),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Icon(Icons.domain_outlined, color: AppTheme.teal),
+              ),
               title: Text(lab.name),
               subtitle: Text(lab.role),
               trailing: const Icon(Icons.chevron_right),

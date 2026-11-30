@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
+  <rect width="108" height="108" rx="24" fill="#0F766E"/>
+  <!-- Existing LIDIA monogram, from web components/lidia-mark.blade.php. -->
+  <g transform="translate(18 18) scale(2.25)" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 5v17a5 5 0 0 0 5 5h9M16 5v13a2 2 0 0 0 2 2h5M22 5v7"/>
+  </g>
+</svg>

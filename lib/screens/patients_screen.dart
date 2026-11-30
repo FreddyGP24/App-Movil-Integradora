@@ -47,7 +47,7 @@ class _PatientsScreenState extends State<PatientsScreen> {
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Pacientes', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w900)),
+          Text('Pacientes', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
           const Text('Consulta sus órdenes, reportes y observaciones.', style: TextStyle(color: Color(0xFF64748B))),
           const SizedBox(height: 16),
