@@ -406,7 +406,7 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
         if (editor.draft!.reason != null) Text(editor.draft!.reason!),
         const WorkspaceNotice(
           message:
-              'Piloto con datos ficticios. La IA propone; revisa cada campo. Sólo las decisiones confirmadas se guardan en el borrador.',
+              'La IA propone valores para tu revisión. Verifica cada campo; sólo las decisiones confirmadas se guardan en el borrador.',
         ),
         if (editor.canPrepare) ...[
           const Text(
@@ -439,7 +439,7 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
               key: const Key('ai-fictitious'),
               contentPadding: EdgeInsets.zero,
               title: const Text(
-                'Confirmo que es una imagen ficticia y que no hay identificadores visibles.',
+                'Confirmo que la imagen no contiene datos de personas reales ni identificadores visibles.',
               ),
               value: editor.fictitiousConfirmed,
               onChanged: picking

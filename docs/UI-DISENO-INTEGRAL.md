@@ -23,11 +23,19 @@ Se conserva la paleta verde petróleo `#0F766E`, azul oscuro `#172033` y fondo `
 
 ## Validación
 
-- `flutter test --no-pub`: **290 correctas / 11 opcionales de backend real omitidas**.
+- `flutter test --no-pub`: **294 correctas / 11 opcionales de backend real omitidas**.
 - La matriz visual ejecuta 36 recorridos: 18 vistas/estados en 390 × 844 y en 320 × 568 con texto ampliado al 160 %. Recorre contenido desplazable y cancela la invitación sin enviar correo ni modificar datos clínicos.
 - Se conserva y pasa la regresión TT-07 que comprueba el foco al escribir varios dígitos y el guardado posterior.
 - `flutter analyze --no-pub --no-fatal-infos lib test integration_test test_driver tool`: sin errores ni advertencias. Permanece un aviso informativo previo de `localeId` en el servicio de dictado.
 - Dependencias restauradas con `--offline --enforce-lockfile`, sin cambiar versiones.
+
+## Transiciones y textos de la interfaz
+
+Las secciones, encabezados, fichas, avisos y estados vacíos tienen entradas breves de 240 ms con fundido y desplazamiento. El cambio de pestaña conserva el `IndexedStack`, las búsquedas y los formularios. Las rutas conservan su transición compartida y los diálogos las transiciones de Material. Las animaciones terminan, se liberan al cerrar la vista y se omiten con movimiento reducido. Nunca se conserva una copia visible del laboratorio anterior durante una transición.
+
+Cuatro pruebas adicionales comprueban el final de la animación, conservación del foco y texto, movimiento reducido, eliminación inmediata del contenido anterior y cierre durante la entrada.
+
+Se retiraron las leyendas de piloto de la interfaz de IA. La confirmación se expresa como ausencia de datos de personas reales e identificadores visibles; conserva el requisito vigente del servidor. Los nombres y la identificación de los registros de prueba recibidos del backend se conservan, al igual que el contrato de procesamiento de IA.
 
 ## Integración y distribución
 

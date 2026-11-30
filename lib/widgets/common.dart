@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/api_client.dart';
 import '../core/app_theme.dart';
+import 'workspace_motion.dart';
 
 void showApiError(BuildContext context, Object error) {
   final message = error is ApiException
@@ -22,39 +23,41 @@ class EmptyState extends StatelessWidget {
   final String title;
   final String message;
   @override
-  Widget build(BuildContext context) => Center(
-    child: SingleChildScrollView(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 84,
-              height: 84,
-              decoration: BoxDecoration(
-                color: AppTheme.teal.withValues(alpha: .08),
-                borderRadius: BorderRadius.circular(26),
+  Widget build(BuildContext context) => WorkspaceReveal(
+    child: Center(
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 84,
+                height: 84,
+                decoration: BoxDecoration(
+                  color: AppTheme.teal.withValues(alpha: .08),
+                  borderRadius: BorderRadius.circular(26),
+                ),
+                child: Icon(icon, size: 38, color: AppTheme.teal),
               ),
-              child: Icon(icon, size: 38, color: AppTheme.teal),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              title,
-              style: Theme.of(
-                context,
-              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              message,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: AppTheme.muted),
-              textAlign: TextAlign.center,
-            ),
-          ],
+              const SizedBox(height: 20),
+              Text(
+                title,
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                message,
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(color: AppTheme.muted),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
         ),
       ),
     ),

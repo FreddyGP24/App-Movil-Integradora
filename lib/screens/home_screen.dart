@@ -112,9 +112,11 @@ class _HomeScreenState extends State<HomeScreen> {
     ];
     return Scaffold(
       body: WorkspaceBody(
+        motionKey: _index,
         child: IndexedStack(index: _index, children: pages),
       ),
       bottomNavigationBar: NavigationBar(
+        animationDuration: const Duration(milliseconds: 240),
         selectedIndex: _index,
         onDestinationSelected: (value) => setState(() => _index = value),
         destinations: [
