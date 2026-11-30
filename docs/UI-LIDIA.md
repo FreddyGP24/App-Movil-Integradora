@@ -35,4 +35,12 @@ Implementación visual: `8eb36e7`. Candidata local `8b13f13` combina estos estil
 
 El APK debug se compiló contra `https://labflow-saas-preproduction.up.railway.app/api/v1`, con entorno staging. Paquete `com.lidia.labflow_mobile.hu25qa`, nombre **LIDIA QA**, versión `1.0.0-lidia.estilos-hu25qa`. SHA-256 `312c625a69048fa07c4f3dbfd63abd3884549e1f84fb15a736654727fd98c750`; 212471149 bytes. La firma coincide con la APK QA anterior y se actualizó con `adb install -r`, sin desinstalar ni borrar datos.
 
-En realme RMX5566 / Android 16 se comprobó la pantalla completa de acceso y el icono de LIDIA en Información de la aplicación. Se dejó LIDIA QA abierta en el login. No se inició sesión con cuentas reales ni se acredita aquí Google, correo o recorrido clínico autenticado. Las capturas locales están fuera de Git. Los cambios de estilos permanecen en su rama local; los PR 19 y 53 de HU-43 siguen independientes y con CI aprobada.
+En realme RMX5566 / Android 16 se comprobó la pantalla completa de acceso y el icono de LIDIA en Información de la aplicación. Se dejó LIDIA QA abierta en el login. No se inició sesión con cuentas reales ni se acredita aquí Google, correo o recorrido clínico autenticado. Las capturas locales están fuera de Git.
+
+## Entrega para Freddy
+
+Estilos: https://github.com/FreddyGP24/App-Movil-Integradora/pull/20, con revisión solicitada a FreddyGP24. Su base temporal es HU-43 móvil, PR 19; integrar esa dependencia primero y retargetear el PR visual a main. HU-43 backend conserva su PR 53 en BrayanLopezY/labflow-saas. La candidata combinada con TT-07 tiene su propia evidencia y no sustituye la revisión de cada PR.
+
+El usuario encargó a Freddy la firma y publicación final. Para actualizar la aplicación normal usar el paquete `com.lidia.labflow_mobile`, el servidor HTTPS de producción y `API_ENVIRONMENT=production`, sin `--android-project-arg=hu25Acceptance=true`. Mantener la configuración pública de Google e incrementar versionCode. Firmar con la clave original: certificado SHA-1 `894b104de5c7c22a06a0bc7c83a0d147b23e746c`. La firma de la APK QA es distinta y no sirve para actualizar la app normal.
+
+No desinstalar la app normal para resolver una firma incompatible. No versionar keystore, contraseñas, `.env` o configuración local de Google. Aplicar y comprobar el backend HU-43 y su migración antes de publicar una APK que exponga la administración del dueño. Las cuentas de producción y preproducción se administran por separado. Estos PR no constituyen un despliegue a producción ni el cierre completo de HU-43.
