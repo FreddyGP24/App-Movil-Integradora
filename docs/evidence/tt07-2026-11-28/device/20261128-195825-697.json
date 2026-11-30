@@ -1,0 +1,146 @@
+[
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Back",
+    "hint": "",
+    "bounds": "[7,216][88,298]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Detalle de la orden",
+    "hint": "",
+    "bounds": "[122,233][429,281]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "ORD-000001",
+    "hint": "",
+    "bounds": "[27,332][693,413]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Completado",
+    "hint": "",
+    "bounds": "[496,332][693,413]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "2026-11-28 19:49",
+    "hint": "",
+    "bounds": "[27,413][693,447]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Paciente ficticio TT07\nPaciente PAC-000001\nNacimiento: 1990-01-01 · Otro\nMédico referente: Sin registrar",
+    "hint": "",
+    "bounds": "[27,468][693,685]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Estudios",
+    "hint": "",
+    "bounds": "[27,712][693,760]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Estudio ficticio TT07",
+    "hint": "",
+    "bounds": "[27,760][693,869]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Recipientes",
+    "hint": "",
+    "bounds": "[27,896][693,978]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Actualizar recipientes",
+    "hint": "",
+    "bounds": "[611,896][693,978]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Aún no hay recipientes registrados.\nLos requisitos del catálogo se registran para cada orden desde «Preparar recipientes» en la web. Después actualiza esta sección.",
+    "hint": "",
+    "bounds": "[27,978][693,1168]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Acciones",
+    "hint": "",
+    "bounds": "[27,1195][693,1243]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Se abrirá la página segura del laboratorio. Inicia sesión allí si se solicita.",
+    "hint": "",
+    "bounds": "[27,1243][693,1311]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Abrir reporte",
+    "hint": "",
+    "bounds": "[27,1311][693,1392]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Ver estado y versiones del reporte",
+    "hint": "",
+    "bounds": "[27,1392][693,1474]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Actualizar orden",
+    "hint": "",
+    "bounds": "[27,1494][693,1570]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  }
+]

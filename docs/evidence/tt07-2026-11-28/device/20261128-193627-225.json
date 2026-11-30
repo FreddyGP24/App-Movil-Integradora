@@ -1,0 +1,67 @@
+[
+  {
+    "label": "Back",
+    "hint": "",
+    "bounds": "[7,216][88,298]"
+  },
+  {
+    "label": "Capturar resultados",
+    "hint": "",
+    "bounds": "[122,233][450,281]"
+  },
+  {
+    "label": "Paciente ficticio A\nPaciente PAC-000001\nOrden ORD-000006\nMuestra FICTICIA-HU21-005\nRecipiente: Tubo ficticio HU21 · recibida\nBorrador · revisión 0",
+    "hint": "",
+    "bounds": "[27,332][693,617]"
+  },
+  {
+    "label": "Capturar desde foto con IA",
+    "hint": "",
+    "bounds": "[27,617][693,699]"
+  },
+  {
+    "label": "Glucosa ficticia A",
+    "hint": "",
+    "bounds": "[27,733][693,780]"
+  },
+  {
+    "label": "",
+    "hint": "Glucosa ficticia (mg/dL)",
+    "bounds": "[27,780][693,971]"
+  },
+  {
+    "label": "Requerido para liberar; puede quedar pendiente en el borrador.",
+    "hint": "",
+    "bounds": "[54,899][579,954]"
+  },
+  {
+    "label": "255 characters remaining",
+    "hint": "",
+    "bounds": "[606,899][666,927]"
+  },
+  {
+    "label": "",
+    "hint": "Observación ficticia HU21",
+    "bounds": "[27,971][693,1134]"
+  },
+  {
+    "label": "255 characters remaining",
+    "hint": "",
+    "bounds": "[606,1090][666,1117]"
+  },
+  {
+    "label": "Selección ficticia HU21\nPendiente",
+    "hint": "",
+    "bounds": "[27,1134][693,1263]"
+  },
+  {
+    "label": "Revisar captura",
+    "hint": "",
+    "bounds": "[27,1263][693,1345]"
+  },
+  {
+    "label": "Volver para cambiar de muestra",
+    "hint": "",
+    "bounds": "[27,1345][693,1426]"
+  }
+]

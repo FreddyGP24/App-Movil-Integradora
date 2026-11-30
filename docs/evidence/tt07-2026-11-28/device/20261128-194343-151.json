@@ -1,0 +1,82 @@
+[
+  {
+    "label": "Back",
+    "hint": "",
+    "bounds": "[7,216][88,298]"
+  },
+  {
+    "label": "Foto y revisión de IA",
+    "hint": "",
+    "bounds": "[122,233][454,281]"
+  },
+  {
+    "label": "Selección ficticia HU21\nLectura: Negativo\nPropuesta: Negativo · Unidad leída: Ausente\nUnidad del estudio: Sin unidad\nBorrador actual: Pendiente\nValor revisado\nNegativo",
+    "hint": "",
+    "bounds": "[27,304][693,530]"
+  },
+  {
+    "label": "Aceptar valor",
+    "hint": "",
+    "bounds": "[61,332][266,414]"
+  },
+  {
+    "label": "Descartar",
+    "hint": "",
+    "bounds": "[280,332][446,414]"
+  },
+  {
+    "label": "Pendiente",
+    "hint": "",
+    "bounds": "[61,414][263,496]"
+  },
+  {
+    "label": "",
+    "hint": "Glucosa ficticia\nLectura: 80 mg/dL\nPropuesta: 80 · Unidad leída: mg/dL\nUnidad del estudio: mg/dL\nBorrador actual: 8\nValor revisado",
+    "bounds": "[27,530][693,1080]"
+  },
+  {
+    "label": "253 characters remaining",
+    "hint": "",
+    "bounds": "[573,856][632,883]"
+  },
+  {
+    "label": "Aceptar valor",
+    "hint": "",
+    "bounds": "[61,883][266,965]"
+  },
+  {
+    "label": "Descartar",
+    "hint": "",
+    "bounds": "[280,883][446,965]"
+  },
+  {
+    "label": "Pendiente",
+    "hint": "",
+    "bounds": "[61,965][263,1046]"
+  },
+  {
+    "label": "Confirmo paciente, orden, muestra y las decisiones elegidas.",
+    "hint": "",
+    "bounds": "[27,1080][693,1189]"
+  },
+  {
+    "label": "Guardar borrador",
+    "hint": "",
+    "bounds": "[27,1189][693,1271]"
+  },
+  {
+    "label": "Confirma paciente, orden, muestra y los valores finales para guardar.",
+    "hint": "",
+    "bounds": "[27,1271][693,1339]"
+  },
+  {
+    "label": "Descartar captura",
+    "hint": "",
+    "bounds": "[27,1339][693,1420]"
+  },
+  {
+    "label": "Volver a captura manual",
+    "hint": "",
+    "bounds": "[27,1420][693,1502]"
+  }
+]

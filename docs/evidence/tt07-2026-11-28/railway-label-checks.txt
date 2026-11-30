@@ -1,0 +1,8 @@
+{"check":"web_login_redirects_to_authorized_area","status":302,"success":true}
+{"check":"web_fictional_lab_available","status":200,"success":true}
+{"check":"web_select_fictional_lab","status":302,"success":true}
+{"check":"web_existing_tt07_marker","status":200,"success":true}
+{"check":"web_sample_identity_before_print","status":200,"success":true}
+{"check":"railway_label_pdf_generated","status":200,"success":true}
+{"sample_code":"M-1300F9EEC2664DDB9EB0FD689D24DB54","check":"fictional_label_saved","physical_print_confirmed":false}
+{"check":"web_session_closed","status":302,"success":true}

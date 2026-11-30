@@ -1,0 +1,28 @@
+00:00 +0: loading C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart
+00:00 +0: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16 campo manual e identidad caben en pantalla pequeña con teclado
+00:01 +1: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16 campo manual e identidad caben en pantalla pequeña con teclado
+00:01 +2: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16 campo manual e identidad caben en pantalla pequeña con teclado
+00:01 +3: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16 campo manual e identidad caben en pantalla pequeña con teclado
+00:01 +4: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16 campo manual e identidad caben en pantalla pequeña con teclado
+00:01 +5: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16 campo manual e identidad caben en pantalla pequeña con teclado
+00:01 +6: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16 campo manual e identidad caben en pantalla pequeña con teclado
+00:01 +7: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16 campo manual e identidad caben en pantalla pequeña con teclado
+00:01 +8: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16 campo manual e identidad caben en pantalla pequeña con teclado
+00:01 +9: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16 campo manual e identidad caben en pantalla pequeña con teclado
+00:01 +10: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16.02 permite búsqueda manual sin abrir cámara
+00:02 +11: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: TT-07 tocar las barras solicita enfoque sin resolver otra muestra
+00:02 +12: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16.01 Code 128 libera cámara y permite salir y reabrir
+00:02 +13: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16.01 pausa en segundo plano y al cubrir la ruta
+00:03 +14: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16.01 cerrar durante permiso pendiente serializa la reapertura
+00:03 +15: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16.02 permiso denegado mantiene campo manual y reintento
+00:03 +16: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16.05 lecturas repetidas generan una consulta e identidad
+00:04 +17: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16.04 exige confirmación, revalida y abre una sola pantalla
+00:04 +18: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16.04 revalidar otra identidad exige buscar otra vez
+00:05 +19: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16.04 cambiar el campo descarta la identidad confirmada
+00:05 +20: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16.05 código inválido y ajeno permiten corregir o reintentar
+00:05 +21: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16.03 fallo de red conserva código y permite reintentar
+00:06 +22: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16.04 revocar vigencia durante confirmación bloquea navegación
+00:06 +23: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16.05 desde recipiente no acepta etiqueta de otro recipiente
+00:06 +24: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16.03 cambio de laboratorio elimina datos y respuesta tardía
+00:07 +25: C:/laragon/www/App-Movil-Integradora_V1.0.0.1.3/test/hu16_scanner_test.dart: HU-16 acceso desde Órdenes y cierre al terminar sesión
+00:08 +26: All tests passed!

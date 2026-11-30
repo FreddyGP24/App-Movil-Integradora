@@ -1,0 +1,47 @@
+[
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Compartir reporte",
+    "hint": "",
+    "bounds": "[109,669][611,723]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Orden: ORD-000001\nPaciente: Paciente ficticio TT07\nVersión: 1\n\nCompartirás un enlace protegido con vigencia máxima de cinco minutos. Abrir el menú no confirma la entrega.",
+    "hint": "",
+    "bounds": "[109,750][611,988]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Cancelar",
+    "hint": "",
+    "bounds": "[110,1029][248,1111]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Abrir menú de compartir",
+    "hint": "",
+    "bounds": "[262,1029][611,1111]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Dismiss",
+    "hint": "",
+    "bounds": "[0,135][720,1570]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  }
+]

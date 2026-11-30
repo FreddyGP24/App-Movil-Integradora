@@ -1,0 +1,28 @@
+{
+  "laboratory_session_status": "pending_no_lab_accepted",
+  "survey_status": "pending_HU26",
+  "participants": [],
+  "responses": [],
+  "observations": [],
+  "technical_operator_trial": {
+    "operator": "project_owner",
+    "delivery_received": null,
+    "printed_letter_sheet": true,
+    "date": "2026-11-29",
+    "whatsapp_channel_selected": true,
+    "barcode_gun_available": false
+  },
+  "required_session_fields": [
+    "consent_and_session_id",
+    "laboratory_alias",
+    "role",
+    "candidate_commit_and_apk_hash",
+    "task",
+    "observed_result",
+    "assistance_needed",
+    "issue_reproduction",
+    "module_owner",
+    "evidence_reference",
+    "HU26_response_reference"
+  ]
+}

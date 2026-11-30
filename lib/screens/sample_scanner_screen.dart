@@ -7,6 +7,7 @@ import '../models/order_consultation.dart';
 import '../models/sample_resolution.dart';
 import '../services/api_client.dart';
 import '../services/app_controller.dart';
+import '../services/sample_label_photo.dart';
 import '../widgets/common.dart';
 import 'sample_detail_screen.dart';
 
@@ -15,9 +16,11 @@ class SampleScannerScreen extends StatefulWidget {
     super.key,
     required this.controller,
     this.expectedTarget,
+    this.photoReader = const DeviceSampleLabelPhotoReader(),
   });
   final AppController controller;
   final OrderWorkTarget? expectedTarget;
+  final SampleLabelPhotoReader photoReader;
 
   @override
   State<SampleScannerScreen> createState() => _SampleScannerScreenState();
@@ -30,6 +33,7 @@ class _SampleScannerScreenState extends State<SampleScannerScreen>
   final _camera = MobileScannerController(
     autoStart: false,
     facing: CameraFacing.back,
+    cameraResolution: const Size(1920, 1080),
     formats: const [BarcodeFormat.code128],
     returnImage: false,
   );
@@ -39,18 +43,24 @@ class _SampleScannerScreenState extends State<SampleScannerScreen>
   bool _foreground = true, _visible = false, _closing = false;
   bool _cameraRequested = false, _busy = false, _confirmed = false;
   bool _opening = false;
+  bool _photoBusy = false;
+  int _photoRequest = 0;
   int _request = 0;
   String? _code, _cameraError, _lookupError;
   SampleConsultation? _result;
 
-  bool get _validContext =>
+  bool get _samePhotoContext =>
+      mounted &&
+      !_closing &&
       widget.controller.authenticated &&
-      !widget.controller.checkingSession &&
       _tenant != null &&
       _account != null &&
       widget.controller.activeTenantId == _tenant &&
       widget.controller.user?.id == _account &&
       widget.controller.navigationVersion == _navigationVersion;
+
+  bool get _validContext =>
+      _samePhotoContext && !widget.controller.checkingSession;
 
   bool get _shouldRun =>
       mounted &&
@@ -87,6 +97,10 @@ class _SampleScannerScreenState extends State<SampleScannerScreen>
   }
 
   void _contextChanged() {
+    if (!_samePhotoContext) {
+      _photoRequest++;
+      _photoBusy = false;
+    }
     if (!_validContext) {
       _request++;
       _manual.clear();
@@ -116,7 +130,7 @@ class _SampleScannerScreenState extends State<SampleScannerScreen>
     _syncCamera();
   }
 
-  void _enqueue(Future<void> Function() operation) {
+  Future<void> _enqueue(Future<void> Function() operation) {
     final next = (_cameraQueue ?? Future<void>.value()).then((_) async {
       try {
         await operation();
@@ -135,6 +149,7 @@ class _SampleScannerScreenState extends State<SampleScannerScreen>
         if (identical(_cameraQueue, next)) _cameraQueue = null;
       }),
     );
+    return next;
   }
 
   void _syncCamera() {
@@ -163,7 +178,7 @@ class _SampleScannerScreenState extends State<SampleScannerScreen>
   }
 
   void _startCamera() {
-    if (_busy || _opening || !_validContext) return;
+    if (_busy || _photoBusy || _opening || !_validContext) return;
     FocusScope.of(context).unfocus();
     setState(() {
       _cameraRequested = true;
@@ -185,6 +200,43 @@ class _SampleScannerScreenState extends State<SampleScannerScreen>
       if (barcode.format == BarcodeFormat.code128 && barcode.rawValue != null) {
         unawaited(_lookup(barcode.rawValue!));
         return;
+      }
+    }
+  }
+
+  Future<void> _takePhoto() async {
+    if (_busy || _photoBusy || _opening || !_validContext) return;
+    final request = ++_photoRequest;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _photoBusy = true;
+      _cameraRequested = false;
+      _code = null;
+      _result = null;
+      _confirmed = false;
+      _lookupError = null;
+      _cameraError = null;
+      _manual.clear();
+    });
+    try {
+      await _enqueue(() => _camera.stop());
+      if (!_samePhotoContext || request != _photoRequest) return;
+      final code = await widget.photoReader.capture();
+      await widget.controller.revalidateSessionOnResume();
+      if (!_validContext || request != _photoRequest) return;
+      setState(() => _photoBusy = false);
+      if (code != null) await _lookup(code);
+    } catch (error) {
+      if (_samePhotoContext && request == _photoRequest) {
+        setState(() {
+          _lookupError = error is ApiException
+              ? error.message
+              : 'No se pudo leer la foto. Vuelve a tomarla con las barras completas.';
+        });
+      }
+    } finally {
+      if (mounted && request == _photoRequest) {
+        setState(() => _photoBusy = false);
       }
     }
   }
@@ -212,7 +264,7 @@ class _SampleScannerScreenState extends State<SampleScannerScreen>
   }
 
   Future<void> _lookup(String code) async {
-    if (_busy || _opening || !_validContext) return;
+    if (_busy || _photoBusy || _opening || !_validContext) return;
     FocusScope.of(context).unfocus();
     final request = ++_request;
     setState(() {
@@ -313,6 +365,7 @@ class _SampleScannerScreenState extends State<SampleScannerScreen>
   @override
   void dispose() {
     _closing = true;
+    _photoRequest++;
     _request++;
     widget.controller.removeListener(_contextChanged);
     WidgetsBinding.instance.removeObserver(this);
@@ -352,7 +405,9 @@ class _SampleScannerScreenState extends State<SampleScannerScreen>
                 const SizedBox(height: 12),
                 FilledButton.icon(
                   key: const Key('start-sample-camera'),
-                  onPressed: _busy || _opening ? null : _startCamera,
+                  onPressed: _busy || _photoBusy || _opening
+                      ? null
+                      : _startCamera,
                   icon: const Icon(Icons.qr_code_scanner),
                   label: Text(
                     !_cameraRequested
@@ -360,6 +415,18 @@ class _SampleScannerScreenState extends State<SampleScannerScreen>
                         : _cameraError != null
                         ? 'Reintentar cámara'
                         : 'Escanear otra etiqueta',
+                  ),
+                ),
+                OutlinedButton.icon(
+                  key: const Key('capture-sample-photo'),
+                  onPressed: _busy || _photoBusy || _opening
+                      ? null
+                      : _takePhoto,
+                  icon: const Icon(Icons.photo_camera),
+                  label: Text(
+                    _photoBusy
+                        ? 'Leyendo etiqueta...'
+                        : 'Tomar foto de etiqueta',
                   ),
                 ),
                 if (_cameraRequested) ...[
@@ -373,6 +440,7 @@ class _SampleScannerScreenState extends State<SampleScannerScreen>
                         children: [
                           MobileScanner(
                             controller: _camera,
+                            tapToFocus: true,
                             onDetect: _onDetect,
                             onDetectError: (_, _) {
                               if (_shouldRun) {
@@ -412,7 +480,7 @@ class _SampleScannerScreenState extends State<SampleScannerScreen>
                 TextField(
                   key: const Key('sample-code-input'),
                   controller: _manual,
-                  enabled: !_busy && !_opening,
+                  enabled: !_busy && !_photoBusy && !_opening,
                   autocorrect: false,
                   enableSuggestions: false,
                   textInputAction: TextInputAction.search,
@@ -439,7 +507,7 @@ class _SampleScannerScreenState extends State<SampleScannerScreen>
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
                   key: const Key('lookup-sample-code'),
-                  onPressed: _busy || _opening
+                  onPressed: _busy || _photoBusy || _opening
                       ? null
                       : () => _lookup(_manual.text),
                   icon: const Icon(Icons.search),

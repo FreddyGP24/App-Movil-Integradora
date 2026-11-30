@@ -1,0 +1,65 @@
+[
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Pacientes",
+    "hint": "",
+    "bounds": "[34,243][254,304]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Consulta sus órdenes, reportes y observaciones.",
+    "hint": "",
+    "bounds": "[34,311][564,345]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "false"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "",
+    "hint": "Buscar por nombre, correo o teléfono",
+    "bounds": "[34,372][686,468]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "P\nPaciente ficticio TT07\n36 años · Otro",
+    "hint": "",
+    "bounds": "[27,495][693,631]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Pacientes\nTab 1 of 3",
+    "hint": "",
+    "bounds": "[0,1434][240,1570]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Órdenes\nTab 2 of 3",
+    "hint": "",
+    "bounds": "[240,1434][480,1570]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  },
+  {
+    "package": "com.lidia.labflow_mobile.hu25qa",
+    "label": "Perfil\nTab 3 of 3",
+    "hint": "",
+    "bounds": "[480,1434][720,1570]",
+    "enabled": "true",
+    "checked": "false",
+    "clickable": "true"
+  }
+]

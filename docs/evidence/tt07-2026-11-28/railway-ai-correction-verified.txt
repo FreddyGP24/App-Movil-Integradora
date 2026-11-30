@@ -1,0 +1,17 @@
+{"status":401,"check":"railway_anonymous_rejected","success":true}
+{"status":200,"check":"railway_account_login","success":true}
+{"status":200,"check":"railway_chemist_role_available","success":true}
+{"status":200,"check":"railway_select_authorized_lab","success":true}
+{"status":200,"check":"railway_identity_and_lab","success":true}
+{"status":403,"check":"railway_foreign_context_rejected","success":true}
+{"status":200,"check":"railway_fictional_patient_search","success":true}
+{"status":200,"check":"railway_fictional_order_search","success":true}
+{"order_matches":5,"check":"railway_fictional_data_available","patient_matches":1}
+{"status":200,"check":"railway_existing_case_fictional_lab","success":true}
+{"status":200,"check":"railway_existing_case_verified","success":true}
+{"status":200,"check":"railway_tt07_draft_readback","success":true}
+{"status":200,"check":"railway_tt07_expected_revision","success":true}
+{"status":200,"check":"railway_tt07_expected_fictional_value","success":true}
+{"status":200,"check":"railway_tt07_remains_unreleased","success":true}
+{"status":204,"check":"railway_logout","success":true}
+{"status":401,"check":"railway_revoked_token_rejected","success":true}

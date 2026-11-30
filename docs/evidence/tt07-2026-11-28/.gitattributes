@@ -1,0 +1,3 @@
+# Preserve original console output, patch context and checksum bytes.
+* -text -whitespace
+**/* -text -whitespace

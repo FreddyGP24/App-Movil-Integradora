@@ -1,0 +1,1 @@
+{"fictional_scan_fixture":true,"code":"M-F8099FB83EDB41A1AD514B48DABF5387","barcode_png":true}

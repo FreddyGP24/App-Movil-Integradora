@@ -1,0 +1,11 @@
+{"check":"anonymous_catalog_rejected","success":true,"status":401}
+{"check":"fictional_login","success":true,"status":200}
+{"check":"select_own_tenant","success":true,"status":200}
+{"check":"report_catalog_available","success":true,"status":200}
+{"check":"pdf_matches_registered_hash","success":true,"status":200}
+{"check":"foreign_order_rejected","success":true,"status":404}
+{"check":"share_attempt_created","success":true,"status":201}
+{"check":"menu_does_not_confirm_delivery","success":true,"status":200}
+{"check":"share_cancelled","success":true,"status":200}
+{"check":"logout","success":true,"status":204}
+{"check":"revoked_token_rejected","success":true,"status":401}

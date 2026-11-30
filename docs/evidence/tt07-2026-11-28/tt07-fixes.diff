@@ -1,0 +1,719 @@
+diff --git a/lib/services/report_sharing.dart b/lib/services/report_sharing.dart
+--- a/lib/services/report_sharing.dart
++++ b/lib/services/report_sharing.dart
+@@ -111,6 +111,10 @@
+       } catch (_) {
+         action = ReportShareAction.unavailable;
+       }
++      // Returning from the native sheet can overlap the lifecycle session check.
++      // Validate the original session before recording the outcome; never retry
++      // an old request under a changed laboratory or a revoked credential.
++      await controller.revalidateSessionOnResume();
+       guard();
+       try {
+         await controller.labApi.recordReportShare(grant, action);
+diff --git a/lib/services/result_draft_editor.dart b/lib/services/result_draft_editor.dart
+--- a/lib/services/result_draft_editor.dart
++++ b/lib/services/result_draft_editor.dart
+@@ -116,6 +116,7 @@
+ 
+   void _accept(ResultDraft result) {
+     draft = result;
++    savedMessage = null;
+     latest = null;
+     values.clear();
+     _baseline.clear();
+diff --git a/lib/screens/capture_results_screen.dart b/lib/screens/capture_results_screen.dart
+--- a/lib/screens/capture_results_screen.dart
++++ b/lib/screens/capture_results_screen.dart
+@@ -188,6 +188,7 @@
+       helperMaxLines: 3,
+     );
+     return Padding(
++      key: ValueKey('draft-field-${field.key}'),
+       padding: const EdgeInsets.symmetric(vertical: 10),
+       child: Column(
+         crossAxisAlignment: CrossAxisAlignment.start,
+diff --git a/test/hu18_draft_test.dart b/test/hu18_draft_test.dart
+--- a/test/hu18_draft_test.dart
++++ b/test/hu18_draft_test.dart
+@@ -272,6 +272,20 @@
+     },
+   );
+ 
++  test('TT-07 recargar desde IA elimina el aviso de una revisión anterior', () async {
++    capture('81');
++    await editor.save();
++    expect(editor.savedMessage, 'Borrador guardado. Revisión 1.');
++
++    server.revision = 2;
++    server.values['detail-1:numero-1'] = '80';
++    await editor.load();
++
++    expect(editor.draft!.revision, 2);
++    expect(editor.values['detail-1:numero-1'], '80');
++    expect(editor.savedMessage, isNull);
++  });
++
+   test(
+     'HU-18.03 muestra errores tanto por índice como por identificador',
+     () async {
+diff --git a/test/hu18_screen_test.dart b/test/hu18_screen_test.dart
+--- a/test/hu18_screen_test.dart
++++ b/test/hu18_screen_test.dart
+@@ -66,6 +66,30 @@
+   }
+ 
+   testWidgets(
++    'TT-07 conserva el foco al escribir varios digitos del borrador',
++    (tester) async {
++      await show(tester);
++      final field = find.byType(TextFormField).first;
++      await tester.ensureVisible(field);
++      await tester.showKeyboard(field);
++      tester.testTextInput.enterText('8');
++      await tester.pumpAndSettle();
++      final editable = find.descendant(
++        of: field,
++        matching: find.byType(EditableText),
++      );
++      expect(tester.widget<EditableText>(editable).focusNode.hasFocus, isTrue);
++      tester.testTextInput.enterText('81');
++      await tester.pumpAndSettle();
++      expect(tester.widget<EditableText>(editable).controller.text, '81');
++      await tap(tester, find.byKey(const Key('draft-review')));
++      await tap(tester, find.byKey(const Key('draft-confirm')));
++      await tap(tester, find.byKey(const Key('draft-save')));
++      expect(server.values['detail-1:numero-1'], '81');
++    },
++  );
++
++  testWidgets(
+     'HU-18.01–03 formulario y confirmación guardan parcial desde la pantalla',
+     (tester) async {
+       await show(tester);
+diff --git a/test/hu25_sharing_test.dart b/test/hu25_sharing_test.dart
+--- a/test/hu25_sharing_test.dart
++++ b/test/hu25_sharing_test.dart
+@@ -99,6 +99,52 @@
+ }
+ 
+ void main() {
++  for (final revoked in [false, true]) {
++    test(
++      'TT-07 espera validar la sesion al cerrar compartir (revocada: $revoked)',
++      () async {
++        final f = SharingFixture();
++        await f.ready();
++        final started = Completer<void>();
++        final validation = Completer<ResponseBody>();
++        final previous = f.h.server.handler;
++        f.h.server.handler = (request) {
++          if (request.path == '/auth/me') {
++            started.complete();
++            return validation.future;
++          }
++          return previous?.call(request);
++        };
++        late Future<void> resume;
++        f.sheet.onOpen = () {
++          resume = f.h.controller.revalidateSessionOnResume();
++        };
++        final sharing = f.service.share(reports.orderId, f.version);
++        final assertion = revoked
++            ? expectLater(sharing, throwsA(isA<ApiException>()))
++            : null;
++        await started.future;
++        await Future<void>.delayed(const Duration(milliseconds: 30));
++        validation.complete(
++          revoked
++              ? auth.json({
++                  'error': {'codigo': 'NO_AUTENTICADO'},
++                }, 401)
++              : auth.json({'data': auth.context(token: 'token-a', lab: 'a')}),
++        );
++        await resume;
++        if (revoked) {
++          await assertion;
++          expect(f.actions, ['menu_abierto']);
++        } else {
++          final result = await sharing;
++          expect(result.auditRecorded, isTrue);
++          expect(f.actions, ['menu_abierto', 'cancelado']);
++        }
++      },
++    );
++  }
++
+   for (final action in [
+     ReportShareAction.cancelled,
+     ReportShareAction.unconfirmed,
+diff --git a/lib/screens/sample_scanner_screen.dart b/lib/screens/sample_scanner_screen.dart
+--- a/lib/screens/sample_scanner_screen.dart
++++ b/lib/screens/sample_scanner_screen.dart
+@@ -7,6 +7,7 @@
+ import '../models/sample_resolution.dart';
+ import '../services/api_client.dart';
+ import '../services/app_controller.dart';
++import '../services/sample_label_photo.dart';
+ import '../widgets/common.dart';
+ import 'sample_detail_screen.dart';
+ 
+@@ -15,9 +16,11 @@
+     super.key,
+     required this.controller,
+     this.expectedTarget,
++    this.photoReader = const DeviceSampleLabelPhotoReader(),
+   });
+   final AppController controller;
+   final OrderWorkTarget? expectedTarget;
++  final SampleLabelPhotoReader photoReader;
+ 
+   @override
+   State<SampleScannerScreen> createState() => _SampleScannerScreenState();
+@@ -30,6 +33,7 @@
+   final _camera = MobileScannerController(
+     autoStart: false,
+     facing: CameraFacing.back,
++    cameraResolution: const Size(1920, 1080),
+     formats: const [BarcodeFormat.code128],
+     returnImage: false,
+   );
+@@ -39,18 +43,24 @@
+   bool _foreground = true, _visible = false, _closing = false;
+   bool _cameraRequested = false, _busy = false, _confirmed = false;
+   bool _opening = false;
++  bool _photoBusy = false;
++  int _photoRequest = 0;
+   int _request = 0;
+   String? _code, _cameraError, _lookupError;
+   SampleConsultation? _result;
+ 
+-  bool get _validContext =>
++  bool get _samePhotoContext =>
++      mounted &&
++      !_closing &&
+       widget.controller.authenticated &&
+-      !widget.controller.checkingSession &&
+       _tenant != null &&
+       _account != null &&
+       widget.controller.activeTenantId == _tenant &&
+       widget.controller.user?.id == _account &&
+       widget.controller.navigationVersion == _navigationVersion;
++
++  bool get _validContext =>
++      _samePhotoContext && !widget.controller.checkingSession;
+ 
+   bool get _shouldRun =>
+       mounted &&
+@@ -87,6 +97,10 @@
+   }
+ 
+   void _contextChanged() {
++    if (!_samePhotoContext) {
++      _photoRequest++;
++      _photoBusy = false;
++    }
+     if (!_validContext) {
+       _request++;
+       _manual.clear();
+@@ -116,7 +130,7 @@
+     _syncCamera();
+   }
+ 
+-  void _enqueue(Future<void> Function() operation) {
++  Future<void> _enqueue(Future<void> Function() operation) {
+     final next = (_cameraQueue ?? Future<void>.value()).then((_) async {
+       try {
+         await operation();
+@@ -135,6 +149,7 @@
+         if (identical(_cameraQueue, next)) _cameraQueue = null;
+       }),
+     );
++    return next;
+   }
+ 
+   void _syncCamera() {
+@@ -163,7 +178,7 @@
+   }
+ 
+   void _startCamera() {
+-    if (_busy || _opening || !_validContext) return;
++    if (_busy || _photoBusy || _opening || !_validContext) return;
+     FocusScope.of(context).unfocus();
+     setState(() {
+       _cameraRequested = true;
+@@ -185,6 +200,43 @@
+       if (barcode.format == BarcodeFormat.code128 && barcode.rawValue != null) {
+         unawaited(_lookup(barcode.rawValue!));
+         return;
++      }
++    }
++  }
++
++  Future<void> _takePhoto() async {
++    if (_busy || _photoBusy || _opening || !_validContext) return;
++    final request = ++_photoRequest;
++    FocusScope.of(context).unfocus();
++    setState(() {
++      _photoBusy = true;
++      _cameraRequested = false;
++      _code = null;
++      _result = null;
++      _confirmed = false;
++      _lookupError = null;
++      _cameraError = null;
++      _manual.clear();
++    });
++    try {
++      await _enqueue(() => _camera.stop());
++      if (!_samePhotoContext || request != _photoRequest) return;
++      final code = await widget.photoReader.capture();
++      await widget.controller.revalidateSessionOnResume();
++      if (!_validContext || request != _photoRequest) return;
++      setState(() => _photoBusy = false);
++      if (code != null) await _lookup(code);
++    } catch (error) {
++      if (_samePhotoContext && request == _photoRequest) {
++        setState(() {
++          _lookupError = error is ApiException
++              ? error.message
++              : 'No se pudo leer la foto. Vuelve a tomarla con las barras completas.';
++        });
++      }
++    } finally {
++      if (mounted && request == _photoRequest) {
++        setState(() => _photoBusy = false);
+       }
+     }
+   }
+@@ -212,7 +264,7 @@
+   }
+ 
+   Future<void> _lookup(String code) async {
+-    if (_busy || _opening || !_validContext) return;
++    if (_busy || _photoBusy || _opening || !_validContext) return;
+     FocusScope.of(context).unfocus();
+     final request = ++_request;
+     setState(() {
+@@ -313,6 +365,7 @@
+   @override
+   void dispose() {
+     _closing = true;
++    _photoRequest++;
+     _request++;
+     widget.controller.removeListener(_contextChanged);
+     WidgetsBinding.instance.removeObserver(this);
+@@ -352,7 +405,9 @@
+                 const SizedBox(height: 12),
+                 FilledButton.icon(
+                   key: const Key('start-sample-camera'),
+-                  onPressed: _busy || _opening ? null : _startCamera,
++                  onPressed: _busy || _photoBusy || _opening
++                      ? null
++                      : _startCamera,
+                   icon: const Icon(Icons.qr_code_scanner),
+                   label: Text(
+                     !_cameraRequested
+@@ -360,6 +415,18 @@
+                         : _cameraError != null
+                         ? 'Reintentar cámara'
+                         : 'Escanear otra etiqueta',
++                  ),
++                ),
++                OutlinedButton.icon(
++                  key: const Key('capture-sample-photo'),
++                  onPressed: _busy || _photoBusy || _opening
++                      ? null
++                      : _takePhoto,
++                  icon: const Icon(Icons.photo_camera),
++                  label: Text(
++                    _photoBusy
++                        ? 'Leyendo etiqueta...'
++                        : 'Tomar foto de etiqueta',
+                   ),
+                 ),
+                 if (_cameraRequested) ...[
+@@ -373,6 +440,7 @@
+                         children: [
+                           MobileScanner(
+                             controller: _camera,
++                            tapToFocus: true,
+                             onDetect: _onDetect,
+                             onDetectError: (_, _) {
+                               if (_shouldRun) {
+@@ -412,7 +480,7 @@
+                 TextField(
+                   key: const Key('sample-code-input'),
+                   controller: _manual,
+-                  enabled: !_busy && !_opening,
++                  enabled: !_busy && !_photoBusy && !_opening,
+                   autocorrect: false,
+                   enableSuggestions: false,
+                   textInputAction: TextInputAction.search,
+@@ -439,7 +507,7 @@
+                 const SizedBox(height: 12),
+                 OutlinedButton.icon(
+                   key: const Key('lookup-sample-code'),
+-                  onPressed: _busy || _opening
++                  onPressed: _busy || _photoBusy || _opening
+                       ? null
+                       : () => _lookup(_manual.text),
+                   icon: const Icon(Icons.search),
+diff --git a/test/hu16_scanner_test.dart b/test/hu16_scanner_test.dart
+--- a/test/hu16_scanner_test.dart
++++ b/test/hu16_scanner_test.dart
+@@ -7,6 +7,7 @@
+ import 'package:labflow_mobile/models/order_consultation.dart';
+ import 'package:labflow_mobile/screens/sample_detail_screen.dart';
+ import 'package:labflow_mobile/screens/sample_scanner_screen.dart';
++import 'package:labflow_mobile/services/sample_label_photo.dart';
+ import 'package:mobile_scanner/mobile_scanner.dart';
+ 
+ import 'hu05_test.dart' as auth;
+@@ -18,6 +19,7 @@
+   final captures = StreamController<BarcodeCapture>.broadcast();
+   final calls = <String>[];
+   final starts = <StartOptions>[];
++  final focusPoints = <Offset>[];
+   Completer<void>? pendingStart;
+   MobileScannerException? startError;
+   bool running = false;
+@@ -49,6 +51,11 @@
+   }
+ 
+   @override
++  Future<void> setFocusPoint(Offset position) async {
++    focusPoints.add(position);
++  }
++
++  @override
+   Future<void> dispose() async {
+     calls.add('dispose');
+     running = false;
+@@ -67,6 +74,16 @@
+ Future<void> tap(WidgetTester tester, Finder finder) async {
+   await tester.ensureVisible(finder);
+   await tester.tap(finder);
++}
++
++class FakeLabelPhotoReader implements SampleLabelPhotoReader {
++  final result = Completer<String?>();
++  int calls = 0;
++  @override
++  Future<String?> capture() {
++    calls++;
++    return result.future;
++  }
+ }
+ 
+ void main() {
+@@ -91,6 +108,7 @@
+     WidgetTester tester, {
+     bool start = false,
+     OrderWorkTarget? target,
++    SampleLabelPhotoReader photoReader = const DeviceSampleLabelPhotoReader(),
+   }) async {
+     tester.view.physicalSize = const Size(800, 1100);
+     tester.view.devicePixelRatio = 1;
+@@ -106,6 +124,7 @@
+                   builder: (_) => SampleScannerScreen(
+                     controller: h.controller,
+                     expectedTarget: target,
++                    photoReader: photoReader,
+                   ),
+                 ),
+               ),
+@@ -172,6 +191,109 @@
+       isNull,
+     );
+   });
++
++  testWidgets('TT-07 foto pausa cámara y exige confirmar identidad', (
++    tester,
++  ) async {
++    final photo = FakeLabelPhotoReader();
++    await show(tester, start: true, photoReader: photo);
++    await tap(tester, find.byKey(const Key('capture-sample-photo')));
++    await tester.pumpAndSettle();
++    expect(camera.running, false);
++    expect(photo.calls, 1);
++    expect(
++      tester
++          .widget<TextField>(find.byKey(const Key('sample-code-input')))
++          .enabled,
++      false,
++    );
++    photo.result.complete('M-RECIPIENTE-1');
++    await pumpNetwork(tester);
++    expect(find.byKey(const Key('sample-identity')), findsOneWidget);
++    expect(
++      tester
++          .widget<FilledButton>(find.byKey(const Key('open-resolved-sample')))
++          .onPressed,
++      isNull,
++    );
++    expect(camera.running, false);
++    await tester.runAsync(h.controller.logout);
++    await tester.pumpAndSettle();
++  });
++
++  testWidgets('TT-07 cancelar foto no consulta ni deja bloqueado el lector', (
++    tester,
++  ) async {
++    final photo = FakeLabelPhotoReader();
++    await show(tester, photoReader: photo);
++    await tap(tester, find.byKey(const Key('capture-sample-photo')));
++    await tester.pumpAndSettle();
++    final before = h.server.requests
++        .where((r) => r.path == '/muestras/resolver')
++        .length;
++    photo.result.complete(null);
++    await pumpNetwork(tester);
++    expect(
++      h.server.requests.where((r) => r.path == '/muestras/resolver').length,
++      before,
++    );
++    expect(
++      tester
++          .widget<OutlinedButton>(find.byKey(const Key('capture-sample-photo')))
++          .onPressed,
++      isNotNull,
++    );
++    expect(find.byKey(const Key('sample-identity')), findsNothing);
++    await tester.runAsync(h.controller.logout);
++    await tester.pumpAndSettle();
++  });
++
++  for (final changedTenant in [false, true]) {
++    testWidgets(
++      'TT-07 descarta foto con contexto revocado o cambiado ($changedTenant)',
++      (tester) async {
++        final photo = FakeLabelPhotoReader();
++        await show(tester, photoReader: photo);
++        await tap(tester, find.byKey(const Key('capture-sample-photo')));
++        await tester.pumpAndSettle();
++        if (changedTenant) {
++          await tester.runAsync(() => h.controller.selectLaboratory('b'));
++        } else {
++          final handler = h.server.handler;
++          h.server.handler = (request) => request.path == '/auth/me'
++              ? Future.value(auth.json({'message': 'Sesión revocada'}, 401))
++              : handler?.call(request);
++        }
++        final before = h.server.requests
++            .where((r) => r.path == '/muestras/resolver')
++            .length;
++        photo.result.complete('M-RECIPIENTE-1');
++        await pumpNetwork(tester);
++        expect(
++          h.server.requests.where((r) => r.path == '/muestras/resolver').length,
++          before,
++        );
++        expect(find.byKey(const Key('sample-identity')), findsNothing);
++        await tester.runAsync(h.controller.logout);
++        await tester.pumpAndSettle();
++      },
++    );
++  }
++
++  testWidgets(
++    'TT-07 tocar las barras solicita enfoque sin resolver otra muestra',
++    (tester) async {
++      await show(tester, start: true);
++      await tester.tap(find.byType(MobileScanner));
++      await tester.pumpAndSettle();
++      expect(camera.focusPoints, hasLength(1));
++      expect(camera.focusPoints.single.dx, inInclusiveRange(0, 1));
++      expect(camera.focusPoints.single.dy, inInclusiveRange(0, 1));
++      expect(camera.starts.single.cameraResolution, const Size(1920, 1080));
++      expect(camera.running, isTrue);
++      expect(find.byKey(const Key('sample-identity')), findsNothing);
++    },
++  );
+ 
+   testWidgets('HU-16.01 Code 128 libera cámara y permite salir y reabrir', (
+     tester,
+diff --git a/lib/services/sample_label_photo.dart b/lib/services/sample_label_photo.dart
+new file mode 100644
+--- /dev/null
++++ b/lib/services/sample_label_photo.dart
+@@ -0,0 +1,71 @@
++import 'dart:io';
++
++import 'package:flutter/services.dart';
++import 'package:image_picker/image_picker.dart';
++import 'package:mobile_scanner/mobile_scanner.dart';
++
++import 'api_client.dart';
++
++abstract interface class SampleLabelPhotoReader {
++  Future<String?> capture();
++}
++
++class DeviceSampleLabelPhotoReader implements SampleLabelPhotoReader {
++  const DeviceSampleLabelPhotoReader();
++
++  @override
++  Future<String?> capture() async {
++    XFile? photo;
++    try {
++      photo = await ImagePicker().pickImage(
++        source: ImageSource.camera,
++        maxWidth: 4096,
++        maxHeight: 4096,
++        imageQuality: 100,
++        requestFullMetadata: false,
++      );
++      if (photo == null) return null;
++      final result = await MobileScannerPlatform.instance.analyzeImage(
++        photo.path,
++        formats: const [BarcodeFormat.code128],
++      );
++      return codeFromCapture(result);
++    } on PlatformException catch (error) {
++      throw ApiException(
++        error.code.contains('denied')
++            ? 'No se concedió el permiso de cámara. Puedes reintentar o escribir el código.'
++            : 'No se pudo tomar la foto. Vuelve a intentarlo.',
++      );
++    } finally {
++      // Camera captures belong to the picker cache; never keep label photos.
++      if (photo != null) {
++        try {
++          await File(photo.path).delete();
++        } on FileSystemException {
++          // The picker may already have removed its temporary file.
++        }
++      }
++    }
++  }
++
++  static String codeFromCapture(BarcodeCapture? capture) {
++    final codes = {
++      for (final barcode in capture?.barcodes ?? <Barcode>[])
++        if (barcode.format == BarcodeFormat.code128 && barcode.rawValue != null)
++          barcode.rawValue!,
++    };
++    if (codes.isEmpty) {
++      throw ApiException(
++        'No se encontró un código de barras en la foto. Acércate y fotografía las barras completas.',
++      );
++    }
++    if (codes.length != 1) {
++      throw ApiException('Aparecen varias etiquetas. Fotografía sólo una.');
++    }
++    final code = codes.single;
++    if (!RegExp(r'^[\x21-\x7e]{1,50}$').hasMatch(code)) {
++      throw ApiException('El código de la foto no tiene un formato válido.');
++    }
++    return code;
++  }
++}
+diff --git a/test/tt07_label_photo_test.dart b/test/tt07_label_photo_test.dart
+new file mode 100644
+--- /dev/null
++++ b/test/tt07_label_photo_test.dart
+@@ -0,0 +1,102 @@
++import 'dart:io';
++
++import 'package:flutter/services.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:labflow_mobile/services/api_client.dart';
++import 'package:labflow_mobile/services/sample_label_photo.dart';
++import 'package:mobile_scanner/mobile_scanner.dart';
++
++class PhotoDecoder extends MobileScannerPlatform {
++  BarcodeCapture? capture;
++  Object? failure;
++  int calls = 0;
++  @override
++  Future<BarcodeCapture?> analyzeImage(
++    String path, {
++    List<BarcodeFormat> formats = const [],
++  }) async {
++    calls++;
++    expect(formats, [BarcodeFormat.code128]);
++    expect(await File(path).exists(), true);
++    if (failure != null) throw failure!;
++    return capture;
++  }
++}
++
++void main() {
++  TestWidgetsFlutterBinding.ensureInitialized();
++  const channel = MethodChannel('plugins.flutter.io/image_picker');
++  late Directory directory;
++  late File file;
++  late MobileScannerPlatform previous;
++  late PhotoDecoder decoder;
++  String? picked;
++  setUp(() async {
++    directory = await Directory.systemTemp.createTemp('tt07-photo-test-');
++    file = await File('${directory.path}/camera.jpg').writeAsBytes([1, 2, 3]);
++    picked = file.path;
++    previous = MobileScannerPlatform.instance;
++    decoder = PhotoDecoder();
++    MobileScannerPlatform.instance = decoder;
++    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
++        .setMockMethodCallHandler(channel, (call) async {
++          expect(call.method, 'pickImage');
++          expect(
++            call.arguments['source'],
++            0,
++          ); // camera, never the personal gallery
++          return picked;
++        });
++  });
++  tearDown(() async {
++    MobileScannerPlatform.instance = previous;
++    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
++        .setMockMethodCallHandler(channel, null);
++    await directory.delete(recursive: true);
++  });
++  BarcodeCapture codes(List<Barcode> items) => BarcodeCapture(barcodes: items);
++  const reader = DeviceSampleLabelPhotoReader();
++
++  test(
++    'foto decodifica localmente un Code128 y elimina el archivo temporal',
++    () async {
++      decoder.capture = codes([
++        Barcode(rawValue: 'M-FICTICIA', format: BarcodeFormat.code128),
++      ]);
++      expect(await reader.capture(), 'M-FICTICIA');
++      expect(await file.exists(), false);
++    },
++  );
++  test('cancelar no analiza ningún archivo', () async {
++    picked = null;
++    expect(await reader.capture(), isNull);
++    expect(decoder.calls, 0);
++  });
++  test(
++    'varias etiquetas se rechazan sin elegir una y se limpia la foto',
++    () async {
++      decoder.capture = codes([
++        Barcode(rawValue: 'M-A', format: BarcodeFormat.code128),
++        Barcode(rawValue: 'M-B', format: BarcodeFormat.code128),
++      ]);
++      await expectLater(reader.capture(), throwsA(isA<ApiException>()));
++      expect(await file.exists(), false);
++    },
++  );
++  test('un QR o un código inválido no se usan como identidad', () {
++    for (final barcode in [
++      Barcode(rawValue: 'M-A', format: BarcodeFormat.qrCode),
++      Barcode(rawValue: 'M A', format: BarcodeFormat.code128),
++    ]) {
++      expect(
++        () => DeviceSampleLabelPhotoReader.codeFromCapture(codes([barcode])),
++        throwsA(isA<ApiException>()),
++      );
++    }
++  });
++  test('error del analizador también limpia la foto', () async {
++    decoder.failure = StateError('decoder failed');
++    await expectLater(reader.capture(), throwsStateError);
++    expect(await file.exists(), false);
++  });
++}

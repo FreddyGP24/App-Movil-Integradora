@@ -188,6 +188,7 @@ class _CaptureResultsScreenState extends State<CaptureResultsScreen> {
       helperMaxLines: 3,
     );
     return Padding(
+      key: ValueKey('draft-field-${field.key}'),
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

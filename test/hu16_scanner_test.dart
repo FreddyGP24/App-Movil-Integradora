@@ -7,6 +7,7 @@ import 'package:labflow_mobile/main.dart';
 import 'package:labflow_mobile/models/order_consultation.dart';
 import 'package:labflow_mobile/screens/sample_detail_screen.dart';
 import 'package:labflow_mobile/screens/sample_scanner_screen.dart';
+import 'package:labflow_mobile/services/sample_label_photo.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import 'hu05_test.dart' as auth;
@@ -18,6 +19,7 @@ class FakeScannerPlatform extends MobileScannerPlatform {
   final captures = StreamController<BarcodeCapture>.broadcast();
   final calls = <String>[];
   final starts = <StartOptions>[];
+  final focusPoints = <Offset>[];
   Completer<void>? pendingStart;
   MobileScannerException? startError;
   bool running = false;
@@ -49,6 +51,11 @@ class FakeScannerPlatform extends MobileScannerPlatform {
   }
 
   @override
+  Future<void> setFocusPoint(Offset position) async {
+    focusPoints.add(position);
+  }
+
+  @override
   Future<void> dispose() async {
     calls.add('dispose');
     running = false;
@@ -67,6 +74,16 @@ class FakeScannerPlatform extends MobileScannerPlatform {
 Future<void> tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
   await tester.tap(finder);
+}
+
+class FakeLabelPhotoReader implements SampleLabelPhotoReader {
+  final result = Completer<String?>();
+  int calls = 0;
+  @override
+  Future<String?> capture() {
+    calls++;
+    return result.future;
+  }
 }
 
 void main() {
@@ -91,6 +108,7 @@ void main() {
     WidgetTester tester, {
     bool start = false,
     OrderWorkTarget? target,
+    SampleLabelPhotoReader photoReader = const DeviceSampleLabelPhotoReader(),
   }) async {
     tester.view.physicalSize = const Size(800, 1100);
     tester.view.devicePixelRatio = 1;
@@ -106,6 +124,7 @@ void main() {
                   builder: (_) => SampleScannerScreen(
                     controller: h.controller,
                     expectedTarget: target,
+                    photoReader: photoReader,
                   ),
                 ),
               ),
@@ -172,6 +191,109 @@ void main() {
       isNull,
     );
   });
+
+  testWidgets('TT-07 foto pausa cámara y exige confirmar identidad', (
+    tester,
+  ) async {
+    final photo = FakeLabelPhotoReader();
+    await show(tester, start: true, photoReader: photo);
+    await tap(tester, find.byKey(const Key('capture-sample-photo')));
+    await tester.pumpAndSettle();
+    expect(camera.running, false);
+    expect(photo.calls, 1);
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const Key('sample-code-input')))
+          .enabled,
+      false,
+    );
+    photo.result.complete('M-RECIPIENTE-1');
+    await pumpNetwork(tester);
+    expect(find.byKey(const Key('sample-identity')), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const Key('open-resolved-sample')))
+          .onPressed,
+      isNull,
+    );
+    expect(camera.running, false);
+    await tester.runAsync(h.controller.logout);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('TT-07 cancelar foto no consulta ni deja bloqueado el lector', (
+    tester,
+  ) async {
+    final photo = FakeLabelPhotoReader();
+    await show(tester, photoReader: photo);
+    await tap(tester, find.byKey(const Key('capture-sample-photo')));
+    await tester.pumpAndSettle();
+    final before = h.server.requests
+        .where((r) => r.path == '/muestras/resolver')
+        .length;
+    photo.result.complete(null);
+    await pumpNetwork(tester);
+    expect(
+      h.server.requests.where((r) => r.path == '/muestras/resolver').length,
+      before,
+    );
+    expect(
+      tester
+          .widget<OutlinedButton>(find.byKey(const Key('capture-sample-photo')))
+          .onPressed,
+      isNotNull,
+    );
+    expect(find.byKey(const Key('sample-identity')), findsNothing);
+    await tester.runAsync(h.controller.logout);
+    await tester.pumpAndSettle();
+  });
+
+  for (final changedTenant in [false, true]) {
+    testWidgets(
+      'TT-07 descarta foto con contexto revocado o cambiado ($changedTenant)',
+      (tester) async {
+        final photo = FakeLabelPhotoReader();
+        await show(tester, photoReader: photo);
+        await tap(tester, find.byKey(const Key('capture-sample-photo')));
+        await tester.pumpAndSettle();
+        if (changedTenant) {
+          await tester.runAsync(() => h.controller.selectLaboratory('b'));
+        } else {
+          final handler = h.server.handler;
+          h.server.handler = (request) => request.path == '/auth/me'
+              ? Future.value(auth.json({'message': 'Sesión revocada'}, 401))
+              : handler?.call(request);
+        }
+        final before = h.server.requests
+            .where((r) => r.path == '/muestras/resolver')
+            .length;
+        photo.result.complete('M-RECIPIENTE-1');
+        await pumpNetwork(tester);
+        expect(
+          h.server.requests.where((r) => r.path == '/muestras/resolver').length,
+          before,
+        );
+        expect(find.byKey(const Key('sample-identity')), findsNothing);
+        await tester.runAsync(h.controller.logout);
+        await tester.pumpAndSettle();
+      },
+    );
+  }
+
+  testWidgets(
+    'TT-07 tocar las barras solicita enfoque sin resolver otra muestra',
+    (tester) async {
+      await show(tester, start: true);
+      await tester.tap(find.byType(MobileScanner));
+      await tester.pumpAndSettle();
+      expect(camera.focusPoints, hasLength(1));
+      expect(camera.focusPoints.single.dx, inInclusiveRange(0, 1));
+      expect(camera.focusPoints.single.dy, inInclusiveRange(0, 1));
+      expect(camera.starts.single.cameraResolution, const Size(1920, 1080));
+      expect(camera.running, isTrue);
+      expect(find.byKey(const Key('sample-identity')), findsNothing);
+    },
+  );
 
   testWidgets('HU-16.01 Code 128 libera cámara y permite salir y reabrir', (
     tester,
