@@ -1,0 +1,23 @@
+{
+  "task": "TT-06",
+  "date_local": "2026-11-29",
+  "file": "etiqueta-ORD-000002-90x40mm.pdf",
+  "provenance": "New local vector PDF from fictitious data verified in staging UI; not the server PDF download",
+  "order": "ORD-000002",
+  "laboratory": "Laboratorio ficticio TT-03 A",
+  "patient": "Paciente Ficticio Aceptacion TT A",
+  "patient_folio": "PAC-000001",
+  "sample_code": "M-90AFF6EAFC3243489E35721D245106BF",
+  "sample_state_observed": "recibida",
+  "width_mm": 90,
+  "height_mm": 40,
+  "pages": 1,
+  "barcode": "Code 128",
+  "reference_dpi": 300,
+  "module_dots": 2,
+  "quiet_zone_modules_each_side": 10,
+  "sha256": "435faa4eb3644aaec082488263dcebbec5cc154892c0aac62087d3e77d3ba382",
+  "print_scale_percent": 100,
+  "printed_scan_test": "pending",
+  "no_results_modified": true
+}
