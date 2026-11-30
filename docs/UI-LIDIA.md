@@ -28,3 +28,11 @@ flutter test --no-pub tool/render_lidia_preview.dart
 Las vistas se escriben en `build/style-previews/` y no contienen cuentas reales ni consultas a Railway. El SVG y el pintor usan el mismo trazado oficial de LIDIA.
 
 Validación: `flutter test --no-pub --concurrency=1 --reporter expanded`, `flutter analyze --no-pub` y compilación APK QA contra preproducción. El aviso previo de localeId en narrative_screen no pertenece al cambio visual. La aceptación en teléfono y la publicación se registran por separado; no hay cambios del backend ni despliegue a producción por esta entrega.
+
+## Resultado comprobado
+
+Implementación visual: `8eb36e7`. Candidata local `8b13f13` combina estos estilos con HU-43 y TT-07 para conservar el lector por foto; la fusión terminó sin conflictos de archivos. La candidata pasó **237 pruebas**, con 11 comprobaciones opcionales de backend real omitidas. Las cuatro regresiones visuales verifican entrada finita, movimiento reducido, acceso con texto ampliado y estados vacíos en pantallas cortas. El análisis no introdujo incidencias nuevas.
+
+El APK debug se compiló contra `https://labflow-saas-preproduction.up.railway.app/api/v1`, con entorno staging. Paquete `com.lidia.labflow_mobile.hu25qa`, nombre **LIDIA QA**, versión `1.0.0-lidia.estilos-hu25qa`. SHA-256 `312c625a69048fa07c4f3dbfd63abd3884549e1f84fb15a736654727fd98c750`; 212471149 bytes. La firma coincide con la APK QA anterior y se actualizó con `adb install -r`, sin desinstalar ni borrar datos.
+
+En realme RMX5566 / Android 16 se comprobó la pantalla completa de acceso y el icono de LIDIA en Información de la aplicación. Se dejó LIDIA QA abierta en el login. No se inició sesión con cuentas reales ni se acredita aquí Google, correo o recorrido clínico autenticado. Las capturas locales están fuera de Git. Los cambios de estilos permanecen en su rama local; los PR 19 y 53 de HU-43 siguen independientes y con CI aprobada.
