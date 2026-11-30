@@ -12,10 +12,12 @@ class LoginScreen extends StatefulWidget {
     required this.controller,
     this.googleIdentityProvider,
     this.onGoogleIdentity,
+    this.ownerEntryBuilder,
   });
   final AppController controller;
   final GoogleIdentityProvider? googleIdentityProvider;
   final Future<void> Function(GoogleIdToken)? onGoogleIdentity;
+  final WidgetBuilder? ownerEntryBuilder;
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
@@ -154,9 +156,11 @@ class _LoginScreenState extends State<LoginScreen> {
                           ?.copyWith(fontWeight: FontWeight.w900),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Acceso seguro para personal químico',
-                      style: TextStyle(color: Color(0xFF64748B)),
+                    Text(
+                      widget.controller.ownerAdministration
+                          ? 'Acceso seguro para el dueño'
+                          : 'Acceso seguro para personal químico',
+                      style: const TextStyle(color: Color(0xFF64748B)),
                     ),
                     if (widget.controller.sessionMessage != null) ...[
                       const SizedBox(height: 16),
@@ -234,6 +238,26 @@ class _LoginScreenState extends State<LoginScreen> {
                       onPressed: _busy ? null : _openRecovery,
                       child: const Text('Olvidé mi contraseña'),
                     ),
+                    if (widget.ownerEntryBuilder != null)
+                      TextButton.icon(
+                        onPressed: _busy
+                            ? null
+                            : () async {
+                                FocusScope.of(context).unfocus();
+                                _email.clear();
+                                _password.clear();
+                                TextInput.finishAutofillContext(
+                                  shouldSave: false,
+                                );
+                                await Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: widget.ownerEntryBuilder!,
+                                  ),
+                                );
+                              },
+                        icon: const Icon(Icons.manage_accounts_outlined),
+                        label: const Text('Administrar como dueño'),
+                      ),
                     const Row(
                       children: [
                         Icon(

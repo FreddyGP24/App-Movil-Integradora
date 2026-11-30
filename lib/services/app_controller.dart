@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../models/models.dart';
+import '../core/access_profile.dart';
 import 'api_client.dart';
 import 'lab_api.dart';
 import 'secure_store.dart';
@@ -23,6 +24,7 @@ class AppController extends ChangeNotifier {
   final SecureStore store;
   final DateTime Function() _now;
   late final ApiClient apiClient;
+  bool get ownerAdministration => apiClient.profile == AccessProfile.owner;
   late final LabApi labApi;
   UserProfile? user;
   List<Laboratory> laboratories = [];
@@ -486,6 +488,11 @@ class AppController extends ChangeNotifier {
 
   _SessionContext _parse(Map<String, dynamic> data, {String? token}) {
     try {
+      if (ownerAdministration
+          ? data['perfil'] != 'dueno'
+          : data['perfil'] == 'dueno') {
+        throw const FormatException();
+      }
       token ??= data['token'] as String?;
       final rawAccount = data['cuenta'];
       final rawLabs = data['laboratorios'];
@@ -516,7 +523,8 @@ class AppController extends ChangeNotifier {
             (value['id'] as String).isEmpty ||
             value['nombre'] is! String ||
             (value['nombre'] as String).trim().isEmpty ||
-            !{'DUENO', 'QUIMICO', 'RECEPCION'}.contains(value['rol'])) {
+            !{'DUENO', 'QUIMICO', 'RECEPCION'}.contains(value['rol']) ||
+            (ownerAdministration && value['rol'] != 'DUENO')) {
           throw const FormatException();
         }
         return Laboratory.fromJson(Map<String, dynamic>.from(value));
