@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../models/agenda.dart';
 import '../models/models.dart';
 import '../models/order_consultation.dart';
 import '../models/report_catalog.dart';
@@ -14,6 +15,48 @@ import 'api_client.dart';
 class LabApi {
   const LabApi(this._client);
   final ApiClient _client;
+
+  Future<AgendaPage> agenda({
+    required String laboratoryId,
+    required int page,
+    String? from,
+    String? to,
+  }) async {
+    final response = await _client.get(
+      '/agenda',
+      query: {'pagina': page, 'desde': ?from, 'hasta': ?to},
+    );
+    try {
+      return AgendaPage.fromResponse(
+        response,
+        laboratoryId: laboratoryId,
+        requestedPage: page,
+        from: from,
+        to: to,
+      );
+    } on FormatException {
+      throw ApiException('La agenda devuelta no coincide con la consulta.');
+    } on TypeError {
+      throw ApiException('El servidor devolvió una agenda inválida.');
+    }
+  }
+
+  Future<List<AgendaReminder>> agendaReminders({
+    required String laboratoryId,
+  }) async {
+    final response = await _client.get('/agenda/avisos');
+    try {
+      final meta = response['meta'] as Map<String, dynamic>;
+      if (meta['tenant_id'] != laboratoryId) {
+        throw ApiException('Los avisos no corresponden al laboratorio activo.');
+      }
+      return (response['data'] as List<dynamic>)
+          .map((item) => AgendaReminder.fromJson(item as Map<String, dynamic>))
+          .toList(growable: false);
+    } on TypeError {
+      throw ApiException('El servidor devolvió avisos inválidos.');
+    }
+  }
 
   Future<List<Patient>> patients({String query = ''}) async {
     return (await _collection(

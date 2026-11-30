@@ -421,6 +421,11 @@ void main() {
       await pumpNetwork(tester);
       expect(find.text('Pacientes'), findsNothing);
       expect(find.text('Órdenes'), findsNothing);
+      expect(find.text('Agenda'), findsNothing);
+      expect(
+        server.requests.where((r) => r.path.startsWith('/agenda')),
+        isEmpty,
+      );
       expect(find.text('Persona a'), findsOneWidget);
       await tester.tap(find.text('Invitar personal'));
       await tester.pumpAndSettle();
