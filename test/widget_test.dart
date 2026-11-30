@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/material.dart';
 import 'package:labflow_mobile/main.dart';
 import 'package:labflow_mobile/services/api_client.dart';
 import 'package:labflow_mobile/services/app_controller.dart';
@@ -196,6 +197,11 @@ void main() {
     expect(find.text('Paciente A Ficticio'), findsOneWidget);
     await tester.tap(find.text('Perfil'));
     await pumpNetwork(tester);
+    await tester.scrollUntilVisible(
+      find.text('Cambiar laboratorio'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Cambiar laboratorio'));
     await pumpNetwork(tester);
     await tester.tap(find.text('Laboratorio B'));
@@ -207,6 +213,11 @@ void main() {
     expect(find.text('Paciente A Ficticio'), findsNothing);
     await tester.tap(find.text('Perfil'));
     await pumpNetwork(tester);
+    await tester.scrollUntilVisible(
+      find.text('Cerrar sesión'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Cerrar sesión'));
     await tester.runAsync(() async {
       await Future<void>.delayed(const Duration(milliseconds: 100));

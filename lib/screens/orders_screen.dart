@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../widgets/workspace.dart';
 import 'package:flutter/services.dart';
 
 import '../models/order_consultation.dart';
@@ -170,114 +171,128 @@ class _OrdersScreenState extends State<OrdersScreen> {
   Widget build(BuildContext context) => SafeArea(
     child: Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Órdenes',
-                          style: Theme.of(context).textTheme.headlineMedium
-                              ?.copyWith(fontWeight: FontWeight.w900),
+        Expanded(
+          child: NestedScrollView(
+            headerSliverBuilder: (context, innerBoxIsScrolled) => [
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+                  child: Column(
+                    children: [
+                      WorkspaceHeading(
+                        title: 'Órdenes',
+                        subtitle: widget.controller.user?.laboratory ?? '',
+                        icon: Icons.science_outlined,
+                        eyebrow: 'GESTIÓN CLÍNICA',
+                        action: IconButton(
+                          tooltip: 'Actualizar órdenes',
+                          onPressed: _loading ? null : () => _load(page: 1),
+                          icon: const Icon(Icons.refresh),
                         ),
-                        Text(widget.controller.user?.laboratory ?? ''),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Actualizar órdenes',
-                    onPressed: _loading ? null : () => _load(page: 1),
-                    icon: const Icon(Icons.refresh),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  key: const Key('open-sample-scanner'),
-                  onPressed: widget.controller.authenticated
-                      ? () => Navigator.of(context).push<void>(
-                          MaterialPageRoute(
-                            builder: (_) => SampleScannerScreen(
-                              controller: widget.controller,
-                            ),
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          key: const Key('open-sample-scanner'),
+                          onPressed: widget.controller.authenticated
+                              ? () => Navigator.of(context).push<void>(
+                                  MaterialPageRoute(
+                                    builder: (_) => SampleScannerScreen(
+                                      controller: widget.controller,
+                                    ),
+                                  ),
+                                )
+                              : null,
+                          icon: const Icon(Icons.qr_code_scanner),
+                          label: const Text('Escanear muestra'),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        key: const Key('orders-search'),
+                        controller: _search,
+                        inputFormatters: [
+                          LengthLimitingTextInputFormatter(150),
+                        ],
+                        onChanged: _searchChanged,
+                        onSubmitted: (_) => _load(page: 1),
+                        decoration: const InputDecoration(
+                          labelText: 'Folio o paciente',
+                          prefixIcon: Icon(Icons.search),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        key: ValueKey(
+                          'orders-status-${_tenant ?? ''}-${_status ?? ''}',
+                        ),
+                        initialValue: _status ?? '',
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Estado'),
+                        items: const [
+                          DropdownMenuItem(
+                            value: '',
+                            child: Text('Todos los estados'),
                           ),
-                        )
-                      : null,
-                  icon: const Icon(Icons.qr_code_scanner),
-                  label: const Text('Escanear muestra'),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                key: const Key('orders-search'),
-                controller: _search,
-                inputFormatters: [LengthLimitingTextInputFormatter(150)],
-                onChanged: _searchChanged,
-                onSubmitted: (_) => _load(page: 1),
-                decoration: const InputDecoration(
-                  labelText: 'Folio o paciente',
-                  prefixIcon: Icon(Icons.search),
-                ),
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                key: ValueKey(
-                  'orders-status-${_tenant ?? ''}-${_status ?? ''}',
-                ),
-                initialValue: _status ?? '',
-                decoration: const InputDecoration(labelText: 'Estado'),
-                items: const [
-                  DropdownMenuItem(value: '', child: Text('Todos los estados')),
-                  DropdownMenuItem(
-                    value: 'pendiente',
-                    child: Text('Pendiente'),
+                          DropdownMenuItem(
+                            value: 'pendiente',
+                            child: Text('Pendiente'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'parcial',
+                            child: Text('Parcial'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'completado',
+                            child: Text('Completado'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'cancelado',
+                            child: Text('Cancelado'),
+                          ),
+                        ],
+                        onChanged: (value) {
+                          _status = value == '' ? null : value;
+                          _load(page: 1);
+                        },
+                      ),
+                    ],
                   ),
-                  DropdownMenuItem(value: 'parcial', child: Text('Parcial')),
-                  DropdownMenuItem(
-                    value: 'completado',
-                    child: Text('Completado'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'cancelado',
-                    child: Text('Cancelado'),
-                  ),
-                ],
-                onChanged: (value) {
-                  _status = value == '' ? null : value;
-                  _load(page: 1);
-                },
+                ),
               ),
             ],
+            body: _body(),
           ),
         ),
-        Expanded(child: _body()),
         if (_result != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: Row(
+            child: Column(
               children: [
-                TextButton(
-                  onPressed: _page > 1 ? () => _load(page: _page - 1) : null,
-                  child: const Text('Anterior'),
+                Text(
+                  'Página $_page · ${_result!.total} ${_result!.total == 1 ? 'orden' : 'órdenes'}',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
                 ),
-                Expanded(
-                  child: Text(
-                    'Página $_page · ${_result!.total} órdenes',
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-                TextButton(
-                  onPressed: _result!.hasNext
-                      ? () => _load(page: _page + 1)
-                      : null,
-                  child: const Text('Siguiente'),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    TextButton(
+                      onPressed: _page > 1
+                          ? () => _load(page: _page - 1)
+                          : null,
+                      child: const Text('Anterior'),
+                    ),
+                    TextButton(
+                      onPressed: _result!.hasNext
+                          ? () => _load(page: _page + 1)
+                          : null,
+                      child: const Text('Siguiente'),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -317,36 +332,30 @@ class _OrdersScreenState extends State<OrdersScreen> {
               message: 'No se encontraron órdenes con estos filtros.',
             ),
           for (final order in _result!.items)
-            Card(
-              child: ListTile(
-                key: ValueKey('order-${order.id}'),
-                leading: const CircleAvatar(
-                  child: Icon(Icons.receipt_long_outlined),
-                ),
-                title: Text(
-                  order.patientName,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                subtitle: Text(
-                  '${order.folio}\n${order.createdAt.toLocal().toString().substring(0, 16)}',
-                ),
-                isThreeLine: true,
-                trailing: StatusChip(status: order.status),
-                onTap: () {
-                  if (widget.onOpenOrder != null) {
-                    widget.onOpenOrder!(order.id);
-                  } else {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => OrderDetailScreen(
-                          controller: widget.controller,
-                          orderId: order.id,
-                        ),
-                      ),
-                    );
-                  }
-                },
+            WorkspaceRecord(
+              key: ValueKey('order-${order.id}'),
+              icon: Icons.receipt_long_outlined,
+              title: Text(
+                order.patientName,
+                style: const TextStyle(fontWeight: FontWeight.bold),
               ),
+              subtitle:
+                  '${order.folio}\n${order.createdAt.toLocal().toString().substring(0, 16)}',
+              badge: StatusChip(status: order.status),
+              onTap: () {
+                if (widget.onOpenOrder != null) {
+                  widget.onOpenOrder!(order.id);
+                } else {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => OrderDetailScreen(
+                        controller: widget.controller,
+                        orderId: order.id,
+                      ),
+                    ),
+                  );
+                }
+              },
             ),
         ],
       ),

@@ -136,6 +136,7 @@ void main() {
           find.byKey(const Key('recovery-email')),
           'qa@example.test',
         );
+        await tester.ensureVisible(find.byKey(const Key('request-recovery')));
         await tester.tap(find.byKey(const Key('request-recovery')));
         await pumpNetwork(tester);
         expect(find.byKey(const Key('recovery-error')), findsOneWidget);
@@ -151,6 +152,7 @@ void main() {
             'data': {'mensaje': AppController.recoveryMessage},
           }, 202),
         );
+        await tester.ensureVisible(find.byKey(const Key('request-recovery')));
         await tester.tap(find.byKey(const Key('request-recovery')));
         await pumpNetwork(tester);
         expect(find.text(AppController.recoveryMessage), findsOneWidget);
@@ -177,6 +179,7 @@ void main() {
         find.byKey(const Key('recovery-email')),
         'qa@example.test',
       );
+      await tester.ensureVisible(find.byKey(const Key('request-recovery')));
       await tester.tap(find.byKey(const Key('request-recovery')));
       await tester.pump();
       await tester.tap(find.text('Volver al acceso'));

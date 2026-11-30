@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../widgets/workspace.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../models/ai_capture.dart';
@@ -256,7 +257,7 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(field.name, style: Theme.of(context).textTheme.titleMedium),
+            SectionHeading(field.name),
             Text(
               'Lectura: ${row.text.isEmpty ? 'Sin texto legible' : row.text}',
             ),
@@ -395,10 +396,17 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        const WorkspaceHeading(
+          title: 'Captura asistida por IA',
+          subtitle: 'Prepara una imagen legible y revisa cada valor propuesto.',
+          icon: Icons.document_scanner_outlined,
+          eyebrow: 'IMAGEN Y REVISIÓN',
+        ),
         _identity(),
         if (editor.draft!.reason != null) Text(editor.draft!.reason!),
-        const Text(
-          'Piloto con datos ficticios. La IA propone; revisa cada campo. Sólo las decisiones confirmadas se guardan en el borrador.',
+        const WorkspaceNotice(
+          message:
+              'La IA propone valores para tu revisión. Verifica cada campo; sólo las decisiones confirmadas se guardan en el borrador.',
         ),
         if (editor.canPrepare) ...[
           const Text(
@@ -431,7 +439,7 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
               key: const Key('ai-fictitious'),
               contentPadding: EdgeInsets.zero,
               title: const Text(
-                'Confirmo que es una imagen ficticia y que no hay identificadores visibles.',
+                'Confirmo que la imagen no contiene datos de personas reales ni identificadores visibles.',
               ),
               value: editor.fictitiousConfirmed,
               onChanged: picking

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../widgets/workspace.dart';
 import '../services/app_controller.dart';
 import '../services/owner_staff.dart';
 
@@ -78,6 +79,7 @@ class _StaffScreenState extends State<StaffScreen> {
                   ],
                   DropdownButtonFormField<String>(
                     initialValue: role,
+                    isExpanded: true,
                     decoration: const InputDecoration(labelText: 'Rol'),
                     items: [
                       for (final r in staffRoles)
@@ -152,7 +154,16 @@ class _StaffScreenState extends State<StaffScreen> {
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          Text('Personal', style: Theme.of(context).textTheme.headlineMedium),
+          WorkspaceHeading(
+            title: 'Personal',
+            subtitle: widget.controller.user?.laboratory ?? '',
+            icon: Icons.manage_accounts_outlined,
+            eyebrow: 'ADMINISTRACIÓN DEL DUEÑO',
+          ),
+          const WorkspaceNotice(
+            message:
+                'Administra los roles y el acceso del equipo a este laboratorio.',
+          ),
           const SizedBox(height: 12),
           FilledButton.icon(
             onPressed: _staff.busy || !_staff.valid || _staff.error != null
@@ -182,9 +193,11 @@ class _StaffScreenState extends State<StaffScreen> {
               _staff.error == null &&
               _staff.members.isEmpty)
             const Text('No hay miembros registrados.'),
+          const SectionHeading('Equipo del laboratorio'),
           for (final member in _staff.members)
             Card(
               child: ListTile(
+                leading: const WorkspaceIcon(icon: Icons.badge_outlined),
                 title: Text(member.name),
                 subtitle: Text(
                   '${member.email}\n${staffRoleLabel(member.role)} · ${member.active && member.accountActive ? 'Activo' : 'Inactivo'}',
@@ -199,12 +212,25 @@ class _StaffScreenState extends State<StaffScreen> {
               ),
             ),
           const SizedBox(height: 20),
-          Text('Invitaciones', style: Theme.of(context).textTheme.titleLarge),
+          const SectionHeading(
+            'Invitaciones',
+            subtitle: 'Seguimiento del acceso de nuevos integrantes.',
+          ),
+          if (!_staff.busy && _staff.invitations.isEmpty)
+            const WorkspaceNotice(
+              message: 'No hay invitaciones en este laboratorio.',
+              icon: Icons.mail_outline,
+            ),
           for (final invitation in _staff.invitations)
-            ListTile(
-              title: Text(invitation.name),
-              subtitle: Text(
-                '${invitation.email}\n${staffRoleLabel(invitation.role)} · ${invitation.state == 'pendiente' ? 'Pendiente de aceptación' : 'Vencida; puedes volver a invitar'}',
+            Card(
+              child: ListTile(
+                leading: const WorkspaceIcon(
+                  icon: Icons.mark_email_unread_outlined,
+                ),
+                title: Text(invitation.name),
+                subtitle: Text(
+                  '${invitation.email}\n${staffRoleLabel(invitation.role)} · ${invitation.state == 'pendiente' ? 'Pendiente de aceptación' : 'Vencida; puedes volver a invitar'}',
+                ),
               ),
             ),
         ],

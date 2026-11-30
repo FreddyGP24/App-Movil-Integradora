@@ -207,6 +207,11 @@ void main() {
         ),
       );
       await pumpNetwork(tester);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('ai-gallery')),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(find.byKey(const Key('ai-gallery')));
       await tester.pump();
       final other = OrderWorkTarget(

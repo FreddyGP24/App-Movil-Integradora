@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../widgets/workspace.dart';
 import '../core/build_identity.dart';
 
 import '../models/agenda.dart';
@@ -110,8 +111,12 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox.shrink(),
     ];
     return Scaffold(
-      body: IndexedStack(index: _index, children: pages),
+      body: WorkspaceBody(
+        motionKey: _index,
+        child: IndexedStack(index: _index, children: pages),
+      ),
       bottomNavigationBar: NavigationBar(
+        animationDuration: const Duration(milliseconds: 240),
         selectedIndex: _index,
         onDestinationSelected: (value) => setState(() => _index = value),
         destinations: [
@@ -167,13 +172,12 @@ class _Profile extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          Text(
-            'Mi perfil',
-            style: Theme.of(
-              context,
-            ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w900),
+          const WorkspaceHeading(
+            title: 'Mi perfil',
+            subtitle: 'Tu identidad, laboratorio y opciones de acceso.',
+            icon: Icons.person_outline,
+            eyebrow: 'MI CUENTA',
           ),
-          const SizedBox(height: 20),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(20),
@@ -224,12 +228,13 @@ class _Profile extends StatelessWidget {
                 ),
               ),
             ),
-          const SizedBox(height: 20),
+          const SectionHeading('Sesión y laboratorio'),
           OutlinedButton.icon(
             onPressed: controller.chooseLaboratory,
             icon: const Icon(Icons.domain),
             label: const Text('Cambiar laboratorio'),
           ),
+          const SizedBox(height: 10),
           OutlinedButton.icon(
             onPressed: () async {
               try {

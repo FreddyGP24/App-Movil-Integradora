@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/workspace.dart';
 
 import '../services/api_client.dart';
 import '../services/app_controller.dart';
@@ -69,6 +70,13 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                const WorkspaceHeading(
+                  title: 'Recupera tu acceso',
+                  subtitle:
+                      'Te acompañamos para volver a tu espacio de trabajo.',
+                  icon: Icons.lock_reset_outlined,
+                  eyebrow: 'SEGURIDAD DE LA CUENTA',
+                ),
                 if (_sent) ...[
                   const Text(
                     AppController.recoveryMessage,
@@ -138,14 +146,18 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
                       ],
                     ),
                   ),
-                const SizedBox(height: 16),
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('Volver al acceso'),
-                ),
               ],
             ),
           ),
+        ),
+      ),
+    ),
+    bottomNavigationBar: SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
+        child: TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Volver al acceso'),
         ),
       ),
     ),

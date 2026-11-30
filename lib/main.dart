@@ -8,6 +8,7 @@ import 'screens/laboratory_screen.dart';
 import 'screens/owner_administration_screen.dart';
 import 'services/app_controller.dart';
 import 'services/google_identity.dart';
+import 'widgets/workspace.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -67,7 +68,7 @@ class _LabFlowAppState extends State<LabFlowApp> with WidgetsBindingObserver {
               children: [
                 if (controller.authenticated && !controller.checkingSession)
                   Material(
-                    color: Theme.of(context).colorScheme.primaryContainer,
+                    color: AppTheme.navy,
                     child: SafeArea(
                       bottom: false,
                       child: Padding(
@@ -77,17 +78,33 @@ class _LabFlowAppState extends State<LabFlowApp> with WidgetsBindingObserver {
                         ),
                         child: SizedBox(
                           width: double.infinity,
-                          child: Text(
-                            'Laboratorio activo: ${controller.user!.laboratory}',
-                            key: const Key('active-laboratory'),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.domain_outlined,
+                                size: 18,
+                                color: Colors.white,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Laboratorio activo: ${controller.user!.laboratory}',
+                                  key: const Key('active-laboratory'),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
                     ),
                   ),
-                Expanded(child: child!),
+                Expanded(child: WorkspaceBody(child: child!)),
               ],
             ),
           ),

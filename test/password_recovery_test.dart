@@ -91,6 +91,7 @@ void main() {
         find.byKey(const Key('recovery-email')),
         ' QA@EXAMPLE.TEST ',
       );
+      await tester.ensureVisible(find.byKey(const Key('request-recovery')));
       await tester.tap(find.byKey(const Key('request-recovery')));
       await tester.pump();
       expect(
@@ -116,6 +117,7 @@ void main() {
   ) async {
     final h = await openRecovery(tester);
     await tester.enterText(find.byKey(const Key('recovery-email')), 'bad@');
+    await tester.ensureVisible(find.byKey(const Key('request-recovery')));
     await tester.tap(find.byKey(const Key('request-recovery')));
     await tester.pumpAndSettle();
     expect(find.text('Escribe un correo válido.'), findsOneWidget);

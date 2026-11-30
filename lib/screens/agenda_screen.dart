@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/workspace.dart';
 
 import '../models/agenda.dart';
 import '../services/app_controller.dart';
@@ -65,128 +66,127 @@ class _AgendaScreenState extends State<AgendaScreen> {
     final to = _date(_period?.end);
     final page = _page;
     return SafeArea(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Agenda',
-                  style: Theme.of(context).textTheme.headlineMedium,
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    OutlinedButton.icon(
-                      icon: const Icon(Icons.date_range),
-                      label: const Text('Elegir periodo'),
-                      onPressed: _selectPeriod,
-                    ),
-                    if (_period != null)
-                      TextButton(
-                        onPressed: () => _showPeriod(null),
-                        child: const Text('Hoy'),
+      child: NestedScrollView(
+        headerSliverBuilder: (context, innerBoxIsScrolled) => [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const WorkspaceHeading(
+                    title: 'Agenda',
+                    subtitle:
+                        'Organiza las citas, pendientes y actividades del laboratorio.',
+                    icon: Icons.event_outlined,
+                    eyebrow: 'PLANIFICACIÓN DEL EQUIPO',
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.date_range),
+                        label: const Text('Elegir periodo'),
+                        onPressed: _selectPeriod,
                       ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: LaboratoryQuery<AgendaPage>(
-              controller: widget.controller,
-              queryId: '$from:$to:$page',
-              load: (tenant) => widget.controller.labApi.agenda(
-                laboratoryId: tenant,
-                page: page,
-                from: from,
-                to: to,
-              ),
-              builder: (context, result, reload) => RefreshIndicator(
-                onRefresh: reload,
-                child: ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                  children: [
-                    if (widget.reminders.isNotEmpty) ...[
-                      Semantics(
-                        header: true,
-                        liveRegion: true,
-                        child: Text(
-                          'Avisos de agenda',
-                          style: Theme.of(context).textTheme.titleMedium,
+                      if (_period != null)
+                        TextButton(
+                          onPressed: () => _showPeriod(null),
+                          child: const Text('Hoy'),
                         ),
-                      ),
-                      for (final reminder in widget.reminders)
-                        Card(
-                          color: Theme.of(context).colorScheme.primaryContainer,
-                          child: ListTile(
-                            leading: const Icon(Icons.notifications_active),
-                            title: Text(reminder.title),
-                            subtitle: Text('Comienza ${reminder.localStart}'),
-                          ),
-                        ),
-                      const SizedBox(height: 16),
                     ],
-                    Text('${result.laboratory} · ${result.zone}'),
-                    Text(
-                      result.from == result.to
-                          ? result.from
-                          : '${result.from} – ${result.to}',
-                    ),
-                    const SizedBox(height: 12),
-                    if (result.activities.isEmpty)
-                      const Text('Sin citas ni pendientes en este periodo.'),
-                    for (final activity in result.activities)
-                      Card(
-                        child: ListTile(
-                          title: Text(activity.title),
-                          subtitle: Text(
-                            [
-                              '${activity.typeLabel} · ${activity.statusLabel}',
-                              if (activity.maintenanceDayLabel
-                                  case final date?) ...[
-                                'Fecha $date · Sin hora asignada',
-                              ] else ...[
-                                'Inicio ${activity.localStart}',
-                                'Fin ${activity.localEnd}',
-                                if (activity.equipment case final equipment?)
-                                  'Equipo $equipment',
-                              ],
-                              'Responsable ${activity.responsible ?? 'Sin asignar'}',
-                            ].join('\n'),
-                          ),
-                        ),
-                      ),
-                    if (result.page > 1 || result.hasNext)
-                      Wrap(
-                        alignment: WrapAlignment.end,
-                        spacing: 8,
-                        children: [
-                          TextButton(
-                            onPressed: result.page > 1
-                                ? () => setState(() => _page--)
-                                : null,
-                            child: const Text('Anterior'),
-                          ),
-                          TextButton(
-                            onPressed: result.hasNext
-                                ? () => setState(() => _page++)
-                                : null,
-                            child: const Text('Siguiente'),
-                          ),
-                        ],
-                      ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
         ],
+        body: LaboratoryQuery<AgendaPage>(
+          controller: widget.controller,
+          queryId: '$from:$to:$page',
+          load: (tenant) => widget.controller.labApi.agenda(
+            laboratoryId: tenant,
+            page: page,
+            from: from,
+            to: to,
+          ),
+          builder: (context, result, reload) => RefreshIndicator(
+            onRefresh: reload,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+              children: [
+                if (widget.reminders.isNotEmpty) ...[
+                  Semantics(
+                    header: true,
+                    liveRegion: true,
+                    child: Text(
+                      'Avisos de agenda',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
+                  for (final reminder in widget.reminders)
+                    Card(
+                      color: Theme.of(context).colorScheme.primaryContainer,
+                      child: ListTile(
+                        leading: const Icon(Icons.notifications_active),
+                        title: Text(reminder.title),
+                        subtitle: Text('Comienza ${reminder.localStart}'),
+                      ),
+                    ),
+                  const SizedBox(height: 16),
+                ],
+                Text('${result.laboratory} · ${result.zone}'),
+                Text(
+                  result.from == result.to
+                      ? result.from
+                      : '${result.from} – ${result.to}',
+                ),
+                const SizedBox(height: 12),
+                if (result.activities.isEmpty)
+                  const Text('Sin citas ni pendientes en este periodo.'),
+                const SectionHeading('Actividades del periodo'),
+                for (final activity in result.activities)
+                  WorkspaceRecord(
+                    icon: Icons.event_note_outlined,
+                    title: Text(activity.title),
+                    subtitle: [
+                      '${activity.typeLabel} · ${activity.statusLabel}',
+                      if (activity.maintenanceDayLabel case final date?) ...[
+                        'Fecha $date · Sin hora asignada',
+                      ] else ...[
+                        'Inicio ${activity.localStart}',
+                        'Fin ${activity.localEnd}',
+                        if (activity.equipment case final equipment?)
+                          'Equipo $equipment',
+                      ],
+                      'Responsable ${activity.responsible ?? 'Sin asignar'}',
+                    ].join('\n'),
+                  ),
+                if (result.page > 1 || result.hasNext)
+                  Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: 8,
+                    children: [
+                      TextButton(
+                        onPressed: result.page > 1
+                            ? () => setState(() => _page--)
+                            : null,
+                        child: const Text('Anterior'),
+                      ),
+                      TextButton(
+                        onPressed: result.hasNext
+                            ? () => setState(() => _page++)
+                            : null,
+                        child: const Text('Siguiente'),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
