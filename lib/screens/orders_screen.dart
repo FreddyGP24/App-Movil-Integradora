@@ -53,6 +53,7 @@ class OrdersScreen extends StatefulWidget {
 
 class _OrdersScreenState extends State<OrdersScreen> {
   final _search = TextEditingController();
+  final _scroll = ScrollController();
   Timer? _debounce;
   OrderPage? _result;
   String? _tenant;
@@ -103,6 +104,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
     widget.controller.removeListener(_contextChanged);
     _debounce?.cancel();
     _search.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -176,6 +178,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
           !controller.authenticated) {
         return;
       }
+      if (_scroll.hasClients) _scroll.jumpTo(0);
       setState(() {
         _result = result;
         _loading = false;
@@ -206,6 +209,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
       _page = 1;
     });
     _debounce = Timer(const Duration(milliseconds: 400), _load);
+  }
+
+  void _goToPage(int page) {
+    if (_loading) return;
+    FocusScope.of(context).unfocus();
+    unawaited(_load(page: page));
   }
 
   Future<void> _openScanner({bool fromSwipe = false}) async {
@@ -272,100 +281,15 @@ class _OrdersScreenState extends State<OrdersScreen> {
     onHorizontalDragCancel: _canScan ? () => _scanDragDistance = null : null,
     child: Column(
       children: [
-        Expanded(
-          child: NestedScrollView(
-            headerSliverBuilder: (context, innerBoxIsScrolled) => [
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-                  child: Column(
-                    children: [
-                      WorkspaceHeading(
-                        title: 'Órdenes',
-                        subtitle: widget.controller.user?.laboratory ?? '',
-                        icon: Icons.science_outlined,
-                        action: IconButton(
-                          tooltip: 'Actualizar órdenes',
-                          onPressed: _loading ? null : () => _load(page: 1),
-                          icon: const Icon(Icons.refresh),
-                        ),
-                      ),
-                      if (!widget.controller.ownerAdministration) ...[
-                        const SizedBox(height: 12),
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton.icon(
-                            key: const Key('open-sample-scanner'),
-                            onPressed: _canScan ? _openScanner : null,
-                            icon: const Icon(Icons.qr_code_scanner),
-                            label: const Text('Escanear muestra'),
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 12),
-                      TextField(
-                        key: const Key('orders-search'),
-                        controller: _search,
-                        inputFormatters: [
-                          LengthLimitingTextInputFormatter(150),
-                        ],
-                        onChanged: _searchChanged,
-                        onSubmitted: (_) => _load(page: 1),
-                        decoration: const InputDecoration(
-                          labelText: 'Folio o paciente',
-                          prefixIcon: Icon(Icons.search),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      DropdownButtonFormField<String>(
-                        key: ValueKey(
-                          'orders-status-${_tenant ?? ''}-${_status ?? ''}',
-                        ),
-                        initialValue: _status ?? '',
-                        isExpanded: true,
-                        decoration: const InputDecoration(labelText: 'Estado'),
-                        items: const [
-                          DropdownMenuItem(
-                            value: '',
-                            child: Text('Todos los estados'),
-                          ),
-                          DropdownMenuItem(
-                            value: 'pendiente',
-                            child: Text('Pendiente'),
-                          ),
-                          DropdownMenuItem(
-                            value: 'parcial',
-                            child: Text('Parcial'),
-                          ),
-                          DropdownMenuItem(
-                            value: 'completado',
-                            child: Text('Completado'),
-                          ),
-                          DropdownMenuItem(
-                            value: 'cancelado',
-                            child: Text('Cancelado'),
-                          ),
-                        ],
-                        onChanged: (value) {
-                          _status = value == '' ? null : value;
-                          _load(page: 1);
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-            body: _body(),
-          ),
-        ),
-        if (_result != null)
+        Expanded(child: _ordersViewport()),
+        if (_result case final result?)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             child: Column(
               children: [
                 Text(
-                  'Página $_page · ${_result!.total} ${_result!.total == 1 ? 'orden' : 'órdenes'}',
+                  'Página ${result.page} de ${result.lastPage} · '
+                  '${result.total} ${result.total == 1 ? 'orden' : 'órdenes'}',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
@@ -375,14 +299,14 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   runSpacing: 4,
                   children: [
                     TextButton(
-                      onPressed: _page > 1
-                          ? () => _load(page: _page - 1)
+                      onPressed: result.page > 1
+                          ? () => _goToPage(result.page - 1)
                           : null,
                       child: const Text('Anterior'),
                     ),
                     TextButton(
-                      onPressed: _result!.hasNext
-                          ? () => _load(page: _page + 1)
+                      onPressed: result.hasNext
+                          ? () => _goToPage(result.page + 1)
                           : null,
                       child: const Text('Siguiente'),
                     ),
@@ -395,7 +319,90 @@ class _OrdersScreenState extends State<OrdersScreen> {
     ),
   );
 
-  Widget _body() {
+  Widget _ordersHeader() => ColoredBox(
+    color: Theme.of(context).scaffoldBackgroundColor,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+      child: Column(
+        children: [
+          WorkspaceHeading(
+            title: 'Órdenes',
+            subtitle: widget.controller.user?.laboratory ?? '',
+            icon: Icons.science_outlined,
+            action: IconButton(
+              tooltip: 'Actualizar órdenes',
+              onPressed: _loading ? null : () => _load(page: 1),
+              icon: const Icon(Icons.refresh),
+            ),
+          ),
+          if (!widget.controller.ownerAdministration) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                key: const Key('open-sample-scanner'),
+                onPressed: _canScan ? _openScanner : null,
+                icon: const Icon(Icons.qr_code_scanner),
+                label: const Text('Escanear muestra'),
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          TextField(
+            key: const Key('orders-search'),
+            controller: _search,
+            inputFormatters: [LengthLimitingTextInputFormatter(150)],
+            onChanged: _searchChanged,
+            onSubmitted: (_) => _load(page: 1),
+            decoration: const InputDecoration(
+              labelText: 'Folio o paciente',
+              prefixIcon: Icon(Icons.search),
+            ),
+          ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            key: ValueKey('orders-status-${_tenant ?? ''}-${_status ?? ''}'),
+            initialValue: _status ?? '',
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Estado'),
+            items: const [
+              DropdownMenuItem(value: '', child: Text('Todos los estados')),
+              DropdownMenuItem(value: 'pendiente', child: Text('Pendiente')),
+              DropdownMenuItem(value: 'parcial', child: Text('Parcial')),
+              DropdownMenuItem(value: 'completado', child: Text('Completado')),
+              DropdownMenuItem(value: 'cancelado', child: Text('Cancelado')),
+            ],
+            onChanged: (value) {
+              _status = value == '' ? null : value;
+              _load(page: 1);
+            },
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _ordersViewport() {
+    final result = _result;
+    return RefreshIndicator(
+      onRefresh: () => _load(page: 1),
+      notificationPredicate: (notification) =>
+          notification.depth == 0 && _result != null,
+      child: CustomScrollView(
+        controller: _scroll,
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          PinnedHeaderSliver(child: _ordersHeader()),
+          if (result == null)
+            SliverFillRemaining(hasScrollBody: false, child: _ordersStatus())
+          else
+            _orderRows(result),
+        ],
+      ),
+    );
+  }
+
+  Widget _ordersStatus() {
     if (_loading) return const Center(child: CircularProgressIndicator());
     if (_error != null) {
       return Center(
@@ -412,47 +419,46 @@ class _OrdersScreenState extends State<OrdersScreen> {
         ),
       );
     }
-    if (_result == null) return const SizedBox.shrink();
-    return RefreshIndicator(
-      onRefresh: () => _load(page: 1),
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-        children: [
-          if (_result!.items.isEmpty)
-            const EmptyState(
-              icon: Icons.receipt_long_outlined,
-              title: 'Sin órdenes',
-              message: 'No se encontraron órdenes con estos filtros.',
-            ),
-          for (final order in _result!.items)
-            WorkspaceRecord(
-              key: ValueKey('order-${order.id}'),
-              icon: Icons.receipt_long_outlined,
-              title: Text(
-                order.patientName,
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-              subtitle:
-                  '${order.folio}\n${order.createdAt.toLocal().toString().substring(0, 16)}',
-              badge: StatusChip(status: order.status),
-              onTap: () {
-                if (widget.onOpenOrder != null) {
-                  widget.onOpenOrder!(order.id);
-                } else {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => OrderDetailScreen(
-                        controller: widget.controller,
-                        orderId: order.id,
-                      ),
-                    ),
-                  );
-                }
-              },
-            ),
-        ],
-      ),
-    );
+    return const SizedBox.shrink();
   }
+
+  Widget _orderRows(OrderPage result) => SliverPadding(
+    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+    sliver: SliverList.list(
+      children: [
+        if (result.items.isEmpty)
+          const EmptyState(
+            icon: Icons.receipt_long_outlined,
+            title: 'Sin órdenes',
+            message: 'No se encontraron órdenes con estos filtros.',
+          ),
+        for (final order in result.items)
+          WorkspaceRecord(
+            key: ValueKey('order-${order.id}'),
+            icon: Icons.receipt_long_outlined,
+            title: Text(
+              order.patientName,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            subtitle:
+                '${order.folio}\n${order.createdAt.toLocal().toString().substring(0, 16)}',
+            badge: StatusChip(status: order.status),
+            onTap: () {
+              if (widget.onOpenOrder != null) {
+                widget.onOpenOrder!(order.id);
+              } else {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => OrderDetailScreen(
+                      controller: widget.controller,
+                      orderId: order.id,
+                    ),
+                  ),
+                );
+              }
+            },
+          ),
+      ],
+    ),
+  );
 }

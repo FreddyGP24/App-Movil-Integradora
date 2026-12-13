@@ -64,7 +64,8 @@ class OrderPage {
   final int page;
   final int perPage;
   final int total;
-  bool get hasNext => page * perPage < total;
+  int get lastPage => total == 0 ? 1 : (total + perPage - 1) ~/ perPage;
+  bool get hasNext => page < lastPage;
 
   factory OrderPage.fromJson(
     Map<String, dynamic> json, {

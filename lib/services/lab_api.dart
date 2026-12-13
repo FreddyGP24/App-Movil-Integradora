@@ -168,7 +168,7 @@ class LabApi {
       _ordersPath,
       query: {
         'pagina': page,
-        'por_pagina': 25,
+        'por_pagina': 10,
         if (search.trim().isNotEmpty) 'q': search.trim(),
         'estatus': ?status,
       },

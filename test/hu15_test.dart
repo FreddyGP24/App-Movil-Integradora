@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:labflow_mobile/main.dart';
 import 'package:labflow_mobile/models/order_consultation.dart';
 import 'package:labflow_mobile/screens/orders_screen.dart';
 import 'package:labflow_mobile/screens/sample_scanner_screen.dart';
@@ -29,9 +30,14 @@ Map<String, dynamic> page(
   List<Map<String, dynamic>> items, {
   int number = 1,
   int? total,
+  int perPage = 10,
 }) => {
   'data': items,
-  'meta': {'pagina': number, 'por_pagina': 25, 'total': total ?? items.length},
+  'meta': {
+    'pagina': number,
+    'por_pagina': perPage,
+    'total': total ?? items.length,
+  },
 };
 
 Future<void> ready(auth.Harness h, [String lab = 'a']) async {
@@ -55,7 +61,7 @@ void main() {
       final h = auth.Harness();
       await ready(h);
       h.server.handler = (request) => request.path == '/ordenes'
-          ? Future.value(auth.json(page([order()], number: 2, total: 26)))
+          ? Future.value(auth.json(page([order()], number: 2, total: 11)))
           : null;
       final result = await h.controller.labApi.ordersPage(
         laboratoryId: 'a',
@@ -66,7 +72,7 @@ void main() {
       final request = h.server.requests.last;
       expect(request.queryParameters, {
         'pagina': 2,
-        'por_pagina': 25,
+        'por_pagina': 10,
         'q': 'Ana Pérez',
         'estatus': 'pendiente',
       });
@@ -145,7 +151,7 @@ void main() {
             page(
               [order(id: 'order-$number', folio: 'ORD-PAGINA-$number')],
               number: number,
-              total: 26,
+              total: 14,
             ),
           ),
         );
@@ -203,6 +209,87 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('14 órdenes se reparten en dos páginas con los controles fijos', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final h = auth.Harness();
+    await tester.runAsync(() => ready(h));
+    final orders = List.generate(
+      14,
+      (index) => order(id: '${index + 1}', folio: 'ORD-PRUEBA-${index + 1}'),
+    );
+    h.server.handler = (request) {
+      if (request.path != '/ordenes') return null;
+      final number = request.queryParameters['pagina'] as int;
+      final perPage = request.queryParameters['por_pagina'] as int;
+      return Future.value(
+        auth.json(
+          page(
+            orders.skip((number - 1) * perPage).take(perPage).toList(),
+            number: number,
+            total: orders.length,
+            perPage: perPage,
+          ),
+        ),
+      );
+    };
+    await tester.pumpWidget(LabFlowApp(controller: h.controller));
+    await pumpNetwork(tester);
+    expect(find.text('Página 1 de 2 · 14 órdenes'), findsOneWidget);
+    expect(
+      tester
+          .widget<TextButton>(find.widgetWithText(TextButton, 'Anterior'))
+          .onPressed,
+      isNull,
+    );
+    final controls = [
+      find.byKey(const Key('open-sample-scanner')),
+      find.byKey(const Key('orders-search')),
+      find.byType(DropdownButtonFormField<String>),
+    ];
+    final controlBounds = controls.map(tester.getRect).toList();
+    final firstOrderOnPageOne = find.byKey(const Key('order-1'));
+    expect(firstOrderOnPageOne.hitTestable(), findsOneWidget);
+    await tester.dragFrom(
+      tester.getCenter(firstOrderOnPageOne.hitTestable()),
+      const Offset(0, -420),
+    );
+    await tester.pumpAndSettle();
+    expect(firstOrderOnPageOne.hitTestable(), findsNothing);
+    for (final (index, control) in controls.indexed) {
+      expect(tester.getRect(control), controlBounds[index]);
+      expect(control.hitTestable(), findsOneWidget);
+    }
+    await tester.tap(find.text('Siguiente').hitTestable());
+    await pumpNetwork(tester);
+    expect(find.text('Página 2 de 2 · 14 órdenes'), findsOneWidget);
+    final firstOrderOnPageTwo = find.byKey(const Key('order-11'));
+    expect(firstOrderOnPageTwo.hitTestable(), findsOneWidget);
+    expect(
+      tester
+          .widget<TextButton>(find.widgetWithText(TextButton, 'Siguiente'))
+          .onPressed,
+      isNull,
+    );
+    final lastOrder = find.byKey(const Key('order-14'));
+    await tester.dragFrom(
+      tester.getCenter(firstOrderOnPageTwo.hitTestable()),
+      const Offset(0, -420),
+    );
+    await tester.pumpAndSettle();
+    expect(lastOrder.hitTestable(), findsOneWidget);
+
+    await tester.tap(find.text('Anterior').hitTestable());
+    await pumpNetwork(tester);
+    expect(find.text('Página 1 de 2 · 14 órdenes'), findsOneWidget);
+    expect(firstOrderOnPageOne.hitTestable(), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   testWidgets(
     'HU-15.01 no muestra una orden ajena aunque el servidor la incluya en un éxito',
