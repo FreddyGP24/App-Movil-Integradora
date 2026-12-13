@@ -182,6 +182,57 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets(
+    'Una lectura destacada rellena el campo sin guardar por sí sola',
+    (tester) async {
+      server.numberMissing = true;
+      server.summary = {
+        'equipo': {'tipo': 'medidor_individual', 'marca': null, 'modelo': null},
+        'avisos': ['FALTAN_RESULTADOS'],
+        'requeridos': 1,
+        'requeridos_detectados': 0,
+        'lectura_destacada': {
+          'valor': '92.02',
+          'unidad': null,
+          'parametros': ['numero-1'],
+        },
+      };
+      await show(tester);
+      await tap(tester, find.byKey(const Key('ai-gallery')));
+      await tap(tester, find.byKey(const Key('ai-fictitious')));
+      await tap(tester, find.byKey(const Key('ai-upload-identity')));
+      await tap(tester, find.byKey(const Key('ai-send')));
+      server.state = 'completado';
+      await tap(tester, find.text('Consultar progreso'));
+      final row = find.byKey(const ValueKey('ai-row-proposal-numero'));
+      await tap(tester, row);
+      final field = find.descendant(
+        of: row,
+        matching: find.byType(EditableText),
+      );
+      expect(tester.widget<EditableText>(field).controller.text, '92.02');
+      expect(
+        find.text('Lectura destacada por verificar en la foto.'),
+        findsOneWidget,
+      );
+      expect(server.confirmations, isEmpty);
+      expect(server.drafts.values['detail-1:numero-1'], isNull);
+      await tap(
+        tester,
+        find.descendant(of: row, matching: find.text('Aceptar valor')),
+      );
+      await tap(tester, find.byKey(const Key('ai-confirm-identity')));
+      await tap(tester, find.byKey(const Key('ai-save')));
+      expect(server.confirmations, hasLength(1));
+      expect(server.drafts.values['detail-1:numero-1'], '92.02');
+      await tap(tester, find.byKey(const Key('ai-manual')));
+      expect(find.text('Abrir'), findsOneWidget);
+      final saved = await tester.runAsync(
+        () => h.controller.labApi.resultsDraft(draft.target),
+      );
+      expect(saved!.values['detail-1:numero-1'], '92.02');
+    },
+  );
   testWidgets('HU-21.02 permiso denegado mantiene salida a captura manual', (
     tester,
   ) async {

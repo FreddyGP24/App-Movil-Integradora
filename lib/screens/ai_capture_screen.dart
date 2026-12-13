@@ -117,7 +117,7 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
       );
       return;
     }
-    if (editor.hasWork && editor.contextValid) {
+    if (editor.hasWork && editor.contextValid && editor.message == null) {
       asking = true;
       final leave = await showDialog<bool>(
         context: context,
@@ -277,6 +277,8 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
               )
             else ...[
               const SizedBox(height: 8),
+              if (editor.usesHighlighted(row))
+                const Text('Lectura destacada por verificar en la foto.'),
               if (field.type == 'seleccion')
                 DropdownButtonFormField<String>(
                   key: ValueKey('ai-value-${editor.formEpoch}-${row.id}'),
@@ -318,6 +320,11 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
                         : null,
                   ),
                   onChanged: (value) => editor.change(row, value),
+                ),
+              if (editor.canUseHighlighted(row))
+                OutlinedButton(
+                  onPressed: () => editor.useHighlighted(row),
+                  child: const Text('Usar lectura destacada'),
                 ),
               Wrap(
                 spacing: 8,
@@ -393,6 +400,11 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
       children: [
         Text('Equipo detectado: ${summary.device}'),
         if (message != null) WorkspaceNotice(message: message),
+        if (summary.highlighted case final reading?)
+          WorkspaceNotice(
+            message:
+                'Lectura destacada: ${reading.value}${reading.unit == null ? ' (sin unidad visible)' : ' ${reading.unit}'}. Verifica el analito y la unidad antes de guardar.',
+          ),
         if (missing.isNotEmpty)
           WorkspaceNotice(
             message:
@@ -529,6 +541,8 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
                 'El servicio de IA no tiene cuota disponible. Puedes seguir con captura manual.',
               'PRESUPUESTO_IA_AGOTADO' =>
                 'Se alcanzó el límite de IA del laboratorio. Puedes seguir con captura manual.',
+              'CONFIGURACION_IA' || 'ACCESO_IA' =>
+                'El servidor no pudo acceder al servicio de IA. Puedes continuar con la captura manual.',
               'CONTEXTO_CAMBIADO' =>
                 'La muestra o la orden cambió. Esta propuesta ya no se puede aplicar.',
               _ =>

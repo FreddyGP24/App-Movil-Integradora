@@ -38,6 +38,7 @@ class AiCaptureEditor extends ChangeNotifier {
   bool identityConfirmed = false, fictitiousConfirmed = false;
   bool warningsNeeded = false, warningsConfirmed = false;
   String? _uploadKey;
+  String? _highlightedRowId;
   AiReviewAttempt? pending;
   final values = <String, String?>{};
   final decisions = <String, String>{};
@@ -96,6 +97,7 @@ class AiCaptureEditor extends ChangeNotifier {
     serverImage = null;
     pending = null;
     _uploadKey = null;
+    _highlightedRowId = null;
     detailId = null;
     values.clear();
     decisions.clear();
@@ -200,14 +202,53 @@ class AiCaptureEditor extends ChangeNotifier {
     if (execution?.revision != result.revision ||
         execution?.state != result.state) {
       decisions.clear();
-      values.clear();
       identityConfirmed = false;
       formEpoch++;
-      for (final row in result.proposals) {
-        values[row.id] = row.value;
-      }
+      _loadReviewValues(result);
     }
     execution = result;
+  }
+
+  void _loadReviewValues(AiExecution result) {
+    values.clear();
+    _highlightedRowId = null;
+    for (final row in result.proposals) {
+      values[row.id] = row.value;
+    }
+    if (result.proposals.length == 1) {
+      final row = result.proposals.single;
+      if (_canFillHighlighted(result, row)) {
+        _fillHighlighted(result, row);
+      }
+    }
+  }
+
+  bool _canFillHighlighted(AiExecution result, AiProposal row) =>
+      result.revision == 0 &&
+      result.summary?.highlighted?.parameterIds.contains(row.field.id) ==
+          true &&
+      row.decision == 'pendiente' &&
+      row.value == null &&
+      row.field.normalize(draft?.values[row.field.key]) == null;
+
+  bool usesHighlighted(AiProposal row) => _highlightedRowId == row.id;
+
+  bool canUseHighlighted(AiProposal row) =>
+      canDecide &&
+      _highlightedRowId == null &&
+      row.field.normalize(values[row.id]) == null &&
+      _canFillHighlighted(execution!, row);
+
+  void _fillHighlighted(AiExecution result, AiProposal row) {
+    values[row.id] = result.summary!.highlighted!.value;
+    _highlightedRowId = row.id;
+  }
+
+  void useHighlighted(AiProposal row) {
+    if (!canUseHighlighted(row) || !execution!.proposals.contains(row)) return;
+    _fillHighlighted(execution!, row);
+    formEpoch++;
+    _valueChanged(row);
   }
 
   Future<void> send() async {
@@ -225,7 +266,7 @@ class AiCaptureEditor extends ChangeNotifier {
       if (result == null) {
         result = await api.upload(base, detail, image, _uploadKey!);
         if (!contextValid || request != _request) return;
-        execution = result;
+        _acceptExecution(result);
       }
       if (result.state == 'recibida') {
         result = await api.process(base, result, image);
@@ -296,6 +337,7 @@ class AiCaptureEditor extends ChangeNotifier {
         photo = null;
         decisions.clear();
         values.clear();
+        _highlightedRowId = null;
         conflict = true;
       } else if (result.state == 'completado' && serverImage == null) {
         final bytes = await api.image(result);
@@ -322,7 +364,15 @@ class AiCaptureEditor extends ChangeNotifier {
         !execution!.proposals.contains(row)) {
       return;
     }
+    if (usesHighlighted(row) &&
+        row.field.normalize(value) != execution!.summary!.highlighted!.value) {
+      _highlightedRowId = null;
+    }
     values[row.id] = value;
+    _valueChanged(row);
+  }
+
+  void _valueChanged(AiProposal row) {
     decisions.remove(row.id);
     identityConfirmed = false;
     warningsConfirmed = false;
@@ -469,10 +519,7 @@ class AiCaptureEditor extends ChangeNotifier {
     pending = null;
     conflict = false;
     decisions.clear();
-    values.clear();
-    for (final row in result.proposals) {
-      values[row.id] = row.value;
-    }
+    _loadReviewValues(result);
     execution = result;
     identityConfirmed = false;
     warningsConfirmed = false;

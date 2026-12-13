@@ -155,10 +155,11 @@ class AiExecution {
 }
 
 class AiExtractionSummary {
-  const AiExtractionSummary._(this.device, this.notices);
+  const AiExtractionSummary._(this.device, this.notices, this.highlighted);
 
   final String device;
   final Set<String> notices;
+  final AiHighlightedReading? highlighted;
 
   static AiExtractionSummary parse(Object? raw, List<AiProposal> proposals) {
     if (raw is! Map || raw['equipo'] is! Map || raw['avisos'] is! List) {
@@ -198,9 +199,54 @@ class AiExtractionSummary {
         notices.contains('FALTAN_RESULTADOS') != (detected < required.length)) {
       throw const FormatException();
     }
+    final highlighted = raw['lectura_destacada'];
+    if (highlighted != null &&
+        (imageWarnings.isNotEmpty ||
+            proposals.any((row) => row.value != null))) {
+      throw const FormatException();
+    }
     return AiExtractionSummary._(
       identity.isEmpty ? kind : '${identity.join(' ')} · $kind',
       Set.unmodifiable(notices),
+      highlighted == null
+          ? null
+          : AiHighlightedReading.parse(highlighted, proposals),
+    );
+  }
+}
+
+class AiHighlightedReading {
+  const AiHighlightedReading._(this.value, this.unit, this.parameterIds);
+
+  final String value;
+  final String? unit;
+  final Set<String> parameterIds;
+
+  static AiHighlightedReading parse(Object raw, List<AiProposal> proposals) {
+    if (raw is! Map) throw const FormatException();
+    final value = raw['valor'], unit = raw['unidad'], ids = raw['parametros'];
+    if (value is! String ||
+        value.length > 40 ||
+        double.tryParse(value)?.isFinite != true ||
+        (unit != null &&
+            (unit is! String || unit.isEmpty || unit.length > 100)) ||
+        ids is! List ||
+        ids.isEmpty) {
+      throw const FormatException();
+    }
+    final parameters = ids.whereType<String>().toSet();
+    final numericIds = {
+      for (final row in proposals)
+        if (row.field.type == 'numero') row.field.id,
+    };
+    if (parameters.length != ids.length ||
+        !numericIds.containsAll(parameters)) {
+      throw const FormatException();
+    }
+    return AiHighlightedReading._(
+      value,
+      unit as String?,
+      Set.unmodifiable(parameters),
     );
   }
 }

@@ -245,6 +245,82 @@ void main() {
     await editor.refresh();
   }
 
+  Map<String, dynamic> highlightedSummary(List<String> parameters) => {
+    'equipo': {'tipo': 'panel', 'marca': null, 'modelo': null},
+    'avisos': ['FALTAN_RESULTADOS'],
+    'requeridos': parameters.length,
+    'requeridos_detectados': 0,
+    'lectura_destacada': {
+      'valor': '0.70',
+      'unidad': 'mg/dL',
+      'parametros': parameters,
+    },
+  };
+
+  test(
+    'La lectura destacada respeta valores ya escritos en el borrador',
+    () async {
+      server.numberMissing = true;
+      server.summary = highlightedSummary(['numero-1']);
+      server.drafts.values['detail-1:numero-1'] = '85';
+      await editor.load();
+      await complete();
+
+      final row = editor.execution!.proposals.single;
+      expect(editor.values[row.id], isNull);
+      expect(editor.canUseHighlighted(row), isFalse);
+      expect(server.confirmations, isEmpty);
+      expect(server.drafts.values['detail-1:numero-1'], '85');
+    },
+  );
+
+  test(
+    'Con varios campos el Químico elige dónde colocar una sola lectura',
+    () async {
+      server.numberMissing = true;
+      server.summary = highlightedSummary(['numero-1', 'otro-1']);
+      final current = draft.draftResponse();
+      final parameters = current['data']['estudios'][0]['parametros'] as List;
+      parameters.add({
+        ...Map<String, dynamic>.from(parameters.first as Map),
+        'id': 'otro-1',
+        'nombre': 'Otro parámetro',
+      });
+      h.server.handler = (request) {
+        if (request.path.endsWith('/borrador')) {
+          return Future.value(auth.json(current));
+        }
+        if (request.path == '/ia/execution-1' && server.state == 'completado') {
+          final response = server.response;
+          final first = Map<String, dynamic>.from(
+            (response['data']['propuestas'] as List).single as Map,
+          );
+          response['data']['propuestas'] = [
+            first,
+            {...first, 'id': 'proposal-otro', 'parametro_id': 'otro-1'},
+          ];
+          return Future.value(auth.json(response));
+        }
+        return server.handle(request);
+      };
+      await editor.load();
+      await complete();
+
+      expect(editor.execution?.state, 'completado', reason: editor.error);
+      final proposals = editor.execution!.proposals;
+      expect(proposals, hasLength(2));
+      final [first, second] = proposals;
+      expect(editor.values.values, everyElement(isNull));
+      expect(editor.canUseHighlighted(second), isTrue);
+      editor.useHighlighted(second);
+      expect(editor.values[second.id], '0.70');
+      expect(editor.values[first.id], isNull);
+      expect(editor.canUseHighlighted(first), isFalse);
+      expect(editor.canConfirm, isFalse);
+      expect(server.confirmations, isEmpty);
+    },
+  );
+
   test('HU-21.01 identidad y declaración explícitas antes de enviar', () async {
     editor.setPhoto(photo);
     await editor.send();
