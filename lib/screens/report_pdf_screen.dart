@@ -1,7 +1,4 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
-import '../widgets/workspace.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import '../models/report_catalog.dart';
@@ -9,6 +6,7 @@ import '../services/api_client.dart';
 import '../services/app_controller.dart';
 import '../services/report_pdf_document.dart';
 import '../widgets/report_share_button.dart';
+import '../widgets/workspace.dart';
 
 class ReportPdfScreen extends StatefulWidget {
   const ReportPdfScreen({
@@ -35,12 +33,11 @@ class ReportPdfScreen extends StatefulWidget {
 class _ReportPdfScreenState extends State<ReportPdfScreen> {
   String? _tenant;
   String? _account;
-  Uint8List? _bytes;
+  ReportPdfDocument? _document;
   String? _error;
   int _request = 0;
   bool _loading = true;
   bool _invalidated = false;
-  final Object _documentScope = Object();
 
   bool get _valid =>
       !_invalidated &&
@@ -62,7 +59,7 @@ class _ReportPdfScreenState extends State<ReportPdfScreen> {
   @override
   void dispose() {
     _request++;
-    _bytes = null;
+    _document = null;
     widget.controller.removeListener(_contextChanged);
     super.dispose();
   }
@@ -92,7 +89,7 @@ class _ReportPdfScreenState extends State<ReportPdfScreen> {
     _request++;
     setState(() {
       _invalidated = true;
-      _bytes = null;
+      _document = null;
       _loading = false;
       _error = null;
     });
@@ -102,7 +99,7 @@ class _ReportPdfScreenState extends State<ReportPdfScreen> {
     final request = ++_request;
     if (!_valid) return;
     setState(() {
-      _bytes = null;
+      _document = null;
       _error = null;
       _loading = true;
     });
@@ -114,7 +111,13 @@ class _ReportPdfScreenState extends State<ReportPdfScreen> {
       );
       if (!mounted || request != _request || !_valid) return;
       setState(() {
-        _bytes = bytes;
+        // Keep the reference stable while pdfrx initializes asynchronously.
+        // Give each authorized load a fresh key so retries release the old document.
+        _document = ReportPdfDocument(
+          bytes,
+          version: widget.version,
+          accessScope: Object(),
+        );
         _loading = false;
       });
     } catch (error) {
@@ -136,7 +139,8 @@ class _ReportPdfScreenState extends State<ReportPdfScreen> {
         if (_valid &&
             !_loading &&
             _error == null &&
-            _bytes != null &&
+            _document != null &&
+            widget.version.hasElectronicSignature &&
             widget.canShare)
           ReportShareButton(
             controller: widget.controller,
@@ -185,12 +189,34 @@ class _ReportPdfScreenState extends State<ReportPdfScreen> {
                   ),
                 )
               : PdfViewer(
-                  ReportPdfDocument(
-                    _bytes!,
-                    version: widget.version,
-                    accessScope: _documentScope,
+                  _document!,
+                  key: ObjectKey(_document),
+                  params: PdfViewerParams(
+                    backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+                    loadingBannerBuilder: (_, _, _) => const Center(
+                      child: CircularProgressIndicator(
+                        semanticsLabel: 'Abriendo PDF',
+                      ),
+                    ),
+                    errorBannerBuilder: (_, _, _, _) => Center(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const WorkspaceNotice(
+                              message: 'No se pudo mostrar el PDF.',
+                            ),
+                            const SizedBox(height: 12),
+                            FilledButton(
+                              onPressed: _load,
+                              child: const Text('Reintentar'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
-                  key: ValueKey(widget.version.id),
                 ),
         ),
       ],

@@ -230,7 +230,7 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
                 labelText: 'Estudio de esta muestra',
               ),
               items: [
-                for (final study in draft.studies)
+                for (final study in draft.aiStudies)
                   DropdownMenuItem(value: study.id, child: Text(study.name)),
               ],
               onChanged: editor.canPrepare && !picking
@@ -360,8 +360,49 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
       'No se leyó la unidad. Verifica la foto antes de confirmar.',
     'UNIDAD_NO_COINCIDE' =>
       'La unidad no coincide. No se realiza conversión automática.',
+    'ANALITO_NO_COINCIDE' =>
+      'La etiqueta de la foto no coincide con este campo.',
+    'PERFIL_REQUERIDO' =>
+      'La lectura necesita un perfil verificado del equipo.',
+    'VALOR_CALIFICADO' =>
+      'La lectura incluye un símbolo que no se puede guardar en un campo numérico.',
+    'NO_CORRESPONDE' => 'Este campo no aparece en el estudio fotografiado.',
+    'IMAGEN_ILEGIBLE' => 'No se pudo leer este campo en la foto.',
+    'MUESTRA_AMBIGUA' => 'No se pudo asociar la lectura con una sola muestra.',
     _ => 'La lectura requiere corrección y revisión humana.',
   };
+
+  Widget _extractionSummary(
+    AiExecution execution,
+    AiExtractionSummary summary,
+  ) {
+    final required = execution.proposals.where((row) => row.field.required);
+    final missing = required.where((row) => row.value == null).toList();
+    final message = switch (summary.notices) {
+      final codes when codes.contains('NO_CORRESPONDE') =>
+        'Los resultados de la imagen no corresponden al estudio seleccionado. Revisa el estudio o toma otra foto.',
+      final codes when codes.contains('IMAGEN_ILEGIBLE') =>
+        'No se pueden leer los resultados. Toma otra foto con la pantalla enfocada.',
+      final codes when codes.contains('MUESTRA_AMBIGUA') =>
+        'La imagen no permite distinguir la muestra o el resultado final.',
+      _ => null,
+    };
+    return Column(
+      key: const Key('ai-extraction-summary'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Equipo detectado: ${summary.device}'),
+        if (message != null) WorkspaceNotice(message: message),
+        if (missing.isNotEmpty)
+          WorkspaceNotice(
+            message:
+                'Se encontraron ${required.length - missing.length} de ${required.length} resultados requeridos. '
+                'Faltan: ${missing.map((row) => row.field.name).join(', ')}.',
+          ),
+      ],
+    );
+  }
+
   Widget _body() {
     if (!editor.ready) {
       return Center(
@@ -400,7 +441,6 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
           title: 'Captura asistida por IA',
           subtitle: 'Prepara una imagen legible y revisa cada valor propuesto.',
           icon: Icons.document_scanner_outlined,
-          eyebrow: 'IMAGEN Y REVISIÓN',
         ),
         _identity(),
         if (editor.draft!.reason != null) Text(editor.draft!.reason!),
@@ -501,6 +541,8 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
                   : () => editor.refresh(userRequested: true),
               child: const Text('Consultar progreso'),
             ),
+          if (execution.summary case final summary?)
+            _extractionSummary(execution, summary),
           if (editor.serverImage != null) ...[
             const Text('Imagen procesada · pellizca para ampliar'),
             SizedBox(

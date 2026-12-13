@@ -30,6 +30,7 @@ class _ReportShareButtonState extends State<ReportShareButton> {
   bool _requesting = false;
 
   Future<void> _share() async {
+    if (_busy) return;
     final controller = widget.controller;
     final orderId = widget.orderId;
     final folio = widget.orderFolio;
@@ -71,7 +72,7 @@ class _ReportShareButtonState extends State<ReportShareButton> {
               : AlertDialog(
                   title: const Text('Compartir reporte'),
                   content: Text(
-                    'Orden: $folio\n${patient == null ? '' : 'Paciente: $patient\n'}Versión: ${version.number}\n\nCompartirás un enlace protegido con vigencia máxima de cinco minutos. Abrir el menú no confirma la entrega.',
+                    'Orden: $folio\n${patient == null ? '' : 'Paciente: $patient\n'}Versión: ${version.number}\n\nSe abrirá el menú de Android con un enlace protegido que vence en cinco minutos.',
                   ),
                   actions: [
                     TextButton(
@@ -116,15 +117,19 @@ class _ReportShareButtonState extends State<ReportShareButton> {
   }
 
   @override
-  Widget build(BuildContext context) => IconButton(
-    tooltip: 'Compartir reporte',
-    onPressed: _busy || !widget.controller.authenticated ? null : _share,
-    icon: _requesting
-        ? const SizedBox(
-            width: 20,
-            height: 20,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          )
-        : const Icon(Icons.share_outlined),
-  );
+  Widget build(BuildContext context) {
+    if (!widget.version.hasElectronicSignature) return const SizedBox.shrink();
+
+    return IconButton(
+      tooltip: 'Compartir reporte',
+      onPressed: _busy || !widget.controller.authenticated ? null : _share,
+      icon: _requesting
+          ? const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.share_outlined),
+    );
+  }
 }

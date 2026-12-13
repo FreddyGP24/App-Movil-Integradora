@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../core/access_profile.dart';
 import '../models/agenda.dart';
 import '../models/models.dart';
 import '../models/order_consultation.dart';
@@ -15,6 +16,10 @@ import 'api_client.dart';
 class LabApi {
   const LabApi(this._client);
   final ApiClient _client;
+  String get _agendaPath =>
+      _client.profile == AccessProfile.owner ? '/dueno/agenda' : '/agenda';
+  String get _ordersPath =>
+      _client.profile == AccessProfile.owner ? '/dueno/ordenes' : '/ordenes';
 
   Future<AgendaPage> agenda({
     required String laboratoryId,
@@ -23,7 +28,7 @@ class LabApi {
     String? to,
   }) async {
     final response = await _client.get(
-      '/agenda',
+      _agendaPath,
       query: {'pagina': page, 'desde': ?from, 'hasta': ?to},
     );
     try {
@@ -41,10 +46,67 @@ class LabApi {
     }
   }
 
+  Future<AgendaOptions> agendaOptions({required String laboratoryId}) async {
+    final response = await _client.get(
+      '$_agendaPath/opciones',
+      query: {'tenant_id': laboratoryId},
+    );
+    try {
+      return AgendaOptions.fromResponse(response, laboratoryId: laboratoryId);
+    } on FormatException {
+      throw ApiException(
+        'Las opciones de Agenda no coinciden con el laboratorio.',
+      );
+    } on TypeError {
+      throw ApiException('El servidor devolvió opciones de Agenda inválidas.');
+    }
+  }
+
+  Future<DateTime> createAgendaActivity({
+    required String laboratoryId,
+    required String type,
+    required String reference,
+    required String responsibleId,
+    String? equipmentId,
+    required DateTime start,
+    required DateTime end,
+  }) async {
+    String civilTime(DateTime value) =>
+        value.toIso8601String().substring(0, 16);
+
+    final response = await _client.post(
+      _agendaPath,
+      expectedStatus: 201,
+      data: {
+        'tenant_id': laboratoryId,
+        'tipo': type,
+        if (type == 'cita')
+          'folio_paciente': reference
+        else
+          'titulo': reference,
+        'responsable_id': responsibleId,
+        'inicio': civilTime(start),
+        'fin': civilTime(end),
+        'equipo_id': ?equipmentId,
+      },
+    );
+    final data = response['data'];
+    final date = data is Map && data['fecha'] is String
+        ? DateTime.tryParse(data['fecha'] as String)
+        : null;
+    if (data is! Map ||
+        data['tenant_id'] != laboratoryId ||
+        data['id'] is! String ||
+        date == null) {
+      throw ApiException('No se pudo confirmar el registro. Revisa la Agenda.');
+    }
+    return date;
+  }
+
   Future<List<AgendaReminder>> agendaReminders({
     required String laboratoryId,
   }) async {
-    final response = await _client.get('/agenda/avisos');
+    final response = await _client.get('$_agendaPath/avisos');
     try {
       final meta = response['meta'] as Map<String, dynamic>;
       if (meta['tenant_id'] != laboratoryId) {
@@ -103,10 +165,10 @@ class LabApi {
       throw ApiException('Revisa los filtros de órdenes.');
     }
     final response = await _client.get(
-      '/ordenes',
+      _ordersPath,
       query: {
         'pagina': page,
-        'por_pagina': 25,
+        'por_pagina': 10,
         if (search.trim().isNotEmpty) 'q': search.trim(),
         'estatus': ?status,
       },
@@ -132,7 +194,7 @@ class LabApi {
     if (id.isEmpty || laboratoryId.isEmpty) {
       throw ApiException('Selecciona una orden del laboratorio.');
     }
-    final path = '/ordenes/${Uri.encodeComponent(id)}';
+    final path = '$_ordersPath/${Uri.encodeComponent(id)}';
     final responses = await Future.wait([
       _client.get(path),
       _client.get('$path/muestras'),
@@ -249,6 +311,16 @@ class LabApi {
         'No tienes permiso para compartir este reporte.',
         statusCode: 403,
         code: 'SIN_PERMISO',
+      );
+    }
+    final current = catalog.versions.singleWhere(
+      (version) => version.id == shown.id,
+    );
+    if (!current.hasElectronicSignature) {
+      throw ApiException(
+        'El reporte necesita firma electrónica para poder compartirlo.',
+        statusCode: 409,
+        code: 'FIRMA_ELECTRONICA_REQUERIDA',
       );
     }
     final response = await _client.post(

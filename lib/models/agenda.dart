@@ -120,3 +120,52 @@ class AgendaPage {
 
   bool get hasNext => page * perPage < total;
 }
+
+typedef AgendaOption = ({String id, String label});
+
+class AgendaOptions {
+  const AgendaOptions({
+    required this.zone,
+    required this.staff,
+    required this.equipment,
+  });
+
+  factory AgendaOptions.fromResponse(
+    Map<String, dynamic> response, {
+    required String laboratoryId,
+  }) {
+    final meta = response['meta'] as Map<String, dynamic>;
+    final data = response['data'] as Map<String, dynamic>;
+    if (meta['tenant_id'] != laboratoryId) {
+      throw const FormatException(
+        'Las opciones pertenecen a otro laboratorio.',
+      );
+    }
+
+    List<AgendaOption> parse(String key) {
+      final rows = data[key] as List<dynamic>;
+      final seen = <String>{};
+      return rows
+          .map((row) {
+            final value = row as Map<String, dynamic>;
+            final id = value['id'] as String;
+            final label = value['nombre'] as String;
+            if (id.isEmpty || label.trim().isEmpty || !seen.add(id)) {
+              throw const FormatException('Opción inválida.');
+            }
+            return (id: id, label: label);
+          })
+          .toList(growable: false);
+    }
+
+    return AgendaOptions(
+      zone: meta['zona_horaria'] as String,
+      staff: parse('responsables'),
+      equipment: parse('equipos'),
+    );
+  }
+
+  final String zone;
+  final List<AgendaOption> staff;
+  final List<AgendaOption> equipment;
+}

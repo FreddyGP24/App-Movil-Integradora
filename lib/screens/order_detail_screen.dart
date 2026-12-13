@@ -6,6 +6,7 @@ import '../services/order_actions.dart';
 import '../widgets/common.dart';
 import '../widgets/laboratory_query.dart';
 import '../widgets/order_action_button.dart';
+import 'capture_results_screen.dart';
 import 'sample_detail_screen.dart';
 import 'report_versions_screen.dart';
 
@@ -46,7 +47,6 @@ class OrderDetailScreen extends StatelessWidget {
                 16,
               ),
               icon: Icons.receipt_long_outlined,
-              eyebrow: 'RESUMEN DE LA ORDEN',
             ),
             Align(
               alignment: Alignment.centerLeft,
@@ -162,6 +162,7 @@ class OrderDetailScreen extends StatelessWidget {
                   controller,
                   order,
                   OrderAction.capture,
+                  hasNativeHandler: true,
                 ) ||
                 OrderActionService.available(
                   controller,
@@ -174,14 +175,12 @@ class OrderDetailScreen extends StatelessWidget {
                 subtitle:
                     'Herramientas disponibles según el estado de la orden.',
               ),
-              const Text(
-                'Se abrirá la página segura del laboratorio. Inicia sesión allí si se solicita.',
-              ),
             ],
             if (OrderActionService.available(
               controller,
               order,
               OrderAction.capture,
+              hasNativeHandler: true,
             ))
               OrderActionButton(
                 key: const Key('order-capture'),
@@ -191,12 +190,27 @@ class OrderDetailScreen extends StatelessWidget {
                 label: 'Capturar resultados',
                 icon: Icons.edit_note,
                 service: actionService,
+                onTarget:
+                    onCapture ??
+                    (target) async {
+                      if (!context.mounted) return;
+                      await Navigator.of(context).push<void>(
+                        MaterialPageRoute(
+                          builder: (_) => CaptureResultsScreen(
+                            controller: controller,
+                            target: target,
+                          ),
+                        ),
+                      );
+                      if (context.mounted) await reload();
+                    },
               ),
             if (OrderActionService.available(
               controller,
               order,
               OrderAction.report,
-            ))
+            )) ...[
+              const Text('Abrir reporte te lleva a la web del laboratorio.'),
               OrderActionButton(
                 key: const Key('order-report'),
                 controller: controller,
@@ -206,7 +220,9 @@ class OrderDetailScreen extends StatelessWidget {
                 icon: Icons.picture_as_pdf_outlined,
                 service: actionService,
               ),
-            if (controller.authenticated &&
+            ],
+            if (!controller.ownerAdministration &&
+                controller.authenticated &&
                 controller.activeTenantId == order.summary.laboratoryId &&
                 (!order.actions.provided || order.actions.consult))
               OutlinedButton.icon(

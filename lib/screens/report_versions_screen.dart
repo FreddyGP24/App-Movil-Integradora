@@ -38,7 +38,6 @@ class ReportVersionsScreen extends StatelessWidget {
               title: orderFolio,
               subtitle: 'Estado, firma e historial de documentos liberados.',
               icon: Icons.history_outlined,
-              eyebrow: 'REPORTES DEL LABORATORIO',
             ),
             const SizedBox(height: 12),
             Card(

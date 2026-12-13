@@ -53,9 +53,7 @@ class ReportShareGrant {
         expiry == null ||
         !expiry.isAfter(current) ||
         expiry.isAfter(current.add(const Duration(minutes: 6))) ||
-        uri.scheme != base.scheme ||
-        uri.host != base.host ||
-        uri.port != base.port ||
+        !_allowsOrigin(base, uri) ||
         uri.userInfo.isNotEmpty ||
         uri.hasFragment ||
         uri.path != '/reportes/compartidos/$laboratoryId/$id' ||
@@ -80,5 +78,21 @@ class ReportShareGrant {
       uri: uri,
       expiresAt: expiry,
     );
+  }
+
+  static bool _allowsOrigin(Uri api, Uri link) {
+    if (api.scheme == link.scheme &&
+        api.host == link.host &&
+        api.port == link.port) {
+      return true;
+    }
+    // Railway and the public LIDIA domain reach the same production service.
+    // The API can sign public links on its canonical domain.
+    return api.scheme == 'https' &&
+        api.host == 'labflow-saas-production.up.railway.app' &&
+        api.port == 443 &&
+        link.scheme == 'https' &&
+        link.host == 'lidiamx.com' &&
+        link.port == 443;
   }
 }

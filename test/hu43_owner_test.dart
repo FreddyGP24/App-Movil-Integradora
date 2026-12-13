@@ -12,6 +12,9 @@ import 'package:labflow_mobile/services/api_client.dart';
 import 'package:labflow_mobile/services/app_controller.dart';
 import 'package:labflow_mobile/services/owner_staff.dart';
 import 'package:labflow_mobile/services/secure_store.dart';
+import 'agenda_test.dart' as agenda_fixture;
+import 'hu15_detail_test.dart' as detail;
+import 'hu15_test.dart' as listing;
 import 'widget_network.dart';
 
 class OwnerStore extends SecureStore {
@@ -68,6 +71,32 @@ class OwnerBackend implements HttpClientAdapter {
       return json({
         'data': {'mensaje': 'Solicitud recibida'},
       }, 202);
+    }
+    if (r.path == '/dueno/ordenes') {
+      final tenant = r.headers['X-Tenant-Id'] as String;
+      return json(listing.page([listing.order(lab: tenant)]));
+    }
+    if (r.path == '/dueno/ordenes/order-a') {
+      final response = detail.detailResponse();
+      response['meta']['acciones']['capturar'] = false;
+      return json(response);
+    }
+    if (r.path == '/dueno/ordenes/order-a/muestras') {
+      return json(detail.samplesResponse());
+    }
+    if (r.path == '/dueno/agenda') {
+      return json(
+        agenda_fixture.agenda(
+          from: r.queryParameters['desde'] as String? ?? '2026-12-01',
+          to: r.queryParameters['hasta'] as String? ?? '2026-12-01',
+        ),
+      );
+    }
+    if (r.path == '/dueno/agenda/avisos') {
+      return json({
+        'data': [],
+        'meta': {'tenant_id': r.headers['X-Tenant-Id']},
+      });
     }
     if (r.path == '/dueno/personal') {
       final tenant = r.headers['X-Tenant-Id'];
@@ -414,18 +443,60 @@ void main() {
   );
 
   testWidgets(
-    'owner sees staff and profile with no clinical navigation; invitation works',
+    'Dueño inicia en Órdenes de consulta, ve Agenda y abre Personal desde Perfil',
     (tester) async {
+      tester.view.physicalSize = const Size(800, 1100);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      Finder tab(String label) => find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text(label),
+      );
       await tester.runAsync(login);
       await tester.pumpWidget(LabFlowApp(controller: controller));
       await pumpNetwork(tester);
-      expect(find.text('Pacientes'), findsNothing);
-      expect(find.text('Órdenes'), findsNothing);
-      expect(find.text('Agenda'), findsNothing);
+      final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+      expect(bar.selectedIndex, 0);
       expect(
-        server.requests.where((r) => r.path.startsWith('/agenda')),
+        bar.destinations.cast<NavigationDestination>().map(
+          (item) => item.label,
+        ),
+        ['Órdenes', 'Agenda', 'Perfil'],
+      );
+      expect(find.text('Pacientes'), findsNothing);
+      expect(find.byKey(const Key('open-sample-scanner')), findsNothing);
+      await tester.drag(
+        find.byKey(const Key('order-order-a')),
+        const Offset(160, 0),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Escanear muestra'), findsNothing);
+      expect(find.text('Personal'), findsNothing);
+      await tester.tap(find.byKey(const Key('order-order-a')));
+      await pumpNetwork(tester);
+      expect(find.text('Detalle de la orden'), findsOneWidget);
+      expect(find.text('Glucosa conservada'), findsOneWidget);
+      expect(find.text('Capturar resultados'), findsNothing);
+      expect(find.text('Ver estado y versiones del reporte'), findsNothing);
+      await tester.tap(find.byType(BackButton));
+      await pumpNetwork(tester);
+
+      await tester.tap(tab('Agenda'));
+      await tester.pump(const Duration(seconds: 2));
+      await pumpNetwork(tester);
+      expect(find.text('Diciembre 2026'), findsOneWidget);
+      expect(
+        server.requests.where(
+          (r) => ['/ordenes', '/agenda', '/pacientes'].contains(r.path),
+        ),
         isEmpty,
       );
+      await tester.tap(tab('Perfil'));
+      await tester.pump(const Duration(seconds: 2));
+      await pumpNetwork(tester);
+      await tester.tap(find.text('Personal'));
+      await pumpNetwork(tester);
       expect(find.text('Persona a'), findsOneWidget);
       await tester.tap(find.text('Invitar personal'));
       await tester.pumpAndSettle();

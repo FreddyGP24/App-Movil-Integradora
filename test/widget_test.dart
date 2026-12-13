@@ -8,6 +8,8 @@ import 'package:labflow_mobile/main.dart';
 import 'package:labflow_mobile/services/api_client.dart';
 import 'package:labflow_mobile/services/app_controller.dart';
 import 'package:labflow_mobile/services/secure_store.dart';
+import 'hu15_detail_test.dart' as detail;
+import 'hu15_test.dart' as listing;
 
 class MemoryStore extends SecureStore {
   String? token;
@@ -38,6 +40,7 @@ class Backend implements HttpClientAdapter {
   ) async {
     requests.add(request);
     final token = request.headers['Authorization']?.toString();
+    final activeLab = token == 'Bearer token-b' ? 'b' : 'a';
     final lab = request.data is Map ? request.data['tenant_id'] : null;
     final data = {
       'token': lab == null ? 'initial' : 'token-$lab',
@@ -67,36 +70,14 @@ class Backend implements HttpClientAdapter {
               },
             }
           : null;
-    } else if (request.path.startsWith('/pacientes/')) {
-      body = {
-        'data': {
-          'id': 'patient-a',
-          'nombres': 'Paciente A',
-          'apellidos': 'Ficticio',
-          'fecha_nacimiento': '1990-01-01',
-          'edad': 36,
-          'genero': 'Otro',
-        },
-      };
-    } else if (request.path == '/pacientes') {
-      body = {
-        'data': [
-          {
-            'id': token == 'Bearer token-a' ? 'patient-a' : 'patient-b',
-            'nombres': token == 'Bearer token-a' ? 'Paciente A' : 'Paciente B',
-            'apellidos': 'Ficticio',
-            'fecha_nacimiento': '1990-01-01',
-            'edad': 36,
-            'genero': 'Otro',
-          },
-        ],
-        'meta': {'total': 1, 'pagina': 1, 'por_pagina': 25},
-      };
     } else if (request.path == '/ordenes') {
-      body = {
-        'data': [],
-        'meta': {'total': 0, 'pagina': 1, 'por_pagina': 25},
-      };
+      body = listing.page([
+        listing.order(lab: activeLab, id: 'order-$activeLab'),
+      ]);
+    } else if (request.path == '/ordenes/order-$activeLab') {
+      body = detail.detailResponse(lab: activeLab, id: 'order-$activeLab');
+    } else if (request.path == '/ordenes/order-$activeLab/muestras') {
+      body = detail.samplesResponse(lab: activeLab, id: 'order-$activeLab');
     } else if (request.path == '/denied') {
       status = 422;
       body = {
@@ -180,9 +161,13 @@ void main() {
     );
   });
 
-  testWidgets('switching laboratories discards the previous patient screen', (
+  testWidgets('switching laboratories discards the previous order list', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(800, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.runAsync(() async {
       await controller.initialize();
       await controller.login(email: 'qa@example.test', password: 'ficticia');
@@ -194,7 +179,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     });
     await pumpNetwork(tester);
-    expect(find.text('Paciente A Ficticio'), findsOneWidget);
+    expect(find.byKey(const Key('order-order-a')), findsOneWidget);
     await tester.tap(find.text('Perfil'));
     await pumpNetwork(tester);
     await tester.scrollUntilVisible(
@@ -209,8 +194,8 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     });
     await pumpNetwork(tester);
-    expect(find.text('Paciente B Ficticio'), findsOneWidget);
-    expect(find.text('Paciente A Ficticio'), findsNothing);
+    expect(find.byKey(const Key('order-order-b')), findsOneWidget);
+    expect(find.byKey(const Key('order-order-a')), findsNothing);
     await tester.tap(find.text('Perfil'));
     await pumpNetwork(tester);
     await tester.scrollUntilVisible(
@@ -226,9 +211,13 @@ void main() {
     expect(find.text('Iniciar sesión'), findsOneWidget);
   });
 
-  testWidgets('logout also removes a pushed patient detail route', (
+  testWidgets('logout also removes a pushed order detail route', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(800, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.runAsync(() async {
       await controller.initialize();
       await controller.login(email: 'qa@example.test', password: 'ficticia');
@@ -239,16 +228,16 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     });
     await pumpNetwork(tester);
-    await tester.tap(find.text('Paciente A Ficticio'));
+    await tester.tap(find.byKey(const Key('order-order-a')));
     await tester.runAsync(() async {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     });
     await pumpNetwork(tester);
-    expect(find.text('Expediente del paciente'), findsOneWidget);
+    expect(find.text('Detalle de la orden'), findsOneWidget);
     await tester.runAsync(controller.logout);
     await pumpNetwork(tester);
     expect(find.text('Iniciar sesión'), findsOneWidget);
-    expect(find.text('Expediente del paciente'), findsNothing);
-    expect(find.text('Paciente A Ficticio'), findsNothing);
+    expect(find.text('Detalle de la orden'), findsNothing);
+    expect(find.text('Paciente ficticio a'), findsNothing);
   });
 }

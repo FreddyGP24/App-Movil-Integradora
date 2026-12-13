@@ -130,6 +130,17 @@ void main() {
       (data) => data['data']['muestras'][0]['paciente']['id'] = 'otro-paciente',
       (data) => data['data']['muestras'][0]['estudios'][0]['detalle_id'] =
           'detalle-ajeno',
+      (data) {
+        final samples = data['data']['muestras'] as List;
+        final firstTake = Map<String, dynamic>.from(
+          samples[0]['estudios'][0] as Map,
+        );
+        firstTake['requisito_indice'] = 0;
+        samples[0]['estudios'] = [firstTake];
+        samples[1]['estudios'] = [
+          {...firstTake},
+        ];
+      },
       (data) => data['data']['muestras'][1]['codigo'] = 'M-RECIPIENTE-1',
     ]) {
       final response = samplesResponse();

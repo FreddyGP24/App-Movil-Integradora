@@ -64,7 +64,6 @@ class _PatientsScreenState extends State<PatientsScreen> {
             title: 'Pacientes',
             subtitle: 'Consulta sus órdenes, reportes y observaciones.',
             icon: Icons.people_outline,
-            eyebrow: 'GESTIÓN CLÍNICA',
           ),
           TextField(
             controller: _search,

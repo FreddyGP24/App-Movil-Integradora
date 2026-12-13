@@ -10,7 +10,6 @@ import '../services/app_controller.dart';
 import '../widgets/common.dart';
 import 'agenda_screen.dart';
 import 'orders_screen.dart';
-import 'patients_screen.dart';
 import 'staff_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -21,6 +20,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  static const _agendaTab = 1;
   int _index = 0;
   int? _pendingIndex;
   Timer? _sectionTimer;
@@ -124,13 +124,11 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  String _sectionLabel(int index) => widget.controller.ownerAdministration
-      ? const ['Personal', 'Perfil'][index]
-      : const ['Pacientes', 'Órdenes', 'Perfil', 'Agenda'][index];
+  String _sectionLabel(int index) =>
+      const ['Órdenes', 'Agenda', 'Perfil'][index];
 
   void _startReminders() {
     _reminderTimer?.cancel();
-    if (widget.controller.ownerAdministration) return;
     _reminderTimer = Timer.periodic(
       const Duration(seconds: 30),
       (_) => unawaited(_refreshReminders()),
@@ -142,8 +140,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final controller = widget.controller;
     final tenant = controller.activeTenantId;
     final account = controller.user?.id;
+    final navigationVersion = controller.navigationVersion;
     if (_fetchingReminders ||
-        controller.ownerAdministration ||
         !controller.authenticated ||
         controller.checkingSession ||
         tenant == null ||
@@ -165,7 +163,8 @@ class _HomeScreenState extends State<HomeScreen> {
         !controller.authenticated ||
         controller.checkingSession ||
         controller.activeTenantId != tenant ||
-        controller.user?.id != account) {
+        controller.user?.id != account ||
+        controller.navigationVersion != navigationVersion) {
       return;
     }
     if (reminders.isEmpty && _reminders.isEmpty) return;
@@ -174,20 +173,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final ownerAdministration = widget.controller.ownerAdministration;
     final pages = [
-      if (ownerAdministration)
-        StaffScreen(controller: widget.controller)
-      else ...[
-        PatientsScreen(controller: widget.controller),
-        OrdersScreen(controller: widget.controller),
-      ],
+      OrdersScreen(controller: widget.controller),
+      if (_index == _agendaTab || _pendingIndex == _agendaTab)
+        AgendaScreen(controller: widget.controller, reminders: _reminders)
+      else
+        const SizedBox.shrink(),
       _Profile(controller: widget.controller),
-      if (!ownerAdministration)
-        if (_index == 3 || _pendingIndex == 3)
-          AgendaScreen(controller: widget.controller, reminders: _reminders)
-        else
-          const SizedBox.shrink(),
     ];
     return Scaffold(
       body: Stack(
@@ -218,42 +210,29 @@ class _HomeScreenState extends State<HomeScreen> {
         selectedIndex: _pendingIndex ?? _index,
         onDestinationSelected: _selectSection,
         destinations: [
-          if (ownerAdministration)
-            const NavigationDestination(
-              icon: Icon(Icons.manage_accounts_outlined),
-              label: 'Personal',
-            )
-          else ...const [
-            NavigationDestination(
-              icon: Icon(Icons.people_outline),
-              selectedIcon: Icon(Icons.people),
-              label: 'Pacientes',
+          const NavigationDestination(
+            icon: Icon(Icons.science_outlined),
+            selectedIcon: Icon(Icons.science),
+            label: 'Órdenes',
+          ),
+          NavigationDestination(
+            icon: Badge.count(
+              count: _reminders.length,
+              isLabelVisible: _reminders.isNotEmpty,
+              child: const Icon(Icons.event_outlined),
             ),
-            NavigationDestination(
-              icon: Icon(Icons.science_outlined),
-              selectedIcon: Icon(Icons.science),
-              label: 'Órdenes',
+            selectedIcon: Badge.count(
+              count: _reminders.length,
+              isLabelVisible: _reminders.isNotEmpty,
+              child: const Icon(Icons.event),
             ),
-          ],
+            label: 'Agenda',
+          ),
           const NavigationDestination(
             icon: Icon(Icons.person_outline),
             selectedIcon: Icon(Icons.person),
             label: 'Perfil',
           ),
-          if (!ownerAdministration)
-            NavigationDestination(
-              icon: Badge.count(
-                count: _reminders.length,
-                isLabelVisible: _reminders.isNotEmpty,
-                child: const Icon(Icons.event_outlined),
-              ),
-              selectedIcon: Badge.count(
-                count: _reminders.length,
-                isLabelVisible: _reminders.isNotEmpty,
-                child: const Icon(Icons.event),
-              ),
-              label: 'Agenda',
-            ),
         ],
       ),
     );
@@ -317,7 +296,6 @@ class _Profile extends StatelessWidget {
             title: 'Mi perfil',
             subtitle: 'Tu identidad, laboratorio y opciones de acceso.',
             icon: Icons.person_outline,
-            eyebrow: 'MI CUENTA',
           ),
           Card(
             child: Padding(
@@ -368,6 +346,19 @@ class _Profile extends StatelessWidget {
                       : 'Configúrala primero desde la aplicación web.',
                 ),
               ),
+            ),
+          if (controller.ownerAdministration)
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  builder: (_) => Scaffold(
+                    appBar: AppBar(title: const Text('Personal')),
+                    body: StaffScreen(controller: controller),
+                  ),
+                ),
+              ),
+              icon: const Icon(Icons.manage_accounts_outlined),
+              label: const Text('Personal'),
             ),
           const SectionHeading('Sesión y laboratorio'),
           OutlinedButton.icon(

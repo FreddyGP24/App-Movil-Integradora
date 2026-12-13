@@ -6,14 +6,17 @@ import 'api_client.dart';
 import 'lab_api.dart';
 import 'secure_store.dart';
 import 'google_identity.dart';
+import 'order_push_registration.dart';
 
 class AppController extends ChangeNotifier {
   AppController({
     SecureStore? secureStore,
     ApiClient? client,
     DateTime Function()? now,
+    OrderPushRegistration? orderPush,
   }) : store = secureStore ?? SecureStore(),
-       _now = now ?? DateTime.now {
+       _now = now ?? DateTime.now,
+       _orderPush = orderPush {
     apiClient = client ?? ApiClient(store);
     apiClient.onUnauthorized = () =>
         _endSession('Tu sesión ya no es válida. Inicia sesión de nuevo.');
@@ -44,6 +47,7 @@ class AppController extends ChangeNotifier {
   Future<void>? _ending;
   Future<void>? _resuming;
   Future<void> _storageQueue = Future.value();
+  final OrderPushRegistration? _orderPush;
 
   bool get signedIn => user != null;
   bool get authenticated =>
@@ -191,6 +195,7 @@ class AppController extends ChangeNotifier {
         throw _expired();
       }
       sessionMessage = null;
+      clearOrderNotifications();
       _activate(next);
       _notify();
     } catch (_) {
@@ -269,6 +274,7 @@ class AppController extends ChangeNotifier {
     }
     final version = ++_version;
     selectingLaboratory = true;
+    clearOrderNotifications();
     sessionMessage = null;
     apiClient.suspendSession();
     _notify();
@@ -309,6 +315,7 @@ class AppController extends ChangeNotifier {
         apiClient.resumeSession(tenantId: current.tenantId);
         sessionMessage = error.message;
         _notify();
+        _syncOrderPush();
       } else {
         await _endSession(
           error is ApiException && error.code == 'ALMACENAMIENTO_SEGURO'
@@ -323,6 +330,7 @@ class AppController extends ChangeNotifier {
 
   void chooseLaboratory() {
     if (clearingSession || selectingLaboratory) return;
+    clearOrderNotifications();
     activeTenantId = null;
     navigationVersion++;
     // Las solicitudes iniciadas en el espacio anterior dejan de ser válidas.
@@ -340,6 +348,22 @@ class AppController extends ChangeNotifier {
     navigationVersion++;
     apiClient.resumeSession(tenantId: next.tenantId);
     _armExpiry();
+    _syncOrderPush();
+  }
+
+  void _syncOrderPush() {
+    if (ownerAdministration || !authenticated || checkingSession) return;
+    final version = _version;
+    unawaited(
+      _orderPush?.sync(
+        apiClient,
+        () => !_disposed && version == _version && authenticated,
+      ),
+    );
+  }
+
+  void clearOrderNotifications() {
+    if (!ownerAdministration) unawaited(_orderPush?.clear());
   }
 
   void _clearContext() {
@@ -367,7 +391,10 @@ class AppController extends ChangeNotifier {
 
   Future<void> checkExpiration() async {
     if (_context != null && !_context!.expiresAt.isAfter(_now())) {
-      await _endSession('Tu sesión venció. Vuelve a iniciar sesión.');
+      await _endSession(
+        'Tu sesión venció. Vuelve a iniciar sesión.',
+        keepOrderPush: true,
+      );
     }
   }
 
@@ -434,6 +461,7 @@ class AppController extends ChangeNotifier {
     } finally {
       checkingSession = false;
       _notify();
+      _syncOrderPush();
     }
   }
 
@@ -448,10 +476,15 @@ class AppController extends ChangeNotifier {
   Future<void> retrySessionCleanup() =>
       _endSession(sessionMessage ?? 'Inicia sesión de nuevo.');
 
-  Future<void> _endSession(String message, {String? revokeToken}) {
+  Future<void> _endSession(
+    String message, {
+    String? revokeToken,
+    bool keepOrderPush = false,
+  }) {
     if (_ending != null) return _ending!;
     final done = Completer<void>();
     _ending = done.future;
+    if (!keepOrderPush) clearOrderNotifications();
     _version++;
     navigationVersion++;
     apiClient.suspendSession();

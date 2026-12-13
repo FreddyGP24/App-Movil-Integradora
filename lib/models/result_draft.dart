@@ -34,9 +34,13 @@ class DraftStudy {
     required this.id,
     required this.name,
     required this.fields,
+    required this.primarySample,
   });
   final String id, name;
   final List<DraftField> fields;
+  final bool primarySample;
+  Iterable<DraftField> get numericFields =>
+      fields.where((field) => field.type == 'numero');
 }
 
 class ResultDraft {
@@ -66,6 +70,9 @@ class ResultDraft {
   final Map<String, String?> values;
   final Map<String, String> warnings;
   Iterable<DraftField> get fields => studies.expand((s) => s.fields);
+  Iterable<DraftStudy> get aiStudies => studies.where(
+    (study) => study.primarySample && study.numericFields.isNotEmpty,
+  );
   bool get canEdit => editable && sampleStatus == 'recibida';
   String? get reason =>
       block ??
@@ -147,9 +154,23 @@ class ResultDraft {
         allFields[field.key] = field;
         fields.add(field);
       }
-      final sample = study['muestra'];
-      if (sample != null && _map(sample)['id'] == target.sampleId) {
-        final selected = _map(sample);
+      final primary = study['muestra'] == null ? null : _map(study['muestra']);
+      final isPrimary = primary?['id'] == target.sampleId;
+      var selected = isPrimary ? primary : null;
+      if (study['muestras'] case final rawSamples?) {
+        for (final rawSample in _list(rawSamples)) {
+          final sample = _map(rawSample);
+          if (sample['id'] != target.sampleId) continue;
+          if (selected != null &&
+              (selected['codigo_barras'] != sample['codigo_barras'] ||
+                  selected['estatus'] != sample['estatus'] ||
+                  selected['recipiente'] != sample['recipiente'])) {
+            throw const FormatException('Recipiente inconsistente.');
+          }
+          selected = sample;
+        }
+      }
+      if (selected != null) {
         if (selected['codigo_barras'] != target.sampleCode ||
             !target.detailIds.contains(detail)) {
           throw const FormatException('Recipiente diferente.');
@@ -178,6 +199,7 @@ class ResultDraft {
             id: detail,
             name: _text(study, 'nombre'),
             fields: List.unmodifiable(fields),
+            primarySample: isPrimary,
           ),
         );
       } else if (target.detailIds.contains(detail)) {

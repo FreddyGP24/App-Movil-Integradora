@@ -4,6 +4,13 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val tt04Acceptance = providers.gradleProperty("tt04Acceptance").orNull == "true"
+val hu25Acceptance = providers.gradleProperty("hu25Acceptance").orNull == "true"
+
+if (!tt04Acceptance && !hu25Acceptance && file("google-services.json").isFile) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "com.lidia.labflow_mobile"
     compileSdk = flutter.compileSdkVersion
@@ -26,11 +33,11 @@ android {
 
     buildTypes {
         debug {
-            if (providers.gradleProperty("tt04Acceptance").orNull == "true") {
+            if (tt04Acceptance) {
                 manifestPlaceholders["appLabel"] = "TT-04 QA"
                 applicationIdSuffix = ".tt04qa"
                 versionNameSuffix = "-tt04qa"
-            } else if (providers.gradleProperty("hu25Acceptance").orNull == "true") {
+            } else if (hu25Acceptance) {
                 manifestPlaceholders["appLabel"] = "LIDIA QA"
                 applicationIdSuffix = ".hu25qa"
                 versionNameSuffix = "-hu25qa"
@@ -42,6 +49,10 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
+}
+
+dependencies {
+    implementation("com.google.firebase:firebase-messaging:25.0.1")
 }
 
 flutter { source = "../.." }

@@ -17,10 +17,12 @@ class SampleScannerScreen extends StatefulWidget {
     super.key,
     required this.controller,
     this.expectedTarget,
+    this.startCameraOnOpen = false,
     this.photoReader = const DeviceSampleLabelPhotoReader(),
   });
   final AppController controller;
   final OrderWorkTarget? expectedTarget;
+  final bool startCameraOnOpen;
   final SampleLabelPhotoReader photoReader;
 
   @override
@@ -81,6 +83,7 @@ class _SampleScannerScreenState extends State<SampleScannerScreen>
     _tenant = widget.controller.activeTenantId;
     _account = widget.controller.user?.id;
     _navigationVersion = widget.controller.navigationVersion;
+    _cameraRequested = widget.startCameraOnOpen;
     final lifecycle = WidgetsBinding.instance.lifecycleState;
     _foreground = lifecycle == null || lifecycle == AppLifecycleState.resumed;
     widget.controller.addListener(_contextChanged);
@@ -401,7 +404,6 @@ class _SampleScannerScreenState extends State<SampleScannerScreen>
                   title: 'Identificar una muestra',
                   subtitle: widget.controller.user!.laboratory,
                   icon: Icons.qr_code_scanner,
-                  eyebrow: 'LECTURA DE ETIQUETA',
                 ),
                 const SizedBox(height: 12),
                 const Text(

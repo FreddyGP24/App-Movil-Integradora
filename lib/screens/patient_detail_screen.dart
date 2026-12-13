@@ -69,7 +69,6 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
                     subtitle:
                         'Información del paciente y seguimiento de sus estudios.',
                     icon: Icons.folder_shared_outlined,
-                    eyebrow: 'EXPEDIENTE CLÍNICO',
                   ),
                   Card(
                     child: Padding(

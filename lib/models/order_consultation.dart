@@ -64,7 +64,8 @@ class OrderPage {
   final int page;
   final int perPage;
   final int total;
-  bool get hasNext => page * perPage < total;
+  int get lastPage => total == 0 ? 1 : (total + perPage - 1) ~/ perPage;
+  bool get hasNext => page < lastPage;
 
   factory OrderPage.fromJson(
     Map<String, dynamic> json, {
@@ -295,7 +296,7 @@ class OrderConsultation {
     if (details.length != studies.length) {
       throw const FormatException('Estudios duplicados.');
     }
-    final assignedDetails = <String>{};
+    final assignedRequirements = <String, Set<int?>>{};
     final samples = _list(samplesData['muestras']).map((value) {
       final sample = _map(value);
       final reference = _map(sample['orden']);
@@ -305,20 +306,31 @@ class OrderConsultation {
           sample['vigente'] is! bool) {
         throw const FormatException('Muestra ajena a la orden.');
       }
-      final associated = _list(sample['estudios']).map((value) {
+      final associated = <String, SampleStudy>{};
+      for (final value in _list(sample['estudios'])) {
         final study = _map(value);
         final detailId = _text(study, 'detalle_id');
         final studyId = _text(study, 'estudio_id');
+        final requirement = study['requisito_indice'];
         if (details[detailId]?.studyId != studyId ||
-            !assignedDetails.add(detailId)) {
+            (requirement != null && (requirement is! int || requirement < 0))) {
           throw const FormatException('Asociación de muestra inválida.');
         }
-        return SampleStudy(
+        final indexes = assignedRequirements.putIfAbsent(
+          detailId,
+          () => <int?>{},
+        );
+        if ((requirement == null && indexes.isNotEmpty) ||
+            indexes.contains(null) ||
+            !indexes.add(requirement as int?)) {
+          throw const FormatException('Toma de muestra duplicada.');
+        }
+        associated[detailId] = SampleStudy(
           detailId: detailId,
           studyId: studyId,
           name: _text(study, 'nombre'),
         );
-      }).toList();
+      }
       if (sample['vigente'] == true && associated.isEmpty) {
         throw const FormatException('Muestra sin estudios.');
       }
@@ -331,7 +343,7 @@ class OrderConsultation {
         code: _text(sample, 'codigo'),
         status: _text(sample, 'estado'),
         current: sample['vigente'] as bool,
-        studies: List.unmodifiable(associated),
+        studies: List.unmodifiable(associated.values),
         type: _optionalText(sample, 'tipo_muestra'),
         container: _optionalText(sample, 'recipiente'),
         additive: _optionalText(sample, 'aditivo'),

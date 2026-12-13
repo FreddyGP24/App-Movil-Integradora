@@ -50,7 +50,6 @@ class SampleDetailScreen extends StatelessWidget {
                 titleKey: const Key('sample-code'),
                 subtitle: 'Identificación, trazabilidad y estudios asociados.',
                 icon: Icons.inventory_2_outlined,
-                eyebrow: 'FICHA DE LA MUESTRA',
               ),
               Align(
                 alignment: Alignment.centerLeft,

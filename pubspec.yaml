@@ -31,3 +31,6 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/branding/lidia_icon.png
+    - assets/branding/lidia_splash.png
