@@ -9,12 +9,13 @@ import 'screens/laboratory_screen.dart';
 import 'screens/owner_administration_screen.dart';
 import 'services/app_controller.dart';
 import 'services/google_identity.dart';
+import 'services/order_push_registration.dart';
 import 'widgets/workspace.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   AppConfig.validate();
-  final controller = AppController();
+  final controller = AppController(orderPush: OrderPushRegistration());
   unawaited(controller.initialize());
   runApp(LabFlowApp(controller: controller));
 }

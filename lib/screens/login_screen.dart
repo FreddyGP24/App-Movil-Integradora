@@ -313,6 +313,7 @@ class _LoginScreenState extends State<LoginScreen>
                                   TextInput.finishAutofillContext(
                                     shouldSave: false,
                                   );
+                                  widget.controller.clearOrderNotifications();
                                   await Navigator.of(context).push<void>(
                                     MaterialPageRoute<void>(
                                       builder: buildOwner,
