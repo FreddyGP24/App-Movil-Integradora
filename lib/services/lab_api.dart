@@ -157,6 +157,7 @@ class LabApi {
     int page = 1,
     String search = '',
     String? status,
+    bool pendingChemistWork = false,
   }) async {
     if (laboratoryId.isEmpty ||
         page < 1 ||
@@ -169,16 +170,32 @@ class LabApi {
       query: {
         'pagina': page,
         'por_pagina': 10,
+        if (pendingChemistWork) 'pendientes_quimico': 1,
         if (search.trim().isNotEmpty) 'q': search.trim(),
         'estatus': ?status,
       },
     );
+    if (pendingChemistWork &&
+        (response['meta'] is! Map ||
+            response['meta']['pendientes_quimico'] != true)) {
+      throw ApiException(
+        'El servidor aún no ofrece la lista de pendientes del químico.',
+        code: 'RESPUESTA_INVALIDA',
+      );
+    }
     try {
-      return OrderPage.fromJson(
+      final result = OrderPage.fromJson(
         response,
         laboratoryId: laboratoryId,
         requestedPage: page,
       );
+      if (pendingChemistWork &&
+          result.items.any(
+            (order) => !OrderListEntry.pendingStatuses.contains(order.status),
+          )) {
+        throw const FormatException('La lista contiene órdenes terminadas.');
+      }
+      return result;
     } on FormatException {
       throw ApiException(
         'El servidor devolvió un listado de órdenes inválido.',

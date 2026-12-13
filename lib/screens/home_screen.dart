@@ -174,7 +174,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final pages = [
-      OrdersScreen(controller: widget.controller),
+      OrdersScreen(controller: widget.controller, active: _index == 0),
       if (_index == _agendaTab || _pendingIndex == _agendaTab)
         AgendaScreen(controller: widget.controller, reminders: _reminders)
       else
@@ -359,6 +359,19 @@ class _Profile extends StatelessWidget {
               ),
               icon: const Icon(Icons.manage_accounts_outlined),
               label: const Text('Personal'),
+            )
+          else
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  builder: (_) => Scaffold(
+                    appBar: AppBar(title: const Text('Historial de órdenes')),
+                    body: OrdersScreen(controller: controller, history: true),
+                  ),
+                ),
+              ),
+              icon: const Icon(Icons.history),
+              label: const Text('Historial de órdenes'),
             ),
           const SectionHeading('Sesión y laboratorio'),
           OutlinedButton.icon(

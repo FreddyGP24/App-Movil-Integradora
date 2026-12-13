@@ -93,6 +93,40 @@ void main() {
     },
   );
 
+  testWidgets(
+    'El Químico puede consultar las órdenes completadas desde Perfil',
+    (tester) async {
+      final h = await show(tester);
+      h.server.handler = (request) => request.path == '/ordenes'
+          ? Future.value(
+              auth.json(
+                listing.page([listing.order()..['estatus'] = 'completado']),
+              ),
+            )
+          : null;
+      expect(find.byKey(const Key('order-order-a')), findsNothing);
+      await tester.tap(tab('Perfil'));
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      final history = find.widgetWithText(
+        OutlinedButton,
+        'Historial de órdenes',
+      );
+      await tester.ensureVisible(history);
+      await tester.tap(history);
+      await pumpNetwork(tester);
+
+      expect(find.byKey(const Key('order-order-a')), findsOneWidget);
+      expect(find.text('Completado'), findsOneWidget);
+      expect(
+        h.server.requests
+            .lastWhere((r) => r.path == '/ordenes')
+            .queryParameters,
+        isNot(contains('pendientes_quimico')),
+      );
+    },
+  );
+
   testWidgets('rapid changes load only the latest requested section', (
     tester,
   ) async {

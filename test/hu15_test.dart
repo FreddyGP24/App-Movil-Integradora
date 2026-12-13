@@ -37,6 +37,7 @@ Map<String, dynamic> page(
     'pagina': number,
     'por_pagina': perPage,
     'total': total ?? items.length,
+    'pendientes_quimico': true,
   },
 };
 
@@ -158,6 +159,8 @@ void main() {
       };
       await showOrders(tester, h);
       expect(find.textContaining('ORD-PAGINA-1'), findsOneWidget);
+      expect(h.server.requests.last.queryParameters['pendientes_quimico'], 1);
+      expect(find.text('Todos los pendientes'), findsOneWidget);
       await tester.tap(find.text('Siguiente'));
       await pumpNetwork(tester);
       expect(find.textContaining('ORD-PAGINA-2'), findsOneWidget);
@@ -169,6 +172,8 @@ void main() {
       expect(h.server.requests.last.queryParameters['q'], 'Ana');
       await tester.tap(find.byType(DropdownButtonFormField<String>));
       await tester.pumpAndSettle();
+      expect(find.text('Completado'), findsNothing);
+      expect(find.text('Cancelado'), findsNothing);
       await tester.tap(find.text('Pendiente').last);
       await pumpNetwork(tester);
       expect(h.server.requests.last.queryParameters['estatus'], 'pendiente');

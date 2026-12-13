@@ -7,6 +7,8 @@ class OrderListEntry {
     required this.patientName,
     required this.laboratoryId,
     required this.createdAt,
+    this.studyNames = const [],
+    this.pendingWork,
   });
   final String id;
   final String folio;
@@ -15,7 +17,10 @@ class OrderListEntry {
   final String patientName;
   final String laboratoryId;
   final DateTime createdAt;
+  final List<String> studyNames;
+  final String? pendingWork;
   static const statuses = ['pendiente', 'parcial', 'completado', 'cancelado'];
+  static const pendingStatuses = ['pendiente', 'parcial'];
 
   factory OrderListEntry.fromJson(
     Map<String, dynamic> json, {
@@ -33,6 +38,7 @@ class OrderListEntry {
     if (!RegExp(r'(Z|[+-]\d{2}:\d{2})$').hasMatch(date)) {
       throw const FormatException('Fecha de orden inválida.');
     }
+    final pendingWork = _optionalText(json, 'pendiente_quimico');
     return OrderListEntry(
       id: _text(json, 'id'),
       folio: _text(json, 'folio'),
@@ -41,6 +47,14 @@ class OrderListEntry {
       patientName: _text(patient, 'nombre_completo'),
       laboratoryId: laboratoryId,
       createdAt: DateTime.parse(date),
+      pendingWork: pendingWork,
+      studyNames: pendingWork == null
+          ? const []
+          : List.unmodifiable(
+              _list(
+                json['estudios'],
+              ).map((study) => _optionalText(_map(study), 'nombre')).nonNulls,
+            ),
     );
   }
 }
