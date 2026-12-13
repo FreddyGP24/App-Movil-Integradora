@@ -87,10 +87,12 @@ void main() {
         email: expected['email'] as String,
         password: 'fictitious',
       );
-      expect(backend.requests.last.data['correo'], expected['email']);
+      expect(backend.requests.map((request) => request.path), [
+        '/auth/login',
+        '/auth/tenant',
+      ]);
+      expect(backend.requests.first.data['correo'], expected['email']);
       expect(controller.user!.id, expected['account_id']);
-      expect(controller.authenticated, false);
-      await controller.selectLaboratory(expected['tenant_id'] as String);
       expect(backend.requests.last.data, {'tenant_id': expected['tenant_id']});
       expect(controller.authenticated, true);
       expect(controller.activeTenantId, expected['tenant_id']);

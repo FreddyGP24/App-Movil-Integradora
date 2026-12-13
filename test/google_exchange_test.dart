@@ -6,6 +6,7 @@ import 'package:labflow_mobile/services/api_client.dart';
 import 'package:labflow_mobile/services/google_identity.dart';
 
 import 'hu05_test.dart' show Harness, context, json, changed;
+import 'hu15_test.dart' show order, page;
 import 'widget_network.dart';
 
 class GoogleFixture implements GoogleIdentityProvider {
@@ -218,6 +219,56 @@ void main() {
       expect(h.store.token, 'lidia-google');
       expect(find.textContaining('fictitious-google-id'), findsNothing);
       expect(find.textContaining('lidia-google'), findsNothing);
+      await tester.runAsync(h.controller.logout);
+      await pumpNetwork(tester);
+    },
+  );
+
+  testWidgets(
+    'HU-06.02 Google abre directamente las órdenes del único laboratorio de Químico',
+    (tester) async {
+      final h = Harness();
+      await h.controller.initialize();
+      h.server.handler = (r) {
+        if (r.path == '/ordenes') {
+          return Future.value(json(page([order(lab: 'b')])));
+        }
+        if (r.path != '/auth/google' && r.path != '/auth/tenant') return null;
+        final signingIn = r.path == '/auth/google';
+        final data = context(
+          token: signingIn ? 'lidia-google' : 'token-b',
+          lab: signingIn ? null : 'b',
+        );
+        data['laboratorios'].removeAt(0);
+        return Future.value(json({'data': data}));
+      };
+      await tester.pumpWidget(
+        LabFlowApp(
+          controller: h.controller,
+          googleIdentityProvider: GoogleFixture(),
+        ),
+      );
+
+      await tester.tap(find.text('Continuar con Google'));
+      await pumpNetwork(tester);
+      expect(find.text('Elegir laboratorio'), findsNothing);
+      expect(find.text('Laboratorio activo: Laboratorio B'), findsOneWidget);
+      expect(find.text('Paciente ficticio b'), findsOneWidget);
+      final selection = h.server.requests.singleWhere(
+        (r) => r.path == '/auth/tenant',
+      );
+      expect(selection.data, {'tenant_id': 'b'});
+      expect(selection.headers['Authorization'], 'Bearer lidia-google');
+      final orders = h.server.requests.singleWhere((r) => r.path == '/ordenes');
+      expect(orders.headers['Authorization'], 'Bearer token-b');
+      expect(orders.headers['X-Tenant-Id'], 'b');
+
+      h.controller.chooseLaboratory();
+      await pumpNetwork(tester);
+      expect(find.text('Elegir laboratorio'), findsOneWidget);
+      await tester.tap(find.text('Laboratorio B'));
+      await pumpNetwork(tester);
+      expect(find.text('Paciente ficticio b'), findsOneWidget);
       await tester.runAsync(h.controller.logout);
       await pumpNetwork(tester);
     },
