@@ -43,12 +43,16 @@ function hu21Backend(): array
         foreach ($parameters as $parameter) {
             $number = $parameter['tipo'] === 'numero';
             $rows[] = ['campo_id' => $parameter['campo_id'], 'estado' => $number ? 'legible' : 'ausente',
-                'texto_leido' => $number ? '80 mg/dL' : null, 'valor' => $number ? '80' : null,
-                'unidad' => $number ? 'mg/dL' : null];
+                'analito' => $number ? $parameter['nombre'] : null,
+                'texto_leido' => $number ? $parameter['nombre'].' 80 mg/dL' : null, 'valor' => $number ? '80' : null,
+                'unidad' => $number ? 'mg/dL' : null, 'motivo' => $number ? null : 'DATO_AUSENTE'];
         }
         return Illuminate\Support\Facades\Http::response(['id' => 'resp_hu21_fixture', 'status' => 'completed',
             'usage' => ['input_tokens' => 50, 'output_tokens' => 20],
-            'output' => [['content' => [['type' => 'output_text', 'text' => json_encode(['campos' => $rows])]]]]]);
+            'output' => [['content' => [['type' => 'output_text', 'text' => json_encode([
+                'campos' => $rows, 'lectura' => 'resultados',
+                'equipo' => ['tipo' => 'panel', 'marca' => null, 'modelo' => null],
+            ])]]]]]);
     });
     return [$app, $data];
 }

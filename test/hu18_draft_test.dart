@@ -23,6 +23,7 @@ Map<String, dynamic> draftResponse({
   int revision = 0,
   Map<String, String?> values = const {},
   String status = 'recibida',
+  Map<int, List<String>> fieldTypes = const {},
 }) => {
   'data': {
     'orden_clinica_id': 'order-a',
@@ -54,7 +55,8 @@ Map<String, dynamic> draftResponse({
             'recipiente': 'Tubo $i',
           },
           'parametros': [
-            for (final type in ['numero', 'texto', 'seleccion'])
+            for (final type
+                in fieldTypes[i] ?? ['numero', 'texto', 'seleccion'])
               {
                 'id': '$type-$i',
                 'nombre': 'Parámetro $type $i',
@@ -98,6 +100,7 @@ Map<String, dynamic> draftResponse({
 /// Models the shared revision/receipt contract. Real Laravel acceptance is separate.
 class DraftServer {
   int revision = 0;
+  Map<int, List<String>> fieldTypes = const {};
   final values = <String, String?>{'detail-2:numero-2': '99'};
   final receipts = <String, String>{};
   final puts = <RequestOptions>[];
@@ -114,7 +117,13 @@ class DraftServer {
   Future<ResponseBody> respond(RequestOptions request) async {
     if (deny != null) return auth.json({'message': 'Acceso denegado'}, deny!);
     if (request.method == 'GET') {
-      return auth.json(draftResponse(revision: revision, values: values));
+      return auth.json(
+        draftResponse(
+          revision: revision,
+          values: values,
+          fieldTypes: fieldTypes,
+        ),
+      );
     }
     puts.add(request);
     bodies.add(jsonEncode(request.data));
@@ -150,7 +159,9 @@ class DraftServer {
         type: DioExceptionType.receiveTimeout,
       );
     }
-    return auth.json(draftResponse(revision: revision, values: values));
+    return auth.json(
+      draftResponse(revision: revision, values: values, fieldTypes: fieldTypes),
+    );
   }
 }
 
@@ -272,19 +283,22 @@ void main() {
     },
   );
 
-  test('TT-07 recargar desde IA elimina el aviso de una revisión anterior', () async {
-    capture('81');
-    await editor.save();
-    expect(editor.savedMessage, 'Borrador guardado. Revisión 1.');
+  test(
+    'TT-07 recargar desde IA elimina el aviso de una revisión anterior',
+    () async {
+      capture('81');
+      await editor.save();
+      expect(editor.savedMessage, 'Borrador guardado. Revisión 1.');
 
-    server.revision = 2;
-    server.values['detail-1:numero-1'] = '80';
-    await editor.load();
+      server.revision = 2;
+      server.values['detail-1:numero-1'] = '80';
+      await editor.load();
 
-    expect(editor.draft!.revision, 2);
-    expect(editor.values['detail-1:numero-1'], '80');
-    expect(editor.savedMessage, isNull);
-  });
+      expect(editor.draft!.revision, 2);
+      expect(editor.values['detail-1:numero-1'], '80');
+      expect(editor.savedMessage, isNull);
+    },
+  );
 
   test(
     'HU-18.03 muestra errores tanto por índice como por identificador',

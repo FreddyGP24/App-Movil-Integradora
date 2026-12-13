@@ -26,6 +26,7 @@ Map<String, dynamic> catalog({
   String tenant = 'a',
   String status = 'disponible',
   bool version = true,
+  bool electronicallySigned = false,
 }) => {
   'data': {
     'orden_clinica_id': orderId,
@@ -39,8 +40,10 @@ Map<String, dynamic> catalog({
           'sha256': sha256.convert(pdf).toString(),
           'creado_at': '2026-10-16T15:10:00Z',
           'pdf_path': '/api/v1/reportes/$reportId/pdf',
-          'tipo_firma': 'autografa',
-          'estado_firma': 'pendiente_autografa',
+          'tipo_firma': electronicallySigned ? 'electronica' : 'autografa',
+          'estado_firma': electronicallySigned
+              ? 'firmado'
+              : 'pendiente_autografa',
         },
     ],
   },

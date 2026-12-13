@@ -53,27 +53,18 @@ void main() {
       }
       final completed = await api.status(draft, started);
       expect(completed.state, 'completado');
-      expect(completed.proposals, hasLength(3));
+      expect(completed.proposals, hasLength(1));
+      expect(completed.summary?.device, 'Panel de resultados');
+      expect(completed.summary?.notices, isEmpty);
       expect(await api.image(completed), isNotEmpty);
       final number = completed.proposals.singleWhere(
         (p) => p.field.type == 'numero',
       );
-      final text = completed.proposals.singleWhere(
-        (p) => p.field.type == 'texto',
-      );
-      final selection = completed.proposals.singleWhere(
-        (p) => p.field.type == 'seleccion',
-      );
       expect(number.value, '80');
-      expect(text.value, isNull);
-      expect(selection.value, isNull);
       final attempt = AiReviewAttempt(
         draft: draft,
         execution: completed,
-        decisions: [
-          AiDecision(number, 'aceptada', '85'),
-          AiDecision(text, 'rechazada', null),
-        ],
+        decisions: [AiDecision(number, 'aceptada', '85')],
         confirmWarnings: false,
       );
       final (reviewed, saved) = await api.confirm(attempt);
@@ -82,10 +73,6 @@ void main() {
       expect(
         reviewed.proposals.singleWhere((p) => p.id == number.id).confirmedValue,
         '85',
-      );
-      expect(
-        reviewed.proposals.singleWhere((p) => p.id == selection.id).decision,
-        'pendiente',
       );
       final (same, sameDraft) = await api.confirm(attempt);
       expect(same.revision, reviewed.revision);

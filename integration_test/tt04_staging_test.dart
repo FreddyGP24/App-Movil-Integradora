@@ -86,22 +86,9 @@ void main() {
       await tester.tap(find.text(lab.name));
       await until(() => controller.authenticated);
       await until(
-        () => find
-            .text('Paciente Ficticio Aceptacion TT ${control.$1}')
-            .evaluate()
-            .isNotEmpty,
+        () => find.byKey(const Key('orders-search')).evaluate().isNotEmpty,
       );
-      await tester.tap(
-        find.text('Paciente Ficticio Aceptacion TT ${control.$1}'),
-      );
-      await until(
-        () =>
-            find.text('Expediente del paciente').evaluate().isNotEmpty &&
-            find
-                .text('Paciente Ficticio Aceptacion TT ${control.$1}')
-                .evaluate()
-                .isNotEmpty,
-      );
+      expect(find.text('Pacientes'), findsNothing);
       final own = await controller.labApi.patient(control.$2);
       expect(own.$1.id, control.$2);
       await expectLater(
@@ -112,15 +99,13 @@ void main() {
               .having((e) => e.code, 'codigo', 'NO_ENCONTRADO'),
         ),
       );
-      await binding.takeScreenshot('paciente-web-laboratorio-${control.$1}');
+      await binding.takeScreenshot('ordenes-laboratorio-${control.$1}');
       results.add({
         'laboratorio': control.$1,
         'paciente_web': control.$2,
         'consulta_propia': 200,
         'consulta_ajena': 404,
       });
-      await tester.pageBack();
-      await tester.pumpAndSettle();
       await tester.tap(find.text('Perfil'));
       await tester.pumpAndSettle();
       if (control.$1 == 'A') {

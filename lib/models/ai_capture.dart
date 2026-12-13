@@ -36,10 +36,12 @@ class AiExecution {
     required this.revision,
     required this.proposals,
     this.errorCode,
+    this.summary,
   });
   final String id, detailId, state;
   final int revision;
   final String? errorCode;
+  final AiExtractionSummary? summary;
   final List<AiProposal> proposals;
   bool get processing => {'pendiente', 'en_proceso'}.contains(state);
   String get label => switch (state) {
@@ -59,6 +61,7 @@ class AiExecution {
     final data = response['data'];
     if (data is! Map) throw const FormatException();
     final id = data['id'], state = data['estado'];
+    final study = draft.aiStudies.where((s) => s.id == detailId).firstOrNull;
     final revision =
         data['revision_propuestas'] ?? (state == 'recibida' ? 0 : null);
     if (id is! String ||
@@ -68,7 +71,7 @@ class AiExecution {
         data['orden_clinica_id'] != draft.target.orderId ||
         data['muestra_id'] != draft.target.sampleId ||
         data['detalle_orden_id'] != detailId ||
-        !draft.studies.any((s) => s.id == detailId) ||
+        study == null ||
         !{
           'recibida',
           'pendiente',
@@ -80,10 +83,7 @@ class AiExecution {
         revision < 0) {
       throw const FormatException();
     }
-    final fields = {
-      for (final field in draft.fields.where((f) => f.detailId == detailId))
-        field.id: field,
-    };
+    final fields = {for (final field in study.numericFields) field.id: field};
     final raw = data['propuestas'] ?? (state == 'recibida' ? [] : null);
     if (raw is! List || (state != 'completado' && raw.isNotEmpty)) {
       throw const FormatException();
@@ -136,6 +136,10 @@ class AiExecution {
     if (data['codigo_error'] != null && data['codigo_error'] is! String) {
       throw const FormatException();
     }
+    final rawSummary = data['resumen_extraccion'];
+    if (rawSummary != null && state != 'completado') {
+      throw const FormatException();
+    }
     return AiExecution(
       id: id,
       detailId: detailId,
@@ -143,6 +147,60 @@ class AiExecution {
       revision: revision,
       proposals: List.unmodifiable(proposals),
       errorCode: data['codigo_error'] as String?,
+      summary: rawSummary == null
+          ? null
+          : AiExtractionSummary.parse(rawSummary, proposals),
+    );
+  }
+}
+
+class AiExtractionSummary {
+  const AiExtractionSummary._(this.device, this.notices);
+
+  final String device;
+  final Set<String> notices;
+
+  static AiExtractionSummary parse(Object? raw, List<AiProposal> proposals) {
+    if (raw is! Map || raw['equipo'] is! Map || raw['avisos'] is! List) {
+      throw const FormatException();
+    }
+    final equipment = raw['equipo'] as Map;
+    final kind = switch (equipment['tipo']) {
+      'medidor_individual' => 'Medidor de un resultado',
+      'analizador_individual' => 'Analizador de un analito',
+      'panel' => 'Panel de resultados',
+      'otro' => 'Equipo sin identificar',
+      _ => throw const FormatException(),
+    };
+    final identity = <String>[];
+    for (final key in ['marca', 'modelo']) {
+      final value = equipment[key];
+      if (value == null) continue;
+      if (value is! String || value.length > 80) throw const FormatException();
+      if (value.trim().isNotEmpty) identity.add(value.trim());
+    }
+    final notices = (raw['avisos'] as List).whereType<String>().toSet();
+    const imageNotices = {
+      'NO_CORRESPONDE',
+      'IMAGEN_ILEGIBLE',
+      'MUESTRA_AMBIGUA',
+    };
+    final required = proposals.where((row) => row.field.required);
+    final detected = required.where((row) => row.value != null).length;
+    final imageWarnings = notices.intersection(imageNotices);
+    if (notices.length != (raw['avisos'] as List).length ||
+        notices.difference({...imageNotices, 'FALTAN_RESULTADOS'}).isNotEmpty ||
+        imageWarnings.length > 1 ||
+        (imageWarnings.isNotEmpty &&
+            proposals.any((row) => row.value != null)) ||
+        raw['requeridos'] != required.length ||
+        raw['requeridos_detectados'] != detected ||
+        notices.contains('FALTAN_RESULTADOS') != (detected < required.length)) {
+      throw const FormatException();
+    }
+    return AiExtractionSummary._(
+      identity.isEmpty ? kind : '${identity.join(' ')} · $kind',
+      Set.unmodifiable(notices),
     );
   }
 }

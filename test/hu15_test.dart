@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:labflow_mobile/models/order_consultation.dart';
 import 'package:labflow_mobile/screens/orders_screen.dart';
+import 'package:labflow_mobile/screens/sample_scanner_screen.dart';
 import 'package:labflow_mobile/services/api_client.dart';
 import 'hu05_test.dart' as auth;
 import 'widget_network.dart';
@@ -106,6 +107,30 @@ void main() {
     );
     expect(h.server.requests.length, count);
   });
+
+  testWidgets(
+    'Sólo un deslizamiento a la derecha abre el lector desde Órdenes',
+    (tester) async {
+      final h = auth.Harness();
+      await tester.runAsync(() => ready(h));
+      h.server.handler = (request) => request.path == '/ordenes'
+          ? Future.value(auth.json(page([order()])))
+          : null;
+      await showOrders(tester, h);
+      final row = find.byKey(const Key('order-order-a'));
+      await tester.drag(row, const Offset(-180, 0));
+      await tester.pumpAndSettle();
+      expect(find.byType(SampleScannerScreen), findsNothing);
+      await tester.drag(row, const Offset(180, 0));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<SampleScannerScreen>(find.byType(SampleScannerScreen))
+            .startCameraOnOpen,
+        isTrue,
+      );
+    },
+  );
 
   testWidgets(
     'HU-15.01 pagina, busca y filtra sin acumular órdenes de páginas anteriores',

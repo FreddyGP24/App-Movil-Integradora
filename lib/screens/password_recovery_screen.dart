@@ -75,7 +75,6 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
                   subtitle:
                       'Te acompañamos para volver a tu espacio de trabajo.',
                   icon: Icons.lock_reset_outlined,
-                  eyebrow: 'SEGURIDAD DE LA CUENTA',
                 ),
                 if (_sent) ...[
                   const Text(

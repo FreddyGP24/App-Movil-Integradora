@@ -32,6 +32,8 @@ Map<String, dynamic> proposalResponse({
   int revision = 0,
   Map<String, String> decisions = const {},
   Map<String, String?> values = const {},
+  bool numberMissing = false,
+  Map<String, dynamic>? summary,
 }) => {
   'data': {
     'id': 'execution-1',
@@ -40,24 +42,25 @@ Map<String, dynamic> proposalResponse({
     'detalle_orden_id': 'detail-1',
     'muestra_id': 'sample-1',
     'estado': state,
+    'solo_numericos': true,
     'revision_propuestas': revision,
     'codigo_error': null,
+    if (state == 'completado' && summary != null) 'resumen_extraccion': summary,
     'propuestas': state != 'completado'
         ? []
         : [
-            for (final type in ['numero', 'texto', 'seleccion'])
-              {
-                'id': 'proposal-$type',
-                'detalle_orden_id': 'detail-1',
-                'parametro_id': '$type-1',
-                'texto_leido': type == 'numero' ? '80 mg/dL' : null,
-                'valor_propuesto': type == 'numero' ? '80' : null,
-                'unidad_leida': type == 'numero' ? 'mg/dL' : null,
-                'estado_extraccion': type == 'numero' ? 'legible' : 'ausente',
-                'motivo_pendiente': type == 'numero' ? null : 'DATO_AUSENTE',
-                'decision': decisions['proposal-$type'] ?? 'pendiente',
-                'valor_confirmado': values['detail-1:$type-1'],
-              },
+            {
+              'id': 'proposal-numero',
+              'detalle_orden_id': 'detail-1',
+              'parametro_id': 'numero-1',
+              'texto_leido': numberMissing ? null : '80 mg/dL',
+              'valor_propuesto': numberMissing ? null : '80',
+              'unidad_leida': numberMissing ? null : 'mg/dL',
+              'estado_extraccion': numberMissing ? 'ausente' : 'legible',
+              'motivo_pendiente': numberMissing ? 'DATO_AUSENTE' : null,
+              'decision': decisions['proposal-numero'] ?? 'pendiente',
+              'valor_confirmado': values['detail-1:numero-1'],
+            },
           ],
   },
 };
@@ -76,6 +79,8 @@ class AiServer {
   String state = 'pendiente';
   bool loseUpload = false, loseProcess = false, loseConfirm = false;
   bool denyImage = false, brokenStatus = false;
+  bool numberMissing = false, legacyUpload = false;
+  Map<String, dynamic>? summary;
   Map<String, List<String>>? reject;
   Completer<void>? reading, release;
 
@@ -84,6 +89,8 @@ class AiServer {
     revision: proposalRevision,
     decisions: decisions,
     values: drafts.values,
+    numberMissing: numberMissing,
+    summary: summary,
   );
   Future<ResponseBody>? handle(RequestOptions request) {
     if (request.path.endsWith('/borrador')) return drafts.handle(request);
@@ -120,10 +127,9 @@ class AiServer {
         type: DioExceptionType.receiveTimeout,
       );
     }
-    return auth.json(
-      proposalResponse(state: 'recibida'),
-      uploads.length == 1 ? 201 : 200,
-    );
+    final response = proposalResponse(state: 'recibida');
+    if (legacyUpload) response['data'].remove('solo_numericos');
+    return auth.json(response, uploads.length == 1 ? 201 : 200);
   }
 
   Future<ResponseBody> process(RequestOptions request) async {
@@ -259,10 +265,18 @@ void main() {
       containsPair('detalle_orden_id', 'detail-1'),
     );
     expect(form.files.single.value.filename, 'captura.png');
+    expect(Map.fromEntries(form.fields), containsPair('solo_numericos', '1'));
     expect(form.files.single.value.contentType.toString(), 'image/png');
     expect(server.uploads.single.headers['Authorization'], 'Bearer token-a');
     expect(server.uploads.single.headers['X-Tenant-Id'], 'a');
     expect(server.processes.single.data['ocultar'], isEmpty);
+  });
+  test('Una API anterior no procesa la foto de un estudio mixto', () async {
+    server.legacyUpload = true;
+    await send();
+    expect(server.uploads, hasLength(1));
+    expect(server.processes, isEmpty);
+    expect(editor.error, contains('Actualiza la API'));
   });
   test(
     'HU-21.01 conserva foto al regresar de cámara mientras se valida la sesión',
@@ -316,10 +330,11 @@ void main() {
   test(
     'HU-21.03 campos ausentes permanecen vacíos y nada se acepta solo',
     () async {
+      server.numberMissing = true;
       await complete();
       expect(editor.serverImage, isNotNull);
       expect(editor.decisions, isEmpty);
-      expect(editor.values['proposal-texto'], isNull);
+      expect(editor.values, {'proposal-numero': null});
       expect(editor.canConfirm, isFalse);
       await editor.confirm();
       expect(server.confirmations, isEmpty);
@@ -337,11 +352,12 @@ void main() {
   test(
     'HU-21.04 envía sólo decisiones explícitas y conserva otros campos',
     () async {
+      server.drafts.values['detail-1:texto-1'] = 'Observación ficticia';
+      await editor.load();
       await complete();
-      final rows = editor.execution!.proposals;
-      editor.change(rows[0], '80,50');
-      editor.decide(rows[0], 'aceptada');
-      editor.decide(rows[1], 'rechazada');
+      final row = editor.execution!.proposals.single;
+      editor.change(row, '80,50');
+      editor.decide(row, 'aceptada');
       editor.confirmIdentity(true);
       await editor.confirm();
       final body = server.confirmations.single.data as Map;
@@ -351,28 +367,28 @@ void main() {
           'decision': 'aceptada',
           'valor': '80.50',
         },
-        {'propuesta_id': 'proposal-texto', 'decision': 'rechazada'},
       ]);
       expect(server.drafts.values['detail-1:numero-1'], '80.50');
       expect(server.drafts.values['detail-2:numero-2'], '99');
-      expect(editor.execution!.proposals[2].decision, 'pendiente');
+      expect(server.drafts.values['detail-1:texto-1'], 'Observación ficticia');
       expect(server.drafts.puts, isEmpty);
       expect(editor.message, contains('sin liberar'));
     },
   );
-  test('HU-21.04 puede corregir dato ausente y validar selección', () async {
+  test('HU-21.04 puede completar un valor numérico ausente', () async {
+    server.numberMissing = true;
     await complete();
-    final row = editor.execution!.proposals[2];
+    final row = editor.execution!.proposals.single;
     editor.change(row, 'Ajena');
     editor.decide(row, 'aceptada');
     editor.confirmIdentity(true);
     await editor.confirm();
     expect(server.confirmations, isEmpty);
-    editor.change(row, 'Positivo');
+    editor.change(row, '85');
     editor.decide(row, 'aceptada');
     editor.confirmIdentity(true);
     await editor.confirm();
-    expect(server.drafts.values['detail-1:seleccion-1'], 'Positivo');
+    expect(server.drafts.values['detail-1:numero-1'], '85');
   });
   test('HU-21.04 sólo rechazo conserva revisión del borrador', () async {
     await complete();
@@ -497,11 +513,12 @@ void main() {
     });
   }
   test('HU-21.03 rechaza parámetros repetidos, ajenos e incompletos', () {
-    for (final mode in ['duplicate', 'foreign', 'missing']) {
+    for (final mode in ['duplicate', 'foreign', 'text', 'missing']) {
       final response = proposalResponse();
       final rows = response['data']['propuestas'] as List;
       if (mode == 'duplicate') rows.add(rows[0]);
       if (mode == 'foreign') rows[0]['parametro_id'] = 'foreign';
+      if (mode == 'text') rows[0]['parametro_id'] = 'texto-1';
       if (mode == 'missing') rows.removeLast();
       expect(
         () => AiExecution.parse(response, editor.draft!, 'detail-1'),

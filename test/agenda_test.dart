@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:labflow_mobile/screens/agenda_screen.dart';
 import 'package:labflow_mobile/screens/home_screen.dart';
 import 'package:labflow_mobile/services/api_client.dart';
 
@@ -61,7 +62,15 @@ void main() {
       if (request.path != '/agenda') return null;
       final page = request.queryParameters['pagina'] as int;
       return Future.value(
-        auth.json(agenda(page: page, total: 26, includeMaintenance: page == 1)),
+        auth.json(
+          agenda(
+            from: request.queryParameters['desde'] as String? ?? '2026-12-01',
+            to: request.queryParameters['hasta'] as String? ?? '2026-12-01',
+            page: page,
+            total: 26,
+            includeMaintenance: page == 1,
+          ),
+        ),
       );
     };
     await tester.pumpWidget(
@@ -70,6 +79,9 @@ void main() {
     await pumpNetwork(tester);
     expect(h.server.requests.where((r) => r.path == '/agenda'), isEmpty);
     await tester.tap(find.text('Agenda'));
+    await pumpNetwork(tester);
+    expect(find.text('Diciembre 2026'), findsOneWidget);
+    await tester.tap(find.text('Ver por periodo'));
     await pumpNetwork(tester);
     expect(find.text('Preparar bitácora'), findsOneWidget);
     expect(find.textContaining('01/12/2026 23:45 -08:00'), findsOneWidget);
@@ -108,7 +120,16 @@ void main() {
     var due = false;
     var responseTenant = 'a';
     h.server.handler = (request) {
-      if (request.path == '/agenda') return Future.value(auth.json(agenda()));
+      if (request.path == '/agenda') {
+        return Future.value(
+          auth.json(
+            agenda(
+              from: request.queryParameters['desde'] as String? ?? '2026-12-01',
+              to: request.queryParameters['hasta'] as String? ?? '2026-12-01',
+            ),
+          ),
+        );
+      }
       if (request.path != '/agenda/avisos') return null;
       expect(request.headers['X-Tenant-Id'], 'a');
       return Future.value(
@@ -140,6 +161,11 @@ void main() {
 
     await tester.tap(find.text('Agenda'));
     await pumpNetwork(tester);
+    await tester.scrollUntilVisible(
+      find.text('Avisos de agenda'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Avisos de agenda'), findsOneWidget);
     expect(find.text('Comienza 01/12/2026 10:30 -08:00'), findsOneWidget);
 
@@ -149,6 +175,120 @@ void main() {
     expect(visibleBadge, findsNothing);
     expect(find.text('Avisos de agenda'), findsNothing);
   });
+
+  testWidgets(
+    'el calendario agrupa una reserva que cruza medianoche y permite crear una cita con equipo',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 760);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final h = auth.Harness();
+      await tester.runAsync(() => listing.ready(h));
+      Map<String, dynamic>? savedActivity;
+      h.server.handler = (request) {
+        if (request.path == '/agenda/opciones') {
+          return Future.value(
+            auth.json({
+              'data': {
+                'responsables': [
+                  {'id': 'responsable-a', 'nombre': 'Responsable A'},
+                ],
+                'equipos': [
+                  {'id': 'equipo-a', 'nombre': 'Centrífuga'},
+                ],
+              },
+              'meta': {'tenant_id': 'a', 'zona_horaria': 'America/Tijuana'},
+            }),
+          );
+        }
+        if (request.path != '/agenda') return null;
+        if (request.method == 'POST') {
+          savedActivity = Map<String, dynamic>.from(request.data as Map);
+          return Future.value(
+            auth.json({
+              'data': {
+                'id': 'nueva-actividad',
+                'tenant_id': 'a',
+                'fecha': '2026-12-02',
+              },
+            }, 201),
+          );
+        }
+        return Future.value(
+          auth.json(
+            agenda(
+              from: request.queryParameters['desde'] as String? ?? '2026-12-01',
+              to: request.queryParameters['hasta'] as String? ?? '2026-12-01',
+            ),
+          ),
+        );
+      };
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: AgendaScreen(controller: h.controller)),
+        ),
+      );
+      await pumpNetwork(tester);
+      final nextDay = find.byKey(const ValueKey('agenda-day-2026-12-02'));
+      await tester.ensureVisible(nextDay);
+      await tester.tap(nextDay);
+      await pumpNetwork(tester);
+      await tester.scrollUntilVisible(
+        find.text('Preparar bitácora'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('2 de diciembre'), findsOneWidget);
+      expect(find.text('Preparar bitácora'), findsOneWidget);
+      final create = find.text('Nueva actividad');
+      await tester.scrollUntilVisible(
+        create,
+        -220,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(create);
+      await tester.tap(create);
+      await pumpNetwork(tester);
+
+      await tester.enterText(find.byType(TextFormField), 'PAC-FICTICIO');
+      await tester.tap(find.text('Responsable'));
+      await pumpNetwork(tester);
+      await tester.tap(find.text('Responsable A').last);
+      await pumpNetwork(tester);
+      final equipment = find.text('Sin equipo');
+      await tester.scrollUntilVisible(
+        equipment,
+        180,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(equipment);
+      await tester.tap(equipment);
+      await pumpNetwork(tester);
+      await tester.tap(find.text('Centrífuga').last);
+      await pumpNetwork(tester);
+      final save = find.text('Guardar actividad');
+      await tester.scrollUntilVisible(
+        save,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await pumpNetwork(tester);
+
+      expect(savedActivity, {
+        'tenant_id': 'a',
+        'tipo': 'cita',
+        'folio_paciente': 'PAC-FICTICIO',
+        'responsable_id': 'responsable-a',
+        'inicio': '2026-12-02T09:00',
+        'fin': '2026-12-02T10:00',
+        'equipo_id': 'equipo-a',
+      });
+      expect(find.text('Actividad registrada.'), findsOneWidget);
+    },
+  );
 
   test(
     'envía el periodo y rechaza una respuesta de otro laboratorio',

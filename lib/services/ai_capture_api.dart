@@ -33,27 +33,32 @@ class AiCaptureApi {
     AiPhoto photo,
     String key,
   ) async {
-    if (!draft.canEdit ||
-        draft.token == null ||
-        !draft.studies.any((s) => s.id == detail)) {
+    final study = draft.aiStudies.where((s) => s.id == detail).firstOrNull;
+    if (!draft.canEdit || draft.token == null || study == null) {
       throw ApiException('Revisa la identidad y el estudio de la muestra.');
     }
-    return _parse(
-      await client.uploadImage(
-        '${_order(draft)}/ia',
-        fields: {
-          'detalle_orden_id': detail,
-          'muestra_id': draft.target.sampleId,
-          'confirmar_identidad': '1',
-          'identidad_token': draft.token!,
-          'contenido_anonimizado': '1',
-        },
-        bytes: photo.bytes,
-        idempotencyKey: key,
-      ),
-      draft,
-      detail,
+    final response = await client.uploadImage(
+      '${_order(draft)}/ia',
+      fields: {
+        'detalle_orden_id': detail,
+        'muestra_id': draft.target.sampleId,
+        'confirmar_identidad': '1',
+        'identidad_token': draft.token!,
+        'contenido_anonimizado': '1',
+        'solo_numericos': '1',
+      },
+      bytes: photo.bytes,
+      idempotencyKey: key,
     );
+    final data = response['data'];
+    if (study.fields.length != study.numericFields.length &&
+        (data is! Map || data['solo_numericos'] != true)) {
+      throw ApiException(
+        'Actualiza la API para poder usar fotos en estudios con campos de distintos tipos. Puedes capturar los valores manualmente.',
+        statusCode: 422,
+      );
+    }
+    return _parse(response, draft, detail);
   }
 
   Future<AiExecution> process(

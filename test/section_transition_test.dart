@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:labflow_mobile/core/app_theme.dart';
+import 'package:labflow_mobile/screens/agenda_screen.dart';
 import 'package:labflow_mobile/screens/home_screen.dart';
+import 'agenda_test.dart' as agenda_fixture;
 import 'hu05_test.dart' as auth;
 import 'hu15_test.dart' as listing;
 import 'widget_network.dart';
@@ -19,9 +21,22 @@ void main() {
   }) async {
     final h = auth.Harness();
     await tester.runAsync(() => listing.ready(h));
-    h.server.handler = (request) => request.path == '/ordenes'
-        ? Future.value(auth.json(listing.page([])))
-        : null;
+    h.server.handler = (request) {
+      if (request.path == '/ordenes') {
+        return Future.value(auth.json(listing.page([])));
+      }
+      if (request.path == '/agenda') {
+        return Future.value(
+          auth.json(
+            agenda_fixture.agenda(
+              from: request.queryParameters['desde'] as String? ?? '2026-12-01',
+              to: request.queryParameters['hasta'] as String? ?? '2026-12-01',
+            ),
+          ),
+        );
+      }
+      return null;
+    };
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
@@ -42,29 +57,39 @@ void main() {
   }
 
   testWidgets(
-    'section switch waits two seconds and retains the patient search',
+    'Químico inicia en Órdenes y conserva su búsqueda al cambiar de pestaña',
     (tester) async {
-      await show(tester);
-      await tester.enterText(find.byType(TextField).first, 'María');
+      final h = await show(tester);
+      final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+      expect(bar.selectedIndex, 0);
+      expect(
+        bar.destinations.cast<NavigationDestination>().map(
+          (item) => item.label,
+        ),
+        ['Órdenes', 'Agenda', 'Perfil'],
+      );
+      expect(
+        h.server.requests.where((request) => request.path == '/pacientes'),
+        isEmpty,
+      );
+      final search = find.byKey(const Key('orders-search'));
+      await tester.enterText(search, 'María');
       await tester.pump(const Duration(milliseconds: 500));
       await pumpNetwork(tester);
-      await tester.tap(tab('Órdenes'));
+      await tester.tap(tab('Perfil'));
       await tester.pump();
-      expect(find.text('Cargando Órdenes…'), findsOneWidget);
-      expect(find.text('Directorio de pacientes'), findsNothing);
+      expect(find.text('Cargando Perfil…'), findsOneWidget);
+      expect(search, findsNothing);
       await tester.pump(const Duration(milliseconds: 1999));
       expect(find.byKey(loading), findsOneWidget);
       await tester.pump(const Duration(milliseconds: 1));
       expect(find.byKey(loading), findsNothing);
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('orders-search')), findsOneWidget);
-      await tester.tap(tab('Pacientes'));
+      expect(find.text('Mi perfil'), findsOneWidget);
+      await tester.tap(tab('Órdenes'));
       await tester.pump(const Duration(seconds: 2));
       await tester.pumpAndSettle();
-      expect(
-        tester.widget<TextField>(find.byType(TextField).first).controller!.text,
-        'María',
-      );
+      expect(tester.widget<TextField>(search).controller!.text, 'María');
     },
   );
 
@@ -74,14 +99,14 @@ void main() {
     await show(tester);
     await tester.tap(tab('Perfil'));
     await tester.pump(const Duration(seconds: 1));
-    await tester.tap(tab('Órdenes'));
+    await tester.tap(tab('Agenda'));
     await tester.pump(const Duration(milliseconds: 1100));
-    expect(find.text('Cargando Órdenes…'), findsOneWidget);
+    expect(find.text('Cargando Agenda…'), findsOneWidget);
     expect(find.text('Mi perfil'), findsNothing);
     await tester.pump(const Duration(milliseconds: 900));
-    await tester.pumpAndSettle();
+    await pumpNetwork(tester);
     expect(find.byKey(loading), findsNothing);
-    expect(find.byKey(const Key('orders-search')), findsOneWidget);
+    expect(find.byType(AgendaScreen), findsOneWidget);
     expect(find.text('Mi perfil'), findsNothing);
   });
 
@@ -95,7 +120,7 @@ void main() {
       await tester.pump(const Duration(seconds: 3));
       expect(find.byKey(loading), findsNothing);
       expect(find.text('Mi perfil'), findsNothing);
-      expect(find.text('Directorio de pacientes'), findsNothing);
+      expect(find.byKey(const Key('orders-search')), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
@@ -130,16 +155,16 @@ void main() {
     tester,
   ) async {
     await show(tester);
-    await tester.tap(tab('Pacientes'));
+    await tester.tap(tab('Órdenes'));
     await tester.pump();
     expect(find.byKey(loading), findsNothing);
     await tester.tap(tab('Perfil'));
     await tester.pump(const Duration(milliseconds: 500));
-    await tester.tap(tab('Pacientes'));
+    await tester.tap(tab('Órdenes'));
     await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
     expect(find.byKey(loading), findsNothing);
     expect(find.text('Mi perfil'), findsNothing);
-    expect(find.text('Directorio de pacientes'), findsOneWidget);
+    expect(find.byKey(const Key('orders-search')), findsOneWidget);
   });
 }

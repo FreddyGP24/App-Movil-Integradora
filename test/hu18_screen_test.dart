@@ -1,7 +1,11 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:labflow_mobile/screens/capture_results_screen.dart';
 import 'package:labflow_mobile/screens/sample_detail_screen.dart';
+import 'package:speech_to_text/speech_to_text.dart';
 
 import 'hu05_test.dart' as auth;
 import 'hu15_detail_test.dart' as detail;
@@ -26,6 +30,7 @@ void main() {
       300,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.pumpAndSettle();
     await tester.tap(finder);
     await pumpNetwork(tester);
   }
@@ -64,6 +69,107 @@ void main() {
     await tester.enterText(find.byType(TextFormField).first, '80,50');
     await tap(tester, find.byKey(const Key('draft-review')));
   }
+
+  testWidgets('Un campo de texto guarda el dictado en el borrador', (
+    tester,
+  ) async {
+    server.fieldTypes = {
+      1: ['texto'],
+    };
+    server.revision = 1;
+    server.values['detail-1:texto-1'] = 'Observación inicial.';
+    const channel = MethodChannel('plugin.csdcorp.com/speech_to_text');
+    const codec = StandardMethodCodec();
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final calls = <MethodCall>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return true;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    Future<void> event(String method, String args) async {
+      await messenger.handlePlatformMessage(
+        channel.name,
+        codec.encodeMethodCall(MethodCall(method, args)),
+        (_) {},
+      );
+      await tester.pump();
+    }
+
+    Future<void> recognize(String text, int type) => event(
+      'textRecognition',
+      jsonEncode({
+        'resultType': type,
+        'alternates': [
+          {'recognizedWords': text, 'confidence': 1.0},
+        ],
+      }),
+    );
+
+    await show(tester);
+    final photo = find.byKey(const Key('draft-ai'));
+    final reviewButton = find.byKey(const Key('draft-review'));
+    expect(photo, findsNothing);
+    expect(tester.widget<FilledButton>(reviewButton).onPressed, isNull);
+    expect(find.textContaining('El borrador está al día'), findsOneWidget);
+    await tester.tap(find.byTooltip('Dictar Parámetro texto 1'));
+    await tester.pump();
+    await event('notifyStatus', 'listening');
+    expect(SpeechToText().isListening, isTrue);
+    expect(
+      calls.singleWhere((call) => call.method == 'listen').arguments,
+      containsPair('onDevice', true),
+    );
+    await recognize('Células', 0);
+    expect(SpeechToText().lastRecognizedWords, 'Células');
+    final input = tester
+        .widget<EditableText>(find.byType(EditableText))
+        .controller;
+    expect(input.text, 'Observación inicial. Células');
+    await recognize('Células íntegras.', 2);
+    await event('notifyStatus', 'done');
+    expect(input.text, 'Observación inicial. Células íntegras.');
+    await tap(tester, reviewButton);
+    await tap(tester, find.byKey(const Key('draft-confirm')));
+    await tap(tester, find.byKey(const Key('draft-save')));
+    expect(server.puts.single.data['resultados'], [
+      {
+        'detalle_orden_id': 'detail-1',
+        'parametro_id': 'texto-1',
+        'resultado': {
+          'tipo': 'texto',
+          'valor': 'Observación inicial. Células íntegras.',
+        },
+      },
+    ]);
+    expect(
+      h.server.requests.where(
+        (request) =>
+            request.path.contains('/ia') || request.path.contains('narrativa'),
+      ),
+      isEmpty,
+    );
+  });
+
+  testWidgets(
+    'Un estudio mixto ofrece dictado sólo en texto y foto para números',
+    (tester) async {
+      await show(tester);
+      expect(find.byKey(const Key('draft-ai')), findsOneWidget);
+      expect(find.byTooltip('Dictar Parámetro texto 1'), findsOneWidget);
+      expect(find.byTooltip('Dictar Parámetro numero 1'), findsNothing);
+      expect(find.byTooltip('Dictar Parámetro seleccion 1'), findsNothing);
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Parámetro texto 1'),
+        'Resultado escrito a mano',
+      );
+      await tap(tester, find.byKey(const Key('draft-review')));
+      await tap(tester, find.byKey(const Key('draft-confirm')));
+      await tap(tester, find.byKey(const Key('draft-save')));
+      expect(server.values['detail-1:texto-1'], 'Resultado escrito a mano');
+    },
+  );
 
   testWidgets(
     'TT-07 conserva el foco al escribir varios digitos del borrador',

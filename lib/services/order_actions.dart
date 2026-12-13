@@ -34,6 +34,7 @@ class OrderActionService {
     bool hasNativeHandler = false,
   }) {
     if (!controller.authenticated ||
+        controller.checkingSession ||
         controller.activeTenantId != order.summary.laboratoryId) {
       return false;
     }
@@ -41,10 +42,11 @@ class OrderActionService {
     // which expose HU-17 without HU-15's optional action metadata.
     if (action == OrderAction.capture && hasNativeHandler) {
       return controller.user?.role == 'QUIMICO' &&
-          sample != null &&
-          sample.current &&
+          (sample?.current ?? order.samples.any((value) => value.current)) &&
           {'pendiente', 'parcial'}.contains(order.summary.status) &&
-          !order.samples.any((value) => value.status == 'rechazada') &&
+          !order.samples.any(
+            (value) => value.status == 'rechazada' && value.studies.isNotEmpty,
+          ) &&
           (!order.actions.provided ||
               (order.actions.consult && order.actions.capture));
     }
@@ -88,6 +90,7 @@ class OrderActionService {
     FutureOr<void> Function(OrderWorkTarget)? onTarget,
   }) async {
     final accountId = controller.user?.id;
+    final navigationVersion = controller.navigationVersion;
     final labId = shownOrder.summary.laboratoryId;
     final shownSample = sampleId == null
         ? null
@@ -127,6 +130,7 @@ class OrderActionService {
       freshOrder = freshSample.order;
     }
     if (controller.user?.id != accountId ||
+        controller.navigationVersion != navigationVersion ||
         controller.activeTenantId != labId ||
         !controller.authenticated ||
         freshOrder.summary.id != shownOrder.summary.id ||

@@ -158,7 +158,6 @@ class _StaffScreenState extends State<StaffScreen> {
             title: 'Personal',
             subtitle: widget.controller.user?.laboratory ?? '',
             icon: Icons.manage_accounts_outlined,
-            eyebrow: 'ADMINISTRACIÓN DEL DUEÑO',
           ),
           const WorkspaceNotice(
             message:

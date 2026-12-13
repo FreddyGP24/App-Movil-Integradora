@@ -11,60 +11,47 @@ class WorkspaceHeading extends StatelessWidget {
     required this.icon,
     this.titleKey,
     this.action,
-    this.eyebrow = 'LIDIA · ESPACIO DE TRABAJO',
   });
-  final String title, subtitle, eyebrow;
+  final String title, subtitle;
   final Key? titleKey;
   final Widget? action;
   final IconData icon;
 
   @override
   Widget build(BuildContext context) => WorkspaceReveal(
-    child: Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      margin: const EdgeInsets.only(bottom: 16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppTheme.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    child: Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Row(
         children: [
-          Row(
-            children: [
-              WorkspaceIcon(icon: icon),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  eyebrow,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: AppTheme.teal,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.2,
+          WorkspaceIcon(icon: icon),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    key: titleKey,
+                    style: Theme.of(context).textTheme.headlineMedium,
                   ),
                 ),
-              ),
-              ?action,
-            ],
-          ),
-          const SizedBox(height: 16),
-          Text(
-            title,
-            key: titleKey,
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-              letterSpacing: -.6,
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(color: AppTheme.muted),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 6),
-          Text(
-            subtitle,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(color: AppTheme.muted),
-          ),
+          if (action case final trailing?) ...[
+            const SizedBox(width: 8),
+            trailing,
+          ],
         ],
       ),
     ),
@@ -80,8 +67,8 @@ class WorkspaceIcon extends StatelessWidget {
     width: 44,
     height: 44,
     decoration: BoxDecoration(
-      color: AppTheme.teal.withValues(alpha: .08),
-      borderRadius: BorderRadius.circular(14),
+      color: AppTheme.mint,
+      borderRadius: BorderRadius.circular(AppTheme.controlRadius),
     ),
     alignment: Alignment.center,
     child: initial == null

@@ -54,6 +54,7 @@ class AiCaptureEditor extends ChangeNotifier {
   bool get canPrepare =>
       ready &&
       draft?.canEdit == true &&
+      detailId != null &&
       !busy &&
       _uploadKey == null &&
       execution == null;
@@ -142,7 +143,7 @@ class AiCaptureEditor extends ChangeNotifier {
       final result = await controller.labApi.resultsDraft(target);
       if (!contextValid || request != _request) return;
       draft = result;
-      detailId = result.studies.first.id;
+      detailId = result.aiStudies.firstOrNull?.id;
     } catch (failure) {
       if (contextValid && request == _request) _failure(failure);
     } finally {
@@ -154,7 +155,7 @@ class AiCaptureEditor extends ChangeNotifier {
   }
 
   void selectStudy(String id) {
-    if (!canPrepare || !draft!.studies.any((s) => s.id == id)) return;
+    if (!canPrepare || !draft!.aiStudies.any((s) => s.id == id)) return;
     detailId = id;
     identityConfirmed = false;
     _emit();

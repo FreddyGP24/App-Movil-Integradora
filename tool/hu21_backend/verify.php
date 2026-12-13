@@ -21,7 +21,8 @@ app(App\Services\TenantContext::class)->run($target['tenant'], function () use (
     $events = collect(json_decode($review->decisiones, true, 512, JSON_THROW_ON_ERROR));
     if ($review->revisado_por !== $actor->id || ! $review->revisado_at
         || (int) $review->revision_borrador !== 1
-        || $events->pluck('procedencia')->sort()->values()->all() !== ['ia_corregida', 'ia_descartada']) {
+        || $events->pluck('procedencia')->all() !== ['ia_corregida']
+        || array_column(json_decode($execution[0]->parametros_snapshot, true, 512, JSON_THROW_ON_ERROR), 'tipo_captura') !== ['numero']) {
         throw new RuntimeException('Human review, provenance or revision differs.');
     }
     $html = app(App\Http\Controllers\AiProposalReviewController::class)

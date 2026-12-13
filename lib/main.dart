@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'core/app_config.dart';
 import 'core/app_theme.dart';
 import 'screens/home_screen.dart';
@@ -10,11 +11,11 @@ import 'services/app_controller.dart';
 import 'services/google_identity.dart';
 import 'widgets/workspace.dart';
 
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
   AppConfig.validate();
   final controller = AppController();
-  await controller.initialize();
+  unawaited(controller.initialize());
   runApp(LabFlowApp(controller: controller));
 }
 
@@ -130,9 +131,8 @@ class _LabFlowAppState extends State<LabFlowApp> with WidgetsBindingObserver {
   );
 
   Widget _home() {
-    if (controller.initializing ||
-        controller.clearingSession ||
-        controller.selectingLaboratory) {
+    if (controller.initializing) return const _StartupScreen();
+    if (controller.clearingSession || controller.selectingLaboratory) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     if (controller.cleanupRequired) {
@@ -177,6 +177,36 @@ class _LabFlowAppState extends State<LabFlowApp> with WidgetsBindingObserver {
             const SizedBox(height: 16),
             FilledButton(onPressed: action, child: const Text('Reintentar')),
           ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _StartupScreen extends StatelessWidget {
+  const _StartupScreen();
+
+  @override
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: SystemUiOverlayStyle.light,
+    child: Scaffold(
+      backgroundColor: AppTheme.workspaceStart,
+      body: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 350),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(26),
+                child: Image.asset(
+                  'assets/branding/lidia_splash.png',
+                  fit: BoxFit.contain,
+                  semanticLabel: 'Cargando Lidia',
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     ),

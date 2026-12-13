@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import '../widgets/workspace.dart';
+import 'package:speech_to_text/speech_recognition_error.dart';
+import 'package:speech_to_text/speech_to_text.dart';
 
 import '../models/order_consultation.dart';
 import '../models/result_draft.dart';
 import '../services/app_controller.dart';
 import '../services/result_draft_editor.dart';
+import '../widgets/workspace.dart';
 import 'ai_capture_screen.dart';
 
 class CaptureResultsScreen extends StatefulWidget {
@@ -21,25 +23,167 @@ class CaptureResultsScreen extends StatefulWidget {
   State<CaptureResultsScreen> createState() => _CaptureResultsScreenState();
 }
 
-class _CaptureResultsScreenState extends State<CaptureResultsScreen> {
+class _CaptureResultsScreenState extends State<CaptureResultsScreen>
+    with WidgetsBindingObserver {
   late final ResultDraftEditor editor;
+  final _speech = SpeechToText();
+  final _textInputs = <String, GlobalKey<FormFieldState<String>>>{};
+  int _textEpoch = 0;
+  String? _dictatingField;
+  int _dictation = 0;
+  bool _speechPending = false;
+  Timer? _speechStopTimeout;
   bool _allowExit = false, _asking = false;
 
   @override
   void initState() {
     super.initState();
     editor = ResultDraftEditor(widget.controller, widget.target);
+    editor.addListener(_draftChanged);
+    WidgetsBinding.instance.addObserver(this);
     unawaited(editor.load());
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _cancelDictation(disposing: true);
+    editor.removeListener(_draftChanged);
     editor.dispose();
     super.dispose();
   }
 
+  void _draftChanged() {
+    if (_textEpoch == editor.formEpoch) return;
+    _textEpoch = editor.formEpoch;
+    _textInputs.clear();
+    _cancelDictation();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) _cancelDictation();
+  }
+
+  void _finishDictation({bool disposing = false}) {
+    _speechStopTimeout?.cancel();
+    _dictation++;
+    if (_speech.statusListener == _speechStatus) _speech.statusListener = null;
+    if (_speech.errorListener == _speechError) _speech.errorListener = null;
+    _dictatingField = null;
+    _speechPending = false;
+    if (!disposing) setState(() {});
+  }
+
+  void _cancelDictation({bool disposing = false}) {
+    if (_dictatingField == null) return;
+    _finishDictation(disposing: disposing);
+    unawaited(_speech.cancel().catchError((Object _) {}));
+  }
+
+  void _speechStatus(String status) {
+    if (status == SpeechToText.doneStatus && _dictatingField != null) {
+      _finishDictation();
+    }
+  }
+
+  void _speechError(SpeechRecognitionError error) {
+    _cancelDictation();
+    if (error.errorMsg != 'error_no_match' &&
+        error.errorMsg != 'error_speech_timeout') {
+      _showDictationUnavailable();
+    }
+  }
+
+  void _showDictationUnavailable() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'El dictado en el dispositivo no está disponible. Revisa el permiso de micrófono y el reconocimiento en español, o escribe el resultado.',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _toggleDictation(DraftField field) async {
+    if (_speechPending || !editor.canChange || editor.reviewing) return;
+    if (_dictatingField == field.key) {
+      setState(() => _speechPending = true);
+      _speechStopTimeout?.cancel();
+      _speechStopTimeout = Timer(const Duration(seconds: 3), _cancelDictation);
+      try {
+        await _speech.stop();
+      } catch (_) {
+        if (mounted && _dictatingField == field.key) _cancelDictation();
+      }
+      return;
+    }
+    if (_dictatingField != null) return;
+    FocusScope.of(context).unfocus();
+    final request = ++_dictation;
+    final prefix = editor.values[field.key]?.trimRight() ?? '';
+    setState(() {
+      _dictatingField = field.key;
+      _speechPending = true;
+    });
+    try {
+      final available = await _speech.initialize();
+      if (!mounted || request != _dictation) return;
+      if (!available) {
+        _finishDictation();
+        _showDictationUnavailable();
+        return;
+      }
+      if (!editor.contextValid) {
+        _cancelDictation();
+        return;
+      }
+      _speech.statusListener = _speechStatus;
+      _speech.errorListener = _speechError;
+      await _speech.listen(
+        listenOptions: SpeechListenOptions(
+          localeId: 'es_MX',
+          listenMode: ListenMode.dictation,
+          onDevice: true,
+        ),
+        onResult: (result) {
+          if (request != _dictation ||
+              !mounted ||
+              !editor.canChange ||
+              editor.reviewing ||
+              result.recognizedWords.trim().isEmpty) {
+            return;
+          }
+          final spoken = result.recognizedWords.trim();
+          final combined = prefix.isEmpty ? spoken : '$prefix $spoken';
+          final text = String.fromCharCodes(combined.runes.take(255));
+          _textInputs[field.key]?.currentState?.didChange(text);
+          editor.change(field, text);
+        },
+      );
+      if (mounted && request == _dictation && !_speech.isListening) {
+        _speechStopTimeout = Timer(const Duration(seconds: 3), () {
+          if (request == _dictation && !_speech.isListening) {
+            _cancelDictation();
+            _showDictationUnavailable();
+          }
+        });
+      }
+    } catch (_) {
+      if (mounted && request == _dictation) {
+        _cancelDictation();
+        _showDictationUnavailable();
+      }
+    } finally {
+      if (mounted && request == _dictation) {
+        setState(() => _speechPending = false);
+      }
+    }
+  }
+
   Future<void> _leave() async {
     if (_asking || !mounted) return;
+    _cancelDictation();
     if (editor.busy && editor.pending != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Espera a que termine el guardado.')),
@@ -176,6 +320,8 @@ class _CaptureResultsScreenState extends State<CaptureResultsScreen> {
 
   Widget _field(DraftField field) {
     final enabled = editor.canChange && !editor.reviewing;
+    final isText = field.type == 'texto';
+    final dictating = _dictatingField == field.key;
     final label =
         '${field.name}${field.unit == null ? '' : ' (${field.unit})'}';
     final decoration = InputDecoration(
@@ -186,6 +332,20 @@ class _CaptureResultsScreenState extends State<CaptureResultsScreen> {
           ? 'Requerido para liberar; puede quedar pendiente en el borrador.'
           : null,
       helperMaxLines: 3,
+      suffixIcon: isText && editor.draft!.canEdit
+          ? IconButton(
+              tooltip: dictating ? 'Detener dictado' : 'Dictar ${field.name}',
+              onPressed:
+                  enabled &&
+                      !_speechPending &&
+                      (_dictatingField == null || dictating)
+                  ? () => _toggleDictation(field)
+                  : null,
+              icon: Icon(
+                dictating ? Icons.stop_circle_outlined : Icons.mic_none,
+              ),
+            )
+          : null,
     );
     return Padding(
       key: ValueKey('draft-field-${field.key}'),
@@ -213,12 +373,17 @@ class _CaptureResultsScreenState extends State<CaptureResultsScreen> {
             )
           else
             TextFormField(
-              key: ValueKey('draft-${editor.formEpoch}-${field.key}'),
+              key: isText
+                  ? _textInputs.putIfAbsent(
+                      field.key,
+                      GlobalKey<FormFieldState<String>>.new,
+                    )
+                  : ValueKey('draft-${editor.formEpoch}-${field.key}'),
               initialValue: editor.values[field.key],
               enabled: enabled,
               maxLength: 255,
               minLines: 1,
-              maxLines: field.type == 'texto' ? 3 : 1,
+              maxLines: isText ? 3 : 1,
               keyboardType: field.type == 'numero'
                   ? const TextInputType.numberWithOptions(
                       decimal: true,
@@ -226,7 +391,10 @@ class _CaptureResultsScreenState extends State<CaptureResultsScreen> {
                     )
                   : TextInputType.text,
               decoration: decoration,
-              onChanged: (value) => editor.change(field, value),
+              onChanged: (value) {
+                if (dictating) _cancelDictation();
+                editor.change(field, value);
+              },
             ),
           for (final reference in field.references)
             Text('Referencia: $reference'),
@@ -283,7 +451,6 @@ class _CaptureResultsScreenState extends State<CaptureResultsScreen> {
           subtitle:
               'Completa los valores y revísalos antes de guardar el borrador.',
           icon: Icons.edit_note_outlined,
-          eyebrow: 'ÁREA DE CAPTURA',
         ),
         _identity(draft),
         if (draft.reason != null)
@@ -291,11 +458,14 @@ class _CaptureResultsScreenState extends State<CaptureResultsScreen> {
         const Text(
           'Puedes guardar avances parciales. El borrador se comparte con la web y no libera el informe.',
         ),
-        if (draft.canEdit) ...[
+        if (draft.canEdit && draft.aiStudies.isNotEmpty) ...[
           OutlinedButton.icon(
             key: const Key('draft-ai'),
             onPressed:
-                editor.canChange && !editor.hasUnsaved && !editor.reviewing
+                editor.canChange &&
+                    !editor.hasUnsaved &&
+                    !editor.reviewing &&
+                    _dictatingField == null
                 ? () async {
                     await Navigator.of(context).push<void>(
                       MaterialPageRoute(
@@ -309,13 +479,19 @@ class _CaptureResultsScreenState extends State<CaptureResultsScreen> {
                   }
                 : null,
             icon: const Icon(Icons.add_a_photo_outlined),
-            label: const Text('Capturar desde foto con IA'),
+            label: const Text('Capturar valores numéricos desde foto con IA'),
           ),
           if (editor.hasUnsaved)
             const Text(
               'Guarda o resuelve tu captura manual antes de abrir la foto con IA.',
             ),
         ],
+        if (draft.canEdit &&
+            draft.aiStudies.isEmpty &&
+            draft.fields.any((field) => field.type == 'numero'))
+          const Text(
+            'Para capturar desde una foto con IA, abre el recipiente principal del estudio.',
+          ),
         for (final study in draft.studies)
           Card(
             key: ValueKey('draft-study-${study.id}'),
@@ -396,11 +572,18 @@ class _CaptureResultsScreenState extends State<CaptureResultsScreen> {
               onPressed: editor.busy ? null : editor.edit,
               child: const Text('Modificar valores'),
             ),
-        ] else if (draft.canEdit)
+        ] else if (draft.canEdit) ...[
+          if (editor.canChange && !editor.dirty && editor.savedMessage == null)
+            Text(
+              draft.revision == 0
+                  ? 'Agrega un resultado para revisar la captura.'
+                  : 'El borrador está al día. Edita un resultado para revisar los cambios.',
+            ),
           FilledButton.icon(
             key: const Key('draft-review'),
             onPressed: editor.canChange && editor.dirty
                 ? () {
+                    _cancelDictation();
                     FocusScope.of(context).unfocus();
                     editor.review();
                   }
@@ -408,6 +591,7 @@ class _CaptureResultsScreenState extends State<CaptureResultsScreen> {
             icon: const Icon(Icons.fact_check_outlined),
             label: const Text('Revisar captura'),
           ),
+        ],
         if (editor.conflict || editor.uncertain)
           OutlinedButton(
             key: const Key('draft-compare'),

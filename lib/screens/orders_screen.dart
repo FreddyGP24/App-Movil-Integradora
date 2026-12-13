@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import '../widgets/workspace.dart';
 import 'package:flutter/services.dart';
@@ -9,6 +10,38 @@ import '../services/app_controller.dart';
 import '../widgets/common.dart';
 import 'order_detail_screen.dart';
 import 'sample_scanner_screen.dart';
+
+class _ScannerSlideRoute extends PageRouteBuilder<void> {
+  _ScannerSlideRoute({
+    required WidgetBuilder builder,
+    required Duration duration,
+  }) : super(
+         allowSnapshotting: false,
+         transitionDuration: duration,
+         reverseTransitionDuration: duration,
+         pageBuilder: (context, _, _) => builder(context),
+         transitionsBuilder: (_, animation, _, child) =>
+             SlideTransition(position: _enter.animate(animation), child: child),
+       );
+
+  static final _curve = CurveTween(curve: Curves.easeOutCubic);
+  static final _enter = Tween<Offset>(
+    begin: const Offset(-1, 0),
+    end: Offset.zero,
+  ).chain(_curve);
+
+  static final _exit = Tween<Offset>(
+    begin: Offset.zero,
+    end: const Offset(1, 0),
+  ).chain(_curve);
+
+  @override
+  DelegatedTransitionBuilder get delegatedTransition =>
+      (_, _, secondaryAnimation, _, child) => SlideTransition(
+        position: _exit.animate(secondaryAnimation),
+        child: child,
+      );
+}
 
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key, required this.controller, this.onOpenOrder});
@@ -30,6 +63,14 @@ class _OrdersScreenState extends State<OrdersScreen> {
   int _request = 0;
   bool _loading = true;
   bool _suspended = false;
+  bool _scannerOpen = false;
+  double? _scanDragDistance;
+
+  bool get _canScan =>
+      !widget.controller.ownerAdministration &&
+      widget.controller.authenticated &&
+      !widget.controller.checkingSession &&
+      widget.controller.activeTenantId != null;
 
   @override
   void initState() {
@@ -167,8 +208,68 @@ class _OrdersScreenState extends State<OrdersScreen> {
     _debounce = Timer(const Duration(milliseconds: 400), _load);
   }
 
+  Future<void> _openScanner({bool fromSwipe = false}) async {
+    if (!_canScan || _scannerOpen || ModalRoute.isCurrentOf(context) != true) {
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    Widget scanner(BuildContext context) => SampleScannerScreen(
+      controller: widget.controller,
+      startCameraOnOpen: fromSwipe,
+    );
+    _scannerOpen = true;
+    try {
+      await Navigator.of(context).push<void>(
+        fromSwipe
+            ? _ScannerSlideRoute(
+                builder: scanner,
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 300),
+              )
+            : MaterialPageRoute(builder: scanner),
+      );
+    } finally {
+      _scannerOpen = false;
+    }
+  }
+
+  void _scanDragStart(DragStartDetails details) {
+    final x = details.globalPosition.dx;
+    final width = MediaQuery.sizeOf(context).width;
+    final insets = MediaQuery.systemGestureInsetsOf(context);
+    _scanDragDistance = x > insets.left + 16 && x < width - insets.right - 16
+        ? 0
+        : null;
+  }
+
+  void _scanDragUpdate(DragUpdateDetails details) {
+    final distance = _scanDragDistance;
+    if (distance != null) {
+      _scanDragDistance = distance + (details.primaryDelta ?? 0);
+    }
+  }
+
+  void _scanDragEnd(DragEndDetails details) {
+    final distance = _scanDragDistance;
+    _scanDragDistance = null;
+    if (distance != null &&
+        (distance >= 72 ||
+            (distance >= 24 && (details.primaryVelocity ?? 0) >= 550))) {
+      unawaited(_openScanner(fromSwipe: true));
+    }
+  }
+
   @override
-  Widget build(BuildContext context) => SafeArea(
+  Widget build(BuildContext context) => SafeArea(child: _ordersContent());
+
+  Widget _ordersContent() => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    dragStartBehavior: DragStartBehavior.down,
+    onHorizontalDragStart: _canScan ? _scanDragStart : null,
+    onHorizontalDragUpdate: _canScan ? _scanDragUpdate : null,
+    onHorizontalDragEnd: _canScan ? _scanDragEnd : null,
+    onHorizontalDragCancel: _canScan ? () => _scanDragDistance = null : null,
     child: Column(
       children: [
         Expanded(
@@ -183,31 +284,24 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         title: 'Órdenes',
                         subtitle: widget.controller.user?.laboratory ?? '',
                         icon: Icons.science_outlined,
-                        eyebrow: 'GESTIÓN CLÍNICA',
                         action: IconButton(
                           tooltip: 'Actualizar órdenes',
                           onPressed: _loading ? null : () => _load(page: 1),
                           icon: const Icon(Icons.refresh),
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton.icon(
-                          key: const Key('open-sample-scanner'),
-                          onPressed: widget.controller.authenticated
-                              ? () => Navigator.of(context).push<void>(
-                                  MaterialPageRoute(
-                                    builder: (_) => SampleScannerScreen(
-                                      controller: widget.controller,
-                                    ),
-                                  ),
-                                )
-                              : null,
-                          icon: const Icon(Icons.qr_code_scanner),
-                          label: const Text('Escanear muestra'),
+                      if (!widget.controller.ownerAdministration) ...[
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            key: const Key('open-sample-scanner'),
+                            onPressed: _canScan ? _openScanner : null,
+                            icon: const Icon(Icons.qr_code_scanner),
+                            label: const Text('Escanear muestra'),
+                          ),
                         ),
-                      ),
+                      ],
                       const SizedBox(height: 12),
                       TextField(
                         key: const Key('orders-search'),

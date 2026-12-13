@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
-import '../widgets/workspace.dart';
+import 'package:speech_to_text/speech_recognition_error.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 import '../models/models.dart';
 import '../services/app_controller.dart';
 import '../widgets/common.dart';
+import '../widgets/workspace.dart';
 
 class NarrativeScreen extends StatefulWidget {
   const NarrativeScreen({
@@ -39,6 +40,8 @@ class _NarrativeScreenState extends State<NarrativeScreen> {
 
   @override
   void dispose() {
+    if (_speech.statusListener == _speechStatus) _speech.statusListener = null;
+    if (_speech.errorListener == _speechError) _speech.errorListener = null;
     _speech.cancel();
     _text.removeListener(_onTextChanged);
     _text.dispose();
@@ -55,19 +58,20 @@ class _NarrativeScreenState extends State<NarrativeScreen> {
   }
 
   Future<void> _initializeSpeech() async {
-    final available = await _speech.initialize(
-      onStatus: (_) {
-        if (mounted) setState(() {});
-      },
-      onError: (error) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Micrófono: ${error.errorMsg}')),
-          );
-        }
-      },
-    );
+    final available = await _speech.initialize();
     if (mounted) setState(() => _speechAvailable = available);
+  }
+
+  void _speechStatus(String _) {
+    if (mounted) setState(() {});
+  }
+
+  void _speechError(SpeechRecognitionError error) {
+    if (mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Micrófono: ${error.errorMsg}')));
+    }
   }
 
   Future<void> _loadOrders() async {
@@ -89,10 +93,14 @@ class _NarrativeScreenState extends State<NarrativeScreen> {
       await _initializeSpeech();
       if (!_speechAvailable) return;
     }
+    if (!mounted) return;
+    _speech.statusListener = _speechStatus;
+    _speech.errorListener = _speechError;
     _speechPrefix = _text.text.trim();
     await _speech.listen(
-      localeId: 'es_MX',
+      listenOptions: SpeechListenOptions(localeId: 'es_MX'),
       onResult: (result) {
+        if (!mounted) return;
         final separator =
             _speechPrefix.isEmpty || result.recognizedWords.isEmpty ? '' : ' ';
         _text.value = TextEditingValue(
@@ -174,7 +182,6 @@ class _NarrativeScreenState extends State<NarrativeScreen> {
             subtitle:
                 'Registra tus observaciones por texto o dictado y revisa la interpretación.',
             icon: Icons.mic_none_outlined,
-            eyebrow: 'NARRACIÓN CLÍNICA',
           ),
           Card(
             child: ListTile(

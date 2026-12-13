@@ -193,6 +193,53 @@ void main() {
     expect(find.text('Abrir'), findsOneWidget);
     expect(server.uploads, isEmpty);
   });
+
+  for (final otherStudy in [false, true]) {
+    testWidgets(
+      'HU-21 muestra los avisos de extracción (otro estudio: $otherStudy)',
+      (tester) async {
+        server.numberMissing = true;
+        server.summary = {
+          'equipo': {
+            'tipo': 'analizador_individual',
+            'marca': null,
+            'modelo': 'HumaLyzer Primus',
+          },
+          'avisos': [if (otherStudy) 'NO_CORRESPONDE', 'FALTAN_RESULTADOS'],
+          'requeridos': 1,
+          'requeridos_detectados': 0,
+        };
+        await show(tester);
+        await tap(tester, find.byKey(const Key('ai-gallery')));
+        await tap(tester, find.byKey(const Key('ai-fictitious')));
+        await tap(tester, find.byKey(const Key('ai-upload-identity')));
+        await tap(tester, find.byKey(const Key('ai-send')));
+        server.state = 'completado';
+        await tap(tester, find.text('Consultar progreso'));
+        await tester.ensureVisible(
+          find.byKey(const Key('ai-extraction-summary')),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('Equipo detectado: HumaLyzer Primus'),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('Se encontraron 0 de 1 resultados requeridos.'),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('Faltan: Parámetro numero 1.'),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('no corresponden al estudio seleccionado'),
+          otherStudy ? findsOneWidget : findsNothing,
+        );
+        expect(server.confirmations, isEmpty);
+      },
+    );
+  }
   testWidgets(
     'HU-21.05 cambiar muestra durante selección ignora la foto anterior',
     (tester) async {

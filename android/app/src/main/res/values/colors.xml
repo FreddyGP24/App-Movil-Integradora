@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="lidia_teal">#0F766E</color>
+    <color name="lidia_legacy_splash">#101E2D</color>
     <color name="lidia_canvas">#F4F7F9</color>
 </resources>

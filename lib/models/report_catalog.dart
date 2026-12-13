@@ -101,6 +101,8 @@ class ReportVersion {
   final String signatureStatus;
   final PdfGenerationStatus pdfStatus;
   bool get canOpen => pdfStatus == PdfGenerationStatus.ready;
+  bool get hasElectronicSignature =>
+      signatureType == 'electronica' && signatureStatus == 'firmado';
 
   static final _uuid = RegExp(
     r'^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$',

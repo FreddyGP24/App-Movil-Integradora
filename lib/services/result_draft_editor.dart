@@ -159,7 +159,7 @@ class ResultDraftEditor extends ChangeNotifier {
       if (value == null) {
         continue; // A partial draft may leave required fields pending.
       }
-      if (value.length > 255) {
+      if (value.runes.length > 255) {
         errors[row.field.key] = ['Usa como máximo 255 caracteres.'];
       } else if (row.field.type == 'numero' &&
           double.tryParse(value)?.isFinite != true) {

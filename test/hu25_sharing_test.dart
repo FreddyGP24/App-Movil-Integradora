@@ -31,7 +31,7 @@ class Sheet implements ReportShareSheet {
 class SharingFixture {
   SharingFixture() {
     version = ReportCatalog.fromResponse(
-      reports.catalog(),
+      reports.catalog(electronicallySigned: true),
       orderId: reports.orderId,
       tenantId: 'a',
     ).versions.single;
@@ -39,9 +39,7 @@ class SharingFixture {
       if (request.path.endsWith('/reportes')) {
         final wait = delayedCatalog;
         if (wait != null) return wait.future;
-        final response = reports.catalog();
-        response['data']['acciones'] = {'compartir': permission};
-        return Future.value(auth.json(response));
+        return Future.value(auth.json(currentCatalog()));
       }
       if (request.path.endsWith('/compartir')) {
         return Future.value(auth.json(grant(), denied ? 403 : 201));
@@ -67,6 +65,7 @@ class SharingFixture {
   final sheet = Sheet();
   late final ReportVersion version;
   bool permission = true;
+  bool electronicallySigned = true;
   bool denied = false;
   bool foreignUrl = false;
   bool failOutcomeAudit = false;
@@ -74,6 +73,14 @@ class SharingFixture {
   final actions = <String>[];
   Future<void> ready() => listing.ready(h);
   ReportSharing get service => ReportSharing(h.controller, sheet: sheet);
+  Map<String, dynamic> currentCatalog() {
+    final response = reports.catalog(
+      electronicallySigned: electronicallySigned,
+    );
+    response['data']['acciones'] = {'compartir': permission};
+    return response;
+  }
+
   Map<String, dynamic> grant() {
     final expiry = DateTime.now().toUtc().add(const Duration(minutes: 4));
     final seconds = expiry.millisecondsSinceEpoch ~/ 1000;
@@ -237,6 +244,60 @@ void main() {
     expect(f.sheet.opened, isEmpty);
   });
 
+  test('HU-25.03 vuelve a validar la firma antes de pedir el enlace', () async {
+    final f = SharingFixture()..electronicallySigned = false;
+    await f.ready();
+    await expectLater(
+      f.service.share(reports.orderId, f.version),
+      throwsA(
+        isA<ApiException>().having(
+          (error) => error.code,
+          'code',
+          'FIRMA_ELECTRONICA_REQUERIDA',
+        ),
+      ),
+    );
+    expect(
+      f.h.server.requests.where(
+        (request) => request.path.endsWith('/compartir'),
+      ),
+      isEmpty,
+    );
+    expect(f.sheet.opened, isEmpty);
+  });
+
+  testWidgets(
+    'HU-25.03 una versión pendiente de firma se puede consultar y no ofrece compartir',
+    (tester) async {
+      final f = SharingFixture()..electronicallySigned = false;
+      await tester.runAsync(f.ready);
+      final version = ReportCatalog.fromResponse(
+        f.currentCatalog(),
+        orderId: reports.orderId,
+        tenantId: 'a',
+      ).versions.single;
+      expect(version.canOpen, isTrue);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            appBar: AppBar(
+              actions: [
+                ReportShareButton(
+                  controller: f.h.controller,
+                  orderId: reports.orderId,
+                  orderFolio: 'ORD-FICTICIA',
+                  version: version,
+                  service: f.service,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      expect(find.byTooltip('Compartir reporte'), findsNothing);
+    },
+  );
+
   test('HU-25.03 un enlace ajeno nunca llega al menú del sistema', () async {
     final f = SharingFixture();
     await f.ready();
@@ -249,6 +310,42 @@ void main() {
     );
     expect(f.sheet.opened, isEmpty);
     expect(f.actions, isEmpty);
+  });
+
+  test('HU-25.03 Railway acepta el enlace del dominio público de LIDIA', () {
+    final f = SharingFixture();
+    final response = f.grant();
+    final original = Uri.parse(response['data']['url'] as String);
+    final canonical = original.replace(host: 'lidiamx.com');
+    const railway = 'https://labflow-saas-production.up.railway.app/api/v1';
+
+    ReportShareGrant parse(Uri uri, {String api = railway}) {
+      response['data']['url'] = uri.toString();
+      return ReportShareGrant.fromResponse(
+        response,
+        version: f.version,
+        laboratoryId: 'a',
+        apiBaseUrl: api,
+      );
+    }
+
+    expect(parse(canonical).uri, canonical);
+    expect(
+      () => parse(canonical, api: 'https://otro.test/api/v1'),
+      throwsFormatException,
+    );
+    for (final invalid in [
+      canonical.replace(scheme: 'http'),
+      canonical.replace(port: 444),
+      canonical.replace(host: 'lidiamx.com.otro.test'),
+      canonical.replace(userInfo: 'ajeno'),
+      canonical.replace(path: '/reportes/compartidos/otro/$attemptId'),
+      canonical.replace(
+        queryParameters: {'expires': '0', 'signature': 'a' * 64},
+      ),
+    ]) {
+      expect(() => parse(invalid), throwsFormatException);
+    }
   });
 
   test(
@@ -274,7 +371,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 20));
       await f.h.controller.selectLaboratory('b');
       await f.h.controller.selectLaboratory('a');
-      f.delayedCatalog!.complete(auth.json(reports.catalog()));
+      f.delayedCatalog!.complete(auth.json(f.currentCatalog()));
       await assertion;
       expect(f.sheet.opened, isEmpty);
     },
@@ -315,6 +412,15 @@ void main() {
       await tester.tap(find.text('Cancelar'));
       await pumpNetwork(tester);
       expect(f.sheet.opened, isEmpty);
+      await tester.tap(find.byTooltip('Compartir reporte'));
+      await pumpNetwork(tester);
+      await tester.tap(find.text('Abrir menú de compartir'));
+      await pumpNetwork(tester);
+      expect(f.sheet.opened, hasLength(1));
+      expect(f.actions, ['menu_abierto', 'cancelado']);
+      expect(find.textContaining('Compartición cancelada'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.runAsync(f.h.controller.logout);
     },
   );
 

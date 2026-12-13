@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:labflow_mobile/models/order_consultation.dart';
 import 'package:labflow_mobile/models/models.dart';
+import 'package:labflow_mobile/screens/capture_results_screen.dart';
 import 'package:labflow_mobile/screens/order_detail_screen.dart';
 import 'package:labflow_mobile/services/api_client.dart';
 import 'package:labflow_mobile/services/order_actions.dart';
@@ -12,6 +13,7 @@ import 'package:labflow_mobile/services/order_actions.dart';
 import 'hu05_test.dart' as auth;
 import 'hu15_test.dart' as listing;
 import 'hu15_detail_test.dart' as detail;
+import 'hu18_draft_test.dart' as draft;
 import 'widget_network.dart';
 
 void largeView(WidgetTester tester) {
@@ -265,18 +267,20 @@ void main() {
   );
 
   testWidgets(
-    'HU-15.05 la pantalla ofrece captura al químico, no al cambiar permisos',
+    'la orden elige entre varios recipientes y vuelve a comprobar los permisos',
     (tester) async {
       largeView(tester);
       final h = auth.Harness();
       await tester.runAsync(() => listing.ready(h));
       h.server.handler = detail.detailHandler;
       final opened = <Uri>[];
+      final captured = <OrderWorkTarget>[];
       await tester.pumpWidget(
         MaterialApp(
           home: OrderDetailScreen(
             controller: h.controller,
             orderId: 'order-a',
+            onCapture: captured.add,
             actionService: OrderActionService(
               apiBaseUrl: 'https://fixture.test/api/v1',
               launch: (uri) async {
@@ -292,7 +296,22 @@ void main() {
       expect(find.text('Abrir reporte'), findsNothing);
       await tester.tap(find.byKey(const Key('order-capture')));
       await pumpNetwork(tester);
-      expect(opened.single.path, '/orders/order-a/capture');
+      expect(find.text('Elige el recipiente'), findsOneWidget);
+      expect(find.byKey(const Key('capture-sample-sample-1')), findsOneWidget);
+      expect(captured, isEmpty);
+      await tester.tap(find.text('Cancelar'));
+      await pumpNetwork(tester);
+      expect(captured, isEmpty);
+
+      final second = find.byKey(const Key('capture-sample-sample-2'));
+      await tester.tap(find.byKey(const Key('order-capture')));
+      await pumpNetwork(tester);
+      await tester.tap(second);
+      await pumpNetwork(tester);
+      expect(opened, isEmpty);
+      expect(captured.single.sampleId, 'sample-2');
+      expect(captured.single.sampleCode, 'M-RECIPIENTE-2');
+      expect(captured.single.detailIds, ['detail-2']);
 
       final hold = Completer<ResponseBody>();
       h.server.handler = (request) {
@@ -300,17 +319,115 @@ void main() {
         return detail.detailHandler(request);
       };
       await tester.tap(find.byKey(const Key('order-capture')));
-      await tester.pump();
+      await tester.pumpAndSettle();
+      await tester.tap(second);
+      await tester.pumpAndSettle();
       expect(find.text('Comprobando permisos…'), findsOneWidget);
-      expect(opened.length, 1);
+      expect(captured, hasLength(1));
       hold.complete(
         auth.json(
           detail.detailResponse()..['meta']['acciones']['capturar'] = false,
         ),
       );
       await pumpNetwork(tester);
-      expect(opened.length, 1);
+      expect(opened, isEmpty);
+      expect(captured, hasLength(1));
       expect(find.textContaining('permisos cambiaron'), findsOneWidget);
     },
   );
+
+  for (final sharedStudy in [false, true]) {
+    testWidgets(
+      sharedStudy
+          ? 'abre la toma elegida cuando dos recipientes pertenecen al mismo estudio'
+          : 'con un solo recipiente la orden abre la captura nativa directamente',
+      (tester) async {
+        largeView(tester);
+        final h = auth.Harness();
+        await tester.runAsync(() => listing.ready(h));
+        final sampleNumber = sharedStudy ? 2 : 1;
+        h.server.handler = (request) {
+          if (request.path == '/ordenes/order-a/muestras') {
+            final response = detail.samplesResponse();
+            final samples = response['data']['muestras'] as List;
+            samples[0]['estado'] = 'recibida';
+            if (sharedStudy) {
+              samples[1]['estado'] = 'recibida';
+              final first = Map<String, dynamic>.from(
+                samples[0]['estudios'][0] as Map,
+              );
+              samples[0]['estudios'] = [
+                {...first, 'requisito_indice': 0},
+              ];
+              samples[1]['estudios'] = [
+                {...first, 'requisito_indice': 1},
+              ];
+            } else {
+              samples.removeLast();
+            }
+            return Future.value(auth.json(response));
+          }
+          if (request.path == '/ordenes/order-a/borrador') {
+            final response = draft.draftResponse();
+            final studies = (response['data']['estudios'] as List)
+                .map((study) => Map<String, dynamic>.from(study as Map))
+                .toList();
+            if (sharedStudy) {
+              studies.first['muestras'] = [
+                studies.first['muestra'],
+                studies.last['muestra'],
+              ];
+            }
+            studies.last['muestra'] = null;
+            response['data']['estudios'] = studies;
+            return Future.value(auth.json(response));
+          }
+          return detail.detailHandler(request);
+        };
+        final opened = <Uri>[];
+        await tester.pumpWidget(
+          MaterialApp(
+            home: OrderDetailScreen(
+              controller: h.controller,
+              orderId: 'order-a',
+              actionService: OrderActionService(
+                launch: (uri) async {
+                  opened.add(uri);
+                  return true;
+                },
+              ),
+            ),
+          ),
+        );
+        await pumpNetwork(tester);
+        await tester.tap(find.byKey(const Key('order-capture')));
+        await pumpNetwork(tester);
+        if (sharedStudy) {
+          expect(find.text('Elige el recipiente'), findsOneWidget);
+          await tester.tap(
+            find.byKey(ValueKey('capture-sample-sample-$sampleNumber')),
+          );
+          await pumpNetwork(tester);
+        } else {
+          expect(find.text('Elige el recipiente'), findsNothing);
+        }
+
+        final screen = tester.widget<CaptureResultsScreen>(
+          find.byType(CaptureResultsScreen),
+        );
+        expect(screen.target.sampleId, 'sample-$sampleNumber');
+        expect(screen.target.detailIds, ['detail-1']);
+        expect(
+          find.textContaining('M-RECIPIENTE-$sampleNumber'),
+          findsOneWidget,
+        );
+        expect(find.text('Estudio conservado 1'), findsOneWidget);
+        expect(
+          find.text('Capturar valores numéricos desde foto con IA'),
+          sharedStudy ? findsNothing : findsOneWidget,
+        );
+        expect(opened, isEmpty);
+      },
+    );
+  }
 }
