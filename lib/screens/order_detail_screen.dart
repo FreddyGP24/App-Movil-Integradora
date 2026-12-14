@@ -7,6 +7,7 @@ import '../widgets/common.dart';
 import '../widgets/laboratory_query.dart';
 import '../widgets/order_action_button.dart';
 import 'capture_results_screen.dart';
+import 'report_versions_screen.dart';
 import 'sample_detail_screen.dart';
 
 class OrderDetailScreen extends StatelessWidget {
@@ -23,6 +24,12 @@ class OrderDetailScreen extends StatelessWidget {
   final ValueChanged<OrderWorkTarget>? onScan;
   final ValueChanged<OrderWorkTarget>? onCapture;
   final OrderActionService? actionService;
+
+  bool _canViewReport(OrderConsultation order) =>
+      !controller.ownerAdministration &&
+      controller.user?.role == 'QUIMICO' &&
+      order.summary.status == 'completado' &&
+      (!order.actions.provided || order.actions.consult);
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -163,11 +170,7 @@ class OrderDetailScreen extends StatelessWidget {
                   OrderAction.capture,
                   hasNativeHandler: true,
                 ) ||
-                OrderActionService.available(
-                  controller,
-                  order,
-                  OrderAction.report,
-                )) ...[
+                _canViewReport(order)) ...[
               const SizedBox(height: 16),
               const SectionHeading(
                 'Acciones',
@@ -204,22 +207,22 @@ class OrderDetailScreen extends StatelessWidget {
                       if (context.mounted) await reload();
                     },
               ),
-            if (OrderActionService.available(
-              controller,
-              order,
-              OrderAction.report,
-            )) ...[
-              const Text('Abrir reporte te lleva a la web del laboratorio.'),
-              OrderActionButton(
-                key: const Key('order-report'),
-                controller: controller,
-                order: order,
-                action: OrderAction.report,
-                label: 'Abrir reporte',
-                icon: Icons.picture_as_pdf_outlined,
-                service: actionService,
+            if (_canViewReport(order))
+              OutlinedButton.icon(
+                key: const Key('order-report-versions'),
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => ReportVersionsScreen(
+                      controller: controller,
+                      orderId: order.summary.id,
+                      orderFolio: order.summary.folio,
+                      patientName: order.summary.patientName,
+                    ),
+                  ),
+                ),
+                icon: const Icon(Icons.history),
+                label: const Text('Ver estado y versiones del reporte'),
               ),
-            ],
             const SizedBox(height: 12),
             OutlinedButton.icon(
               onPressed: reload,

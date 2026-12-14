@@ -7,6 +7,7 @@ import 'package:labflow_mobile/models/order_consultation.dart';
 import 'package:labflow_mobile/models/models.dart';
 import 'package:labflow_mobile/screens/capture_results_screen.dart';
 import 'package:labflow_mobile/screens/order_detail_screen.dart';
+import 'package:labflow_mobile/screens/report_versions_screen.dart';
 import 'package:labflow_mobile/services/api_client.dart';
 import 'package:labflow_mobile/services/order_actions.dart';
 
@@ -224,7 +225,7 @@ void main() {
   );
 
   testWidgets(
-    'HU-15.05 químico abre reporte autorizado sin permiso de captura',
+    'HU-15.05 el químico abre las versiones del reporte dentro de la app para una orden completada',
     (tester) async {
       largeView(tester);
       final h = auth.Harness();
@@ -233,9 +234,27 @@ void main() {
       h.server.handler = (request) {
         if (request.path == '/ordenes/order-a') {
           final response = detail.detailResponse();
+          response['data']['estatus'] = 'completado';
           response['meta']['acciones']['reportes'] = true;
           response['meta']['acciones']['capturar'] = false;
           return Future.value(auth.json(response));
+        }
+        if (request.path == '/ordenes/order-a/muestras') {
+          final response = detail.samplesResponse();
+          response['data']['orden']['estado'] = 'completado';
+          return Future.value(auth.json(response));
+        }
+        if (request.path == '/ordenes/order-a/reportes') {
+          return Future.value(
+            auth.json({
+              'data': {
+                'orden_clinica_id': 'order-a',
+                'tenant_id': 'a',
+                'estado': 'generando',
+                'versiones': [],
+              },
+            }),
+          );
         }
         return detail.detailHandler(request);
       };
@@ -258,11 +277,15 @@ void main() {
       await pumpNetwork(tester);
       expect(find.text('Paciente ficticio a'), findsOneWidget);
       expect(find.text('Capturar resultados'), findsNothing);
-      expect(find.text('Abrir reporte'), findsOneWidget);
-      await tester.ensureVisible(find.byKey(const Key('order-report')));
-      await tester.tap(find.byKey(const Key('order-report')));
+      expect(find.text('Abrir reporte'), findsNothing);
+      expect(find.text('Actualizar orden'), findsOneWidget);
+      final report = find.byKey(const Key('order-report-versions'));
+      await tester.ensureVisible(report);
+      await tester.tap(report);
       await pumpNetwork(tester);
-      expect(opened.single.path, '/orders/order-a/report');
+      expect(find.byType(ReportVersionsScreen), findsOneWidget);
+      expect(find.text('Estado del reporte'), findsOneWidget);
+      expect(opened, isEmpty);
     },
   );
 
