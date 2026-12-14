@@ -101,7 +101,7 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
         setState(
           () => pickerMessage = failure is ApiException
               ? failure.message
-              : 'No se pudo leer la imagen. Elige otra foto JPEG o PNG.',
+              : 'No se pudo leer la imagen. Elige otra foto JPEG, PNG o WebP.',
         );
       }
     } finally {
@@ -265,6 +265,9 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
               'Propuesta: ${row.value ?? 'Pendiente'} · Unidad leída: ${row.unit ?? 'Ausente'}',
             ),
             Text('Unidad del estudio: ${field.unit ?? 'Sin unidad'}'),
+            if (editor.execution?.summary?.conversions[field.id]
+                case final conversion?)
+              Text('Conversión: $conversion'),
             Text(
               'Borrador actual: ${editor.draft!.values[field.key] ?? 'Pendiente'}',
             ),
@@ -366,7 +369,7 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
     'UNIDAD_AUSENTE' =>
       'No se leyó la unidad. Verifica la foto antes de confirmar.',
     'UNIDAD_NO_COINCIDE' =>
-      'La unidad no coincide. No se realiza conversión automática.',
+      'La unidad de la foto no tiene una conversión verificada para este campo.',
     'ANALITO_NO_COINCIDE' =>
       'La etiqueta de la foto no coincide con este campo.',
     'PERFIL_REQUERIDO' =>
@@ -403,7 +406,13 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
         if (summary.highlighted case final reading?)
           WorkspaceNotice(
             message:
-                'Lectura destacada: ${reading.value}${reading.unit == null ? ' (sin unidad visible)' : ' ${reading.unit}'}. Verifica el analito y la unidad antes de guardar.',
+                'Lectura destacada: ${reading.value}${reading.unit == null ? ' (sin unidad visible)' : ' ${reading.unit}'}'
+                '${reading.reviewUnit == null ? '' : ' → ${reading.reviewValue} ${reading.reviewUnit}'}. '
+                '${switch (reading.context) {
+                  'memoria' => 'El equipo muestra un dato de memoria. Verifica que corresponda a esta muestra.',
+                  'marcador_c' => 'Verifica qué representa C en el equipo y confirma la unidad.',
+                  _ => 'Verifica el analito y la unidad antes de guardar.',
+                }}',
           ),
         if (missing.isNotEmpty)
           WorkspaceNotice(
@@ -543,6 +552,10 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
                 'Se alcanzó el límite de IA del laboratorio. Puedes seguir con captura manual.',
               'CONFIGURACION_IA' || 'ACCESO_IA' =>
                 'El servidor no pudo acceder al servicio de IA. Puedes continuar con la captura manual.',
+              'SOLICITUD_IA_RECHAZADA' || 'MODELO_NO_PERMITIDO' =>
+                'El proveedor rechazó la solicitud de lectura. Puedes continuar con la captura manual.',
+              'RESPUESTA_IA_INCOMPLETA' || 'ESQUEMA_IA_INVALIDO' =>
+                'La lectura llegó incompleta o con un formato inválido. Intenta con una foto que muestre sólo el área de resultados.',
               'CONTEXTO_CAMBIADO' =>
                 'La muestra o la orden cambió. Esta propuesta ya no se puede aplicar.',
               _ =>

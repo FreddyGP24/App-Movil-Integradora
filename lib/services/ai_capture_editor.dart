@@ -215,11 +215,11 @@ class AiCaptureEditor extends ChangeNotifier {
     for (final row in result.proposals) {
       values[row.id] = row.value;
     }
-    if (result.proposals.length == 1) {
-      final row = result.proposals.single;
-      if (_canFillHighlighted(result, row)) {
-        _fillHighlighted(result, row);
-      }
+    final row = result.proposals
+        .where((row) => _canFillHighlighted(result, row))
+        .firstOrNull;
+    if (result.summary?.highlighted?.parameterIds.length == 1 && row != null) {
+      _fillHighlighted(result, row);
     }
   }
 
@@ -240,7 +240,7 @@ class AiCaptureEditor extends ChangeNotifier {
       _canFillHighlighted(execution!, row);
 
   void _fillHighlighted(AiExecution result, AiProposal row) {
-    values[row.id] = result.summary!.highlighted!.value;
+    values[row.id] = result.summary!.highlighted!.reviewValue;
     _highlightedRowId = row.id;
   }
 
@@ -258,6 +258,7 @@ class AiCaptureEditor extends ChangeNotifier {
     final request = ++_request;
     busy = true;
     error = null;
+    errors = {};
     uploadUncertain = false;
     _timer?.cancel();
     _emit();
@@ -282,7 +283,18 @@ class AiCaptureEditor extends ChangeNotifier {
             failure.statusCode! < 500 &&
             failure.statusCode != 429) {
           _failure(failure);
-          if (failure.statusCode == 409 || failure.statusCode == 422) {
+          errors = failure.errors;
+          if (execution == null &&
+              (failure.statusCode == 413 || errors.containsKey('imagen'))) {
+            _uploadKey = null;
+            photo = null;
+            identityConfirmed = false;
+            fictitiousConfirmed = false;
+            if (failure.statusCode == 413) {
+              error =
+                  'La imagen supera el tamaño que acepta el servidor. Elige otra foto o recorta la captura.';
+            }
+          } else if (failure.statusCode == 409 || failure.statusCode == 422) {
             conflict = true;
           }
         } else {
@@ -365,7 +377,8 @@ class AiCaptureEditor extends ChangeNotifier {
       return;
     }
     if (usesHighlighted(row) &&
-        row.field.normalize(value) != execution!.summary!.highlighted!.value) {
+        row.field.normalize(value) !=
+            execution!.summary!.highlighted!.reviewValue) {
       _highlightedRowId = null;
     }
     values[row.id] = value;

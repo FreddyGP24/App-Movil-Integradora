@@ -155,11 +155,17 @@ class AiExecution {
 }
 
 class AiExtractionSummary {
-  const AiExtractionSummary._(this.device, this.notices, this.highlighted);
+  const AiExtractionSummary._(
+    this.device,
+    this.notices,
+    this.highlighted,
+    this.conversions,
+  );
 
   final String device;
   final Set<String> notices;
   final AiHighlightedReading? highlighted;
+  final Map<String, String> conversions;
 
   static AiExtractionSummary parse(Object? raw, List<AiProposal> proposals) {
     if (raw is! Map || raw['equipo'] is! Map || raw['avisos'] is! List) {
@@ -205,22 +211,53 @@ class AiExtractionSummary {
             proposals.any((row) => row.value != null))) {
       throw const FormatException();
     }
+    final conversions = <String, String>{};
+    if (raw['conversiones'] case final entries?) {
+      if (entries is! Map) throw const FormatException();
+      for (final entry in entries.entries) {
+        final row = proposals.where((p) => p.field.id == entry.key).firstOrNull;
+        final info = entry.value;
+        if (row == null ||
+            row.field.type != 'numero' ||
+            row.value == null ||
+            info is! Map ||
+            info['valor_original'] is! String ||
+            info['unidad_original'] is! String ||
+            info['unidad_original'] != row.unit ||
+            info['unidad_destino'] is! String ||
+            info['unidad_destino'] != row.field.unit) {
+          throw const FormatException();
+        }
+        conversions[row.field.id] =
+            '${info['valor_original']} ${row.unit} → ${row.value} ${row.field.unit}';
+      }
+    }
     return AiExtractionSummary._(
       identity.isEmpty ? kind : '${identity.join(' ')} · $kind',
       Set.unmodifiable(notices),
       highlighted == null
           ? null
           : AiHighlightedReading.parse(highlighted, proposals),
+      Map.unmodifiable(conversions),
     );
   }
 }
 
 class AiHighlightedReading {
-  const AiHighlightedReading._(this.value, this.unit, this.parameterIds);
+  const AiHighlightedReading._(
+    this.value,
+    this.unit,
+    this.parameterIds,
+    this.reviewValue,
+    this.reviewUnit,
+    this.context,
+  );
 
   final String value;
   final String? unit;
   final Set<String> parameterIds;
+  final String reviewValue;
+  final String? reviewUnit, context;
 
   static AiHighlightedReading parse(Object raw, List<AiProposal> proposals) {
     if (raw is! Map) throw const FormatException();
@@ -243,10 +280,34 @@ class AiHighlightedReading {
         !numericIds.containsAll(parameters)) {
       throw const FormatException();
     }
+    final reviewValue = raw['valor_revision'];
+    final reviewUnit = raw['unidad_revision'];
+    final context = raw['contexto'];
+    if ((reviewValue != null || reviewUnit != null) &&
+        (parameters.length != 1 ||
+            unit == null ||
+            reviewValue is! String ||
+            reviewValue.length > 40 ||
+            double.tryParse(reviewValue)?.isFinite != true ||
+            reviewUnit is! String ||
+            reviewUnit.isEmpty ||
+            proposals
+                    .firstWhere((row) => row.field.id == parameters.single)
+                    .field
+                    .unit !=
+                reviewUnit)) {
+      throw const FormatException();
+    }
+    if (context != null && context != 'memoria' && context != 'marcador_c') {
+      throw const FormatException();
+    }
     return AiHighlightedReading._(
       value,
       unit as String?,
       Set.unmodifiable(parameters),
+      reviewValue as String? ?? value,
+      reviewUnit as String?,
+      context as String?,
     );
   }
 }

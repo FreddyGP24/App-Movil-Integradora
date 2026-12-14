@@ -13,18 +13,18 @@ import 'hu05_test.dart' as auth;
 import 'hu15_test.dart' as listing;
 import 'hu18_draft_test.dart' as draft;
 
-Future<AiPhoto> fixturePhoto() async {
+Future<AiPhoto> fixturePhoto({int width = 200, int height = 200}) async {
   final recorder = ui.PictureRecorder();
   ui.Canvas(recorder).drawRect(
-    const ui.Rect.fromLTWH(0, 0, 200, 200),
+    ui.Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
     ui.Paint()..color = const ui.Color(0xffff0000),
   );
   final picture = recorder.endRecording();
-  final image = await picture.toImage(200, 200);
+  final image = await picture.toImage(width, height);
   final data = await image.toByteData(format: ui.ImageByteFormat.png);
   image.dispose();
   picture.dispose();
-  return AiPhoto(data!.buffer.asUint8List(), 200, 200);
+  return AiPhoto(data!.buffer.asUint8List(), width, height);
 }
 
 Map<String, dynamic> proposalResponse({
@@ -347,6 +347,55 @@ void main() {
     expect(server.uploads.single.headers['X-Tenant-Id'], 'a');
     expect(server.processes.single.data['ocultar'], isEmpty);
   });
+
+  test(
+    'Una captura estrecha y un recorte se preparan sin perder píxeles',
+    () async {
+      final image = await fixturePhoto(width: 100, height: 220);
+      final upload = await AiPhoto.decode(image.bytes);
+      expect((upload.width, upload.height), (150, 220));
+      final crop = await upload.prepare(
+        const ui.Rect.fromLTWH(25, 40, 100, 100),
+        [],
+      );
+      expect((crop.width, crop.height), (150, 150));
+      final codec = await ui.instantiateImageCodec(crop.bytes);
+      final frame = (await codec.getNextFrame()).image;
+      try {
+        final pixels = await frame.toByteData();
+        expect(pixels!.getUint32((75 * 150 + 75) * 4), 0xff0000ff);
+        expect(pixels.getUint32(0), 0x000000ff);
+      } finally {
+        frame.dispose();
+        codec.dispose();
+      }
+    },
+  );
+
+  test(
+    'El servidor indica el motivo del rechazo y permite elegir otra foto',
+    () async {
+      h.server.handler = (request) => request.path == '/ordenes/order-a/ia'
+          ? Future.value(
+              auth.json({
+                'error': {
+                  'codigo': 'VALIDACION',
+                  'campos': {
+                    'imagen': ['La foto está dañada.'],
+                  },
+                },
+              }, 422),
+            )
+          : server.handle(request);
+      await send();
+      expect(editor.errors['imagen'], ['La foto está dañada.']);
+      expect(editor.canPrepare, isTrue);
+      expect(editor.photo, isNull);
+      h.server.handler = server.handle;
+      await send();
+      expect(server.uploads, hasLength(1));
+    },
+  );
   test('Una API anterior no procesa la foto de un estudio mixto', () async {
     server.legacyUpload = true;
     await send();
@@ -634,11 +683,11 @@ void main() {
         throwsException,
       );
       await expectLater(
-        AiPhoto.decode(Uint8List(AiPhoto.maxBytes + 1)),
+        AiPhoto.decode(Uint8List(25 * 1024 * 1024 + 1)),
         throwsException,
       );
       await expectLater(
-        photo.prepare(const ui.Rect.fromLTWH(0, 0, 100, 100), []),
+        photo.prepare(const ui.Rect.fromLTWH(0, 0, 40, 40), []),
         throwsException,
       );
       final normalized = await AiPhoto.decode(photo.bytes);
