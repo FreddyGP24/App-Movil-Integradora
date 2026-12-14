@@ -584,10 +584,10 @@ class LabApi {
     required String laboratoryId,
     required String patientId,
   }) async {
-    final response = await _client.get(
-      '/ordenes/${Uri.encodeComponent(orderId)}/liberacion',
-    );
     try {
+      final response = await _client.get(
+        '/ordenes/${Uri.encodeComponent(orderId)}/liberacion',
+      );
       return ResultReleaseReview.fromResponse(
         response,
         orderId: orderId,
@@ -605,10 +605,13 @@ class LabApi {
 
   Future<int> releaseResults(
     ResultReleaseReview review, {
+    required ReleaseSignature signature,
     required bool confirmWarnings,
   }) async {
     final token = review.token;
-    if (token == null || (review.hasWarnings && !confirmWarnings)) {
+    if (token == null ||
+        !review.signatures.contains(signature) ||
+        (review.hasWarnings && !confirmWarnings)) {
       throw ApiException('Confirma los datos de la revisión antes de firmar.');
     }
     final response = await _client.post(
@@ -616,6 +619,7 @@ class LabApi {
       data: {
         'identidad_token': token,
         'confirmar_identidad': true,
+        'tipo_firma': signature.apiValue,
         if (confirmWarnings) 'confirmar_advertencias': true,
       },
     );

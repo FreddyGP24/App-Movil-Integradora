@@ -57,11 +57,13 @@ class _ReleaseForm extends StatefulWidget {
 class _ReleaseFormState extends State<_ReleaseForm> {
   bool _confirmed = false, _warnings = false, _busy = false;
   bool _uncertain = false, _needsRefresh = false;
+  ReleaseSignature? _signature;
   String? _error;
 
   Future<void> _release() async {
     final controller = widget.controller;
     final review = widget.review;
+    final signature = _signature;
     final account = controller.user?.id;
     final navigation = controller.navigationVersion;
     bool current() =>
@@ -76,6 +78,7 @@ class _ReleaseFormState extends State<_ReleaseForm> {
     if (_busy ||
         _needsRefresh ||
         !_confirmed ||
+        signature == null ||
         (review.hasWarnings && !_warnings) ||
         review.token == null ||
         !current()) {
@@ -88,6 +91,7 @@ class _ReleaseFormState extends State<_ReleaseForm> {
     try {
       final version = await controller.labApi.releaseResults(
         review,
+        signature: signature,
         confirmWarnings: _warnings,
       );
       if (mounted && current()) Navigator.of(context).pop(version);
@@ -114,6 +118,32 @@ class _ReleaseFormState extends State<_ReleaseForm> {
     }
   }
 
+  String _shownValue(ReleaseResult row) =>
+      row.value == null ? 'Pendiente' : [row.value, ?row.unit].join(' ');
+
+  Widget _reportPreview(ResultReleaseReview review) => Card(
+    child: ExpansionTile(
+      key: const Key('release-preview'),
+      leading: const Icon(Icons.description_outlined),
+      title: const Text('Previsualizar informe'),
+      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Vista previa del informe'),
+        Text('${review.patientName} · ${review.patientFolio}'),
+        Text('Orden ${review.folio}'),
+        if (review.responsible case final name?) Text('Responsable $name'),
+        Text(_signature?.label ?? 'Firma por elegir'),
+        for (final study in review.studies) ...[
+          const Divider(),
+          Text(study.name, style: const TextStyle(fontWeight: FontWeight.bold)),
+          for (final row in study.results)
+            Text('${row.name} · ${_shownValue(row)}'),
+        ],
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final review = widget.review;
@@ -125,7 +155,7 @@ class _ReleaseFormState extends State<_ReleaseForm> {
       padding: const EdgeInsets.all(16),
       children: [
         WorkspaceHeading(
-          title: 'Firmar y liberar resultados',
+          title: 'Revisión y liberación',
           subtitle: 'Orden ${review.folio} · Paciente ${review.patientFolio}',
           icon: Icons.assignment_turned_in_outlined,
         ),
@@ -142,11 +172,14 @@ class _ReleaseFormState extends State<_ReleaseForm> {
                     study.name,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
+                  if (study.method case final method?) Text('Método $method'),
                   for (final sample in study.samples)
                     Text(
                       [
                         sample.code,
+                        ?sample.type,
                         ?sample.container,
+                        ?sample.additive,
                         sample.status,
                       ].join(' · '),
                     ),
@@ -156,10 +189,8 @@ class _ReleaseFormState extends State<_ReleaseForm> {
                       title: Text(row.name),
                       subtitle: Text(
                         [
-                          if (row.value == null)
-                            'Pendiente'
-                          else
-                            [row.value, ?row.unit].join(' '),
+                          if (row.method case final method?) 'Método $method',
+                          _shownValue(row),
                           if (row.reference case final reference?)
                             'Referencia $reference',
                           ?row.warning,
@@ -175,18 +206,54 @@ class _ReleaseFormState extends State<_ReleaseForm> {
             padding: const EdgeInsets.only(top: 8),
             child: Text(blocker, style: TextStyle(color: colors.error)),
           ),
-        if (review.token != null) ...[
-          const Text(
-            'Tu firma electrónica se aplicará al reporte de la orden.',
+        if (review.responsible case final name?)
+          Text(
+            [
+              'Responsable $name',
+              if (review.professionalId case final id?) 'Cédula $id',
+            ].join(' · '),
           ),
+        if (review.token != null) ...[
+          const SizedBox(height: 12),
+          DropdownButtonFormField<ReleaseSignature>(
+            key: const Key('release-signature'),
+            initialValue: _signature,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Firma utilizada'),
+            hint: const Text('Elige cómo firmar'),
+            items: [
+              for (final signature in review.signatures)
+                DropdownMenuItem(
+                  value: signature,
+                  child: Text(signature.label),
+                ),
+            ],
+            onChanged: canConfirm
+                ? (value) => setState(() {
+                    _signature = value;
+                    _confirmed = false;
+                  })
+                : null,
+          ),
+          if (!review.signatures.contains(ReleaseSignature.electronic))
+            const Text(
+              'Configura tu firma electrónica en «Mi firma» desde la web.',
+            ),
+          if (_signature == ReleaseSignature.paper)
+            const Text(
+              'Recepción podrá imprimir el PDF para que se firme en papel.',
+            ),
+        ],
+        if (review.studies.isNotEmpty) _reportPreview(review),
+        if (review.token != null) ...[
           CheckboxListTile(
             key: const Key('release-identity'),
             contentPadding: EdgeInsets.zero,
             title: const Text(
-              'Confirmo el paciente, la orden, las muestras y los resultados.',
+              'Confirmo que revisé el paciente, la orden, las muestras, los resultados y la vista previa.',
             ),
             value: _confirmed,
-            onChanged: canConfirm
+            onChanged: canConfirm && _signature != null
                 ? (value) => setState(() => _confirmed = value == true)
                 : null,
           ),
@@ -208,23 +275,33 @@ class _ReleaseFormState extends State<_ReleaseForm> {
                 !_busy &&
                     !_needsRefresh &&
                     _confirmed &&
+                    _signature != null &&
                     (!review.hasWarnings || _warnings)
                 ? _release
                 : null,
             icon: const Icon(Icons.draw_outlined),
             label: Text(
-              _uncertain ? 'Reintentar liberación' : 'Firmar y liberar',
+              _uncertain
+                  ? 'Reintentar liberación'
+                  : _signature == ReleaseSignature.paper
+                  ? 'Liberar para imprimir'
+                  : 'Firmar y liberar',
             ),
           ),
         ],
         if (_busy) const LinearProgressIndicator(),
         if (_error case final error?)
           Text(error, style: TextStyle(color: colors.error)),
-        if (version == null)
+        if (version == null) ...[
           OutlinedButton(
             onPressed: _busy ? null : widget.reload,
             child: const Text('Volver a consultar'),
           ),
+          TextButton(
+            onPressed: _busy ? null : () => Navigator.of(context).maybePop(),
+            child: const Text('Volver a captura'),
+          ),
+        ],
       ],
     );
   }

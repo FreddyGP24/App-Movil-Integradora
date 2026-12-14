@@ -35,6 +35,8 @@ void main() {
             'folio': 'ORD-000001',
             'paciente': 'Paciente ficticio',
             'paciente_folio': 'PAC-000001',
+            'responsable': {'nombre': 'Química ficticia', 'cedula': 'QA-22'},
+            'firmas_disponibles': ['electronica', 'autografa'],
             'version_liberada': null,
             'identidad_token': 'revision-firmada',
             'bloqueos': [],
@@ -132,7 +134,29 @@ void main() {
 
     expect(find.textContaining('SEGUNDA-MUESTRA'), findsOneWidget);
     expect(find.textContaining('120 mg/dL'), findsOneWidget);
+    expect(
+      find.text('Responsable Química ficticia · Cédula QA-22'),
+      findsOneWidget,
+    );
+    final selector = find.byKey(const Key('release-signature'));
+    await tester.ensureVisible(selector);
+    await tester.tap(selector);
+    await tester.pumpAndSettle();
+    expect(find.text('Autógrafa en el reporte impreso'), findsOneWidget);
+    await tester.tap(find.text('Firma personal electrónica'));
+    await tester.pumpAndSettle();
+
+    final preview = find.byKey(const Key('release-preview'));
+    await tester.ensureVisible(preview);
+    await tester.tap(find.text('Previsualizar informe'));
+    await tester.pumpAndSettle();
+    expect(find.text('Vista previa del informe'), findsOneWidget);
+    expect(find.text('Parámetro ficticio · 120 mg/dL'), findsOneWidget);
+    await tester.tap(find.text('Previsualizar informe'));
+    await tester.pumpAndSettle();
+
     final submit = find.byKey(const Key('release-submit'));
+    await tester.ensureVisible(submit);
     expect(tester.widget<FilledButton>(submit).onPressed, isNull);
     await tester.tap(find.byKey(const Key('release-identity')));
     await tester.pump();
@@ -146,6 +170,7 @@ void main() {
     expect(signed.single, {
       'identidad_token': 'revision-firmada',
       'confirmar_identidad': true,
+      'tipo_firma': 'electronica',
       'confirmar_advertencias': true,
     });
     await tester.tap(submit);
