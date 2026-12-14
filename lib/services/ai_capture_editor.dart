@@ -221,6 +221,7 @@ class AiCaptureEditor extends ChangeNotifier {
     _highlightedRowId = null;
     for (final row in result.proposals) {
       values[row.id] =
+          result.summary?.visibleValues[row.field.id] ??
           row.value ??
           (row.decision == 'pendiente'
               ? result.summary?.fieldSuggestions[row.field.id]?.reviewValue

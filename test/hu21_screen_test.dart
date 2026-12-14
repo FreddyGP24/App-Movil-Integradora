@@ -183,7 +183,7 @@ void main() {
     },
   );
   testWidgets(
-    'Una lectura asociada por la API rellena el campo sin guardar por sí sola',
+    'El campo conserva la coma decimal y el borrador cambia al guardar',
     (tester) async {
       server.numberMissing = true;
       server.drafts.revision = 1;
@@ -193,6 +193,7 @@ void main() {
         'avisos': ['FALTAN_RESULTADOS'],
         'requeridos': 1,
         'requeridos_detectados': 0,
+        'valores_visibles': {'numero-1': '0,70'},
         'sugerencias_para_revision': {
           'numero-1': {
             'valor': '0.70',
@@ -216,7 +217,7 @@ void main() {
         of: row,
         matching: find.byType(EditableText),
       );
-      expect(tester.widget<EditableText>(field).controller.text, '0.70');
+      expect(tester.widget<EditableText>(field).controller.text, '0,70');
       expect(
         find.text('Lectura destacada por verificar en la foto.'),
         findsOneWidget,

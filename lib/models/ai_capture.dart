@@ -161,6 +161,7 @@ class AiExtractionSummary {
     this.highlighted,
     this.conversions,
     this.fieldSuggestions,
+    this.visibleValues,
   );
 
   final String device;
@@ -168,6 +169,7 @@ class AiExtractionSummary {
   final AiHighlightedReading? highlighted;
   final Map<String, String> conversions;
   final Map<String, AiHighlightedReading> fieldSuggestions;
+  final Map<String, String> visibleValues;
 
   static AiExtractionSummary parse(Object? raw, List<AiProposal> proposals) {
     if (raw is! Map || raw['equipo'] is! Map || raw['avisos'] is! List) {
@@ -266,12 +268,34 @@ class AiExtractionSummary {
         fieldSuggestions[id] = suggestion;
       }
     }
+    final visibleValues = <String, String>{};
+    if (raw['valores_visibles'] case final values?) {
+      if (values is! Map) throw const FormatException();
+      for (final entry in values.entries) {
+        final row = proposals.where((p) => p.field.id == entry.key).firstOrNull;
+        final value = entry.value;
+        final suggestion = fieldSuggestions[entry.key];
+        final reviewValue = row?.value ?? suggestion?.reviewValue;
+        if (row == null ||
+            row.field.type != 'numero' ||
+            reviewValue == null ||
+            conversions.containsKey(row.field.id) ||
+            suggestion?.reviewUnit != null ||
+            value is! String ||
+            value.length > 255 ||
+            row.field.normalize(value) != reviewValue) {
+          throw const FormatException();
+        }
+        visibleValues[row.field.id] = value;
+      }
+    }
     return AiExtractionSummary._(
       identity.isEmpty ? kind : '${identity.join(' ')} · $kind',
       Set.unmodifiable(notices),
       reading == null ? null : AiHighlightedReading.parse(reading, proposals),
       Map.unmodifiable(conversions),
       Map.unmodifiable(fieldSuggestions),
+      Map.unmodifiable(visibleValues),
     );
   }
 }
