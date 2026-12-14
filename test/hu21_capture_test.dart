@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:labflow_mobile/models/ai_capture.dart';
+import 'package:labflow_mobile/models/result_draft.dart';
 import 'package:labflow_mobile/services/ai_capture_editor.dart';
 import 'package:labflow_mobile/services/ai_photo.dart';
 
@@ -346,6 +347,67 @@ void main() {
       await editor.refresh(userRequested: true);
       expect(editor.values[row.id], '');
       expect(server.confirmations, isEmpty);
+    },
+  );
+
+  test(
+    'Una inicial o un par A/C sólo sugieren una cifra del parámetro visible',
+    () {
+      String? read(
+        String name,
+        String text, {
+        String reason = 'UNIDAD_AUSENTE',
+        String? warning,
+      }) {
+        final form = draft.draftResponse();
+        form['data']['estudios'][0]['parametros'][0]['nombre'] = name;
+        final response = proposalResponse(
+          unitlessReading: text,
+          summary: {
+            'equipo': {'tipo': 'otro'},
+            'avisos': ['FALTAN_RESULTADOS', ?warning],
+            'requeridos': 1,
+            'requeridos_detectados': 0,
+          },
+        );
+        response['data']['propuestas'][0]['motivo_pendiente'] = reason;
+        final result = AiExecution.parse(
+          response,
+          ResultDraft.fromResponse(form, draft.target),
+          'detail-1',
+        );
+        return result.unitlessLiteral(result.proposals.single);
+      }
+
+      const line = 'CRE A=0.014 C=0.70';
+      expect(read('Creatinina en Sangre', line), '0.70');
+      expect(
+        read('Creatinina', 'Prueba: CRE\nResult: A=0,014 C=0,700'),
+        '0,700',
+      );
+      expect(
+        read('Urea', 'UREA A=0.112 C=55.3459', reason: 'PERFIL_REQUERIDO'),
+        '55.3459',
+      );
+      expect(read('Glucosa', 'G=92,00'), '92,00');
+      expect(read('Glucosa', 'g. 92'), '92');
+      expect(read('Triglicéridos', 'T: 138.5'), '138.5');
+      expect(read('Colesterol total', line), isNull);
+      expect(read('Creatina', line), isNull);
+      expect(read('Glucosa', 'U 92'), isNull);
+      expect(read('Albúmina', 'A=0.014'), isNull);
+      expect(read('Creatinina', line, reason: 'DATO_AMBIGUO'), isNull);
+      expect(read('Creatinina', line, warning: 'MUESTRA_AMBIGUA'), isNull);
+      for (final text in [
+        'A=0.014 C=0.70',
+        'CRE A=0.014 C=<0.70',
+        '$line C=0.80',
+        '$line mg/L',
+        'CRE A=0.014',
+        'CRE A=0.014 C=0.70-1.10',
+      ]) {
+        expect(read('Creatinina', text), isNull, reason: text);
+      }
     },
   );
 

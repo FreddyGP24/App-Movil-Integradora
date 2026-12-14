@@ -46,17 +46,58 @@ class AiExecution {
 
   // Some responses retain only the displayed reading in texto_leido.
   // C is a display marker, never an analyte or a unit.
+  static const _decimal = r'[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)';
   static final _singleReading = RegExp(
     r'^(?:(?:C\s*=|(?:resultado|result|lectura)\s*[:=])\s*)?'
-    r'([+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+))$',
+    '($_decimal)\$',
     caseSensitive: false,
   );
+  static final _pairedReading = RegExp(
+    r'^(?:(?:prueba|test)\s*:\s*)?([\p{L}][\p{L} .-]{0,79}?)\s+'
+    r'(?:(?:result|resultado)\s*:\s*)?A\s*=\s*'
+    '$_decimal\\s+C\\s*=\\s*($_decimal)\$',
+    caseSensitive: false,
+    unicode: true,
+  );
+  static final _initialReading = RegExp(
+    r'^(\p{L})\.?(?:\s*([:=|])\s*|\s+)'
+    '($_decimal)\$',
+    unicode: true,
+  );
+
+  // Older responses lack a structured suggestion. Only match a single
+  // numeric field, and never infer a match from the C marker itself.
+  static bool _matchesHeader(String label, String name) {
+    final header = label.trim().toLowerCase();
+    final field = name.trim().toLowerCase();
+    if (header.length < 2) return false;
+    if (header == field) return true;
+    return switch (header) {
+      'cre' || 'crea' || 'creat' || 'creatinina' || 'creatinine' => const {
+        'creatinina',
+        'creatinina en sangre',
+        'creatinina en suero',
+        'creatinina sérica',
+        'creatinina plasmática',
+        'creatinine',
+      }.contains(field),
+      'glu' || 'glucosa' || 'glucose' => const {
+        'glucosa',
+        'glucosa en sangre',
+        'glucosa en suero',
+        'glucosa sérica',
+        'glucosa plasmática',
+        'glucose',
+      }.contains(field),
+      _ => false,
+    };
+  }
 
   String? unitlessLiteral(AiProposal row) {
     if (proposals.singleOrNull != row ||
         row.field.type != 'numero' ||
         row.decision != 'pendiente' ||
-        row.reason != 'UNIDAD_AUSENTE' ||
+        (row.reason != 'UNIDAD_AUSENTE' && row.reason != 'PERFIL_REQUERIDO') ||
         row.reading == 'ausente' ||
         row.value != null ||
         row.unit != null ||
@@ -65,8 +106,37 @@ class AiExecution {
         summary?.notices.any((n) => n != 'FALTAN_RESULTADOS') == true) {
       return null;
     }
-    final literal = _singleReading.firstMatch(row.text.trim())?.group(1);
+    final text = row.text.trim();
+    final pair = _pairedReading.firstMatch(text);
+    if (pair != null && _matchesHeader(pair[1]!, row.field.name)) {
+      final value = pair[2]!;
+      return value.length <= 40 ? value : null;
+    }
+    if (row.reason != 'UNIDAD_AUSENTE') return null;
+    final initial = _initialReading.firstMatch(text);
+    if (initial != null) {
+      final letter = initial[1]!.toLowerCase();
+      if (initial[2] != '=' || (letter != 'a' && letter != 'c')) {
+        return row.field.name.trim().toLowerCase().startsWith(letter) &&
+                initial[3]!.length <= 40
+            ? initial[3]
+            : null;
+      }
+    }
+    final literal = _singleReading.firstMatch(text)?.group(1);
     return literal != null && literal.length <= 40 ? literal : null;
+  }
+
+  bool needsMarkerCheck(AiProposal row) {
+    final highlighted = summary?.highlighted;
+    final suggestion =
+        summary?.fieldSuggestions[row.field.id] ??
+        (highlighted?.parameterIds.singleOrNull == row.field.id
+            ? highlighted
+            : null);
+    return suggestion?.context == 'marcador_c' ||
+        (unitlessLiteral(row) != null &&
+            _pairedReading.hasMatch(row.text.trim()));
   }
 
   bool get processing => {'pendiente', 'en_proceso'}.contains(state);

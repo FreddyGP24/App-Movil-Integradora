@@ -335,6 +335,54 @@ void main() {
   );
 
   testWidgets(
+    'CRE con A y C sin propuesta conserva C pendiente y pide verificar la unidad',
+    (tester) async {
+      final form = draft.draftResponse();
+      form['data']['estudios'][0]['parametros'][0]['nombre'] =
+          'Creatinina en Sangre';
+      h.server.handler = (request) => request.path.endsWith('/borrador')
+          ? Future.value(auth.json(form))
+          : server.handle(request);
+      server.unitlessReading = 'CRE A=0.014 C=0.70';
+      server.summary = {
+        'equipo': {'tipo': 'medidor_individual'},
+        'avisos': ['FALTAN_RESULTADOS'],
+        'requeridos': 1,
+        'requeridos_detectados': 0,
+      };
+      await show(tester);
+      await tap(tester, find.byKey(const Key('ai-gallery')));
+      await tap(tester, find.byKey(const Key('ai-fictitious')));
+      await tap(tester, find.byKey(const Key('ai-upload-identity')));
+      await tap(tester, find.byKey(const Key('ai-send')));
+      server.state = 'completado';
+      await tap(tester, find.text('Consultar progreso'));
+      await tap(tester, find.byKey(const Key('ai-extraction-summary')));
+      expect(find.text('Por verificar: Creatinina en Sangre.'), findsOneWidget);
+      final row = find.byKey(const ValueKey('ai-row-proposal-numero'));
+      await tap(tester, row);
+      final input = find.descendant(
+        of: row,
+        matching: find.byType(EditableText),
+      );
+      expect(tester.widget<EditableText>(input).controller.text, '0.70');
+      expect(find.text('Lectura: CRE A=0.014 C=0.70'), findsOneWidget);
+      expect(find.textContaining('Verifica que C'), findsOneWidget);
+      expect(
+        tester
+            .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Pendiente'))
+            .selected,
+        isTrue,
+      );
+      await tap(tester, find.text('Aceptar valor'));
+      await tap(tester, find.byKey(const Key('ai-confirm-identity')));
+      expect(find.textContaining('verifiqué el marcador C'), findsOneWidget);
+      expect(server.confirmations, isEmpty);
+      expect(server.drafts.values['detail-1:numero-1'], isNull);
+    },
+  );
+
+  testWidgets(
     'C=0.70 sin unidad ni sugerencia rellena Valor revisado sin aceptar',
     (tester) async {
       server.unitlessReading = 'C=0.70';

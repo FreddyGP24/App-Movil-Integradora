@@ -264,6 +264,7 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
         conversion != null && !editor.correctingConversion(row);
     final studySuffix = conversion == null ? '' : ' ${conversion.studyUnit}';
     final unitless = editor.execution?.unitlessLiteral(row) != null;
+    final checkMarker = editor.execution!.needsMarkerCheck(row);
     final highlighted = summary?.highlighted;
     final suggested =
         summary?.fieldSuggestions[field.id] ??
@@ -273,6 +274,11 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
                         highlighted.parameterIds.contains(field.id)))
             ? highlighted
             : null);
+    final missingUnit =
+        unitless || (suggested != null && suggested.unit == null);
+    final inputUnit = showOriginal
+        ? conversion.originalUnit
+        : (missingUnit ? null : field.unit);
     return Card(
       key: ValueKey('ai-row-${row.id}'),
       child: Padding(
@@ -281,7 +287,21 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SectionHeading(field.name),
-            if (suggested != null)
+            if (checkMarker) ...[
+              if (row.text.isNotEmpty)
+                Text('Lectura: ${row.text}')
+              else if (suggested != null)
+                Text('Lectura del marcador C: ${suggested.value}'),
+              const Text(
+                'Verifica que C sea el resultado de esta muestra en el equipo.',
+              ),
+              if (missingUnit)
+                const Text(
+                  'La foto no muestra la unidad. Confírmala antes de aceptar.',
+                )
+              else
+                Text('Unidad leída: ${suggested?.unit}'),
+            ] else if (suggested != null)
               Text(
                 'Lectura destacada: ${suggested.value} · Unidad leída: ${suggested.unit ?? 'Ausente'}',
               )
@@ -324,7 +344,7 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
                 Text(
                   'Etiqueta parcial «$label». Confirma el analito antes de aceptar.',
                 ),
-              if (suggested != null && suggested.unit == null)
+              if (!checkMarker && suggested != null && suggested.unit == null)
                 const Text('Verifica la unidad en el equipo antes de aceptar.'),
               if (saved != null &&
                   field.normalize(initial) != null &&
@@ -373,9 +393,7 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
                       : TextInputType.text,
                   decoration: InputDecoration(
                     labelText: 'Valor revisado',
-                    suffixText: showOriginal
-                        ? conversion.originalUnit
-                        : field.unit,
+                    suffixText: inputUnit,
                     errorText: chosen == 'aceptada'
                         ? editor.valueError(row)
                         : null,
@@ -702,8 +720,14 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
             CheckboxListTile(
               key: const Key('ai-confirm-identity'),
               contentPadding: EdgeInsets.zero,
-              title: const Text(
-                'Confirmo paciente, orden, muestra y las decisiones elegidas.',
+              title: Text(
+                execution.proposals.any(
+                      (row) =>
+                          editor.decisions[row.id] == 'aceptada' &&
+                          execution.needsMarkerCheck(row),
+                    )
+                    ? 'Confirmo paciente, orden, muestra y decisiones. También verifiqué el marcador C y la unidad en el equipo.'
+                    : 'Confirmo paciente, orden, muestra y las decisiones elegidas.',
               ),
               value: editor.identityConfirmed,
               onChanged: editor.canDecide
