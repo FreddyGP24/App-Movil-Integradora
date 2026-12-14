@@ -373,13 +373,17 @@ class _Profile extends StatelessWidget {
               icon: const Icon(Icons.history),
               label: const Text('Historial de órdenes'),
             ),
-          const SectionHeading('Sesión y laboratorio'),
-          OutlinedButton.icon(
-            onPressed: controller.chooseLaboratory,
-            icon: const Icon(Icons.domain),
-            label: const Text('Cambiar laboratorio'),
+          SectionHeading(
+            controller.ownerAdministration ? 'Sesión y laboratorio' : 'Sesión',
           ),
-          const SizedBox(height: 10),
+          if (controller.ownerAdministration) ...[
+            OutlinedButton.icon(
+              onPressed: controller.chooseLaboratory,
+              icon: const Icon(Icons.domain),
+              label: const Text('Cambiar laboratorio'),
+            ),
+            const SizedBox(height: 10),
+          ],
           OutlinedButton.icon(
             onPressed: () async {
               try {

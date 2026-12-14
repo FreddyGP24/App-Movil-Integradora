@@ -182,12 +182,8 @@ void main() {
     expect(find.byKey(const Key('order-order-a')), findsOneWidget);
     await tester.tap(find.text('Perfil'));
     await pumpNetwork(tester);
-    await tester.scrollUntilVisible(
-      find.text('Cambiar laboratorio'),
-      250,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text('Cambiar laboratorio'));
+    expect(find.text('Cambiar laboratorio'), findsNothing);
+    controller.chooseLaboratory();
     await pumpNetwork(tester);
     await tester.tap(find.text('Laboratorio B'));
     await tester.runAsync(() async {
