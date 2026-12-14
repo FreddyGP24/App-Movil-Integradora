@@ -182,6 +182,102 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets(
+    'Una lectura destacada rellena el campo sin guardar por sí sola',
+    (tester) async {
+      server.numberMissing = true;
+      server.drafts.revision = 1;
+      server.drafts.values['detail-1:numero-1'] = '0.95';
+      server.summary = {
+        'equipo': {'tipo': 'medidor_individual', 'marca': null, 'modelo': null},
+        'avisos': ['FALTAN_RESULTADOS'],
+        'requeridos': 1,
+        'requeridos_detectados': 0,
+        'lectura_destacada': {
+          'valor': '0.70',
+          'unidad': null,
+          'parametros': ['numero-1'],
+          'contexto': 'marcador_c',
+        },
+      };
+      await show(tester);
+      await tap(tester, find.byKey(const Key('ai-gallery')));
+      await tap(tester, find.byKey(const Key('ai-fictitious')));
+      await tap(tester, find.byKey(const Key('ai-upload-identity')));
+      await tap(tester, find.byKey(const Key('ai-send')));
+      server.state = 'completado';
+      await tap(tester, find.text('Consultar progreso'));
+      await tap(tester, find.text('Por verificar: Parámetro numero 1.'));
+      final row = find.byKey(const ValueKey('ai-row-proposal-numero'));
+      await tap(tester, row);
+      final field = find.descendant(
+        of: row,
+        matching: find.byType(EditableText),
+      );
+      expect(tester.widget<EditableText>(field).controller.text, '0.70');
+      expect(
+        find.text('Lectura destacada por verificar en la foto.'),
+        findsOneWidget,
+      );
+      expect(server.confirmations, isEmpty);
+      expect(find.text('Borrador actual: 0.95'), findsOneWidget);
+      expect(server.drafts.values['detail-1:numero-1'], '0.95');
+      await tap(
+        tester,
+        find.descendant(of: row, matching: find.text('Aceptar valor')),
+      );
+      await tap(tester, find.byKey(const Key('ai-confirm-identity')));
+      await tap(tester, find.byKey(const Key('ai-save')));
+      expect(server.confirmations, hasLength(1));
+      expect(server.drafts.values['detail-1:numero-1'], '0.70');
+      await tap(tester, find.byKey(const Key('ai-manual')));
+      expect(find.text('Abrir'), findsOneWidget);
+      final saved = await tester.runAsync(
+        () => h.controller.labApi.resultsDraft(draft.target),
+      );
+      expect(saved!.values['detail-1:numero-1'], '0.70');
+    },
+  );
+
+  testWidgets(
+    'Una inicial visible rellena el valor y pide confirmar el analito',
+    (tester) async {
+      server.numberMissing = true;
+      server.summary = {
+        'equipo': {'tipo': 'panel', 'marca': null, 'modelo': null},
+        'avisos': ['FALTAN_RESULTADOS'],
+        'requeridos': 1,
+        'requeridos_detectados': 0,
+        'sugerencias_por_etiqueta': {
+          'numero-1': {
+            'valor': '0.70',
+            'unidad': 'mg/dL',
+            'parametros': ['numero-1'],
+            'etiqueta': 'C.',
+          },
+        },
+      };
+      await show(tester);
+      await tap(tester, find.byKey(const Key('ai-gallery')));
+      await tap(tester, find.byKey(const Key('ai-fictitious')));
+      await tap(tester, find.byKey(const Key('ai-upload-identity')));
+      await tap(tester, find.byKey(const Key('ai-send')));
+      server.state = 'completado';
+      await tap(tester, find.text('Consultar progreso'));
+      final row = find.byKey(const ValueKey('ai-row-proposal-numero'));
+      await tap(tester, row);
+
+      final field = find.descendant(
+        of: row,
+        matching: find.byType(EditableText),
+      );
+      expect(tester.widget<EditableText>(field).controller.text, '0.70');
+      expect(find.textContaining('Etiqueta parcial «C.»'), findsOneWidget);
+      expect(server.confirmations, isEmpty);
+      expect(server.drafts.values['detail-1:numero-1'], isNull);
+    },
+  );
+
   testWidgets('HU-21.02 permiso denegado mantiene salida a captura manual', (
     tester,
   ) async {

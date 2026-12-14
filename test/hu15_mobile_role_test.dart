@@ -94,10 +94,15 @@ void main() {
   }
 
   test(
-    'HU-15 cuenta mixta sólo ofrece laboratorios Químico y rechaza seleccionar otro perfil sin HTTP',
+    'HU-15 cuenta mixta activa el único laboratorio de Químico y rechaza los demás',
     () async {
       final h = Harness();
       h.server.handler = (r) {
+        if (r.path == '/auth/tenant') {
+          return Future.value(
+            json({'data': roleContext('QUIMICO', lab: 'a', token: 'token-a')}),
+          );
+        }
         if (r.path != '/auth/login') return null;
         final data = context();
         data['laboratorios'][1]['rol'] = 'RECEPCION';
@@ -110,14 +115,42 @@ void main() {
       };
       await h.login();
       expect(h.controller.laboratories.map((lab) => lab.id), ['a']);
+      expect(h.controller.authenticated, isTrue);
+      expect(h.controller.activeTenantId, 'a');
+      expect(h.controller.user!.role, 'QUIMICO');
+      expect(h.store.token, 'token-a');
       final before = h.server.requests.length;
       for (final id in ['b', 'c']) {
         await expectLater(h.controller.selectLaboratory(id), denied);
       }
       expect(h.server.requests.length, before);
+    },
+  );
+
+  test(
+    'HU-15 selección automática rechazada permite reintentar el laboratorio',
+    () async {
+      final h = Harness();
+      h.server.handler = (r) => switch (r.path) {
+        '/auth/login' => Future.value(json({'data': roleContext('QUIMICO')})),
+        '/auth/tenant' => Future.value(
+          json({
+            'error': {'codigo': 'SIN_PERMISO'},
+          }, 403),
+        ),
+        _ => null,
+      };
+
+      await expectLater(h.login(), denied);
+      expect(h.controller.signedIn, isTrue);
+      expect(h.controller.authenticated, isFalse);
+      expect(h.controller.activeTenantId, isNull);
+      expect(h.controller.sessionMessage, isNotEmpty);
+      expect(h.store.token, 'issued');
+
+      h.server.handler = (_) => null;
       await h.controller.selectLaboratory('a');
-      expect(h.controller.authenticated, isTrue);
-      expect(h.controller.user!.role, 'QUIMICO');
+      expect(h.controller.activeTenantId, 'a');
     },
   );
 

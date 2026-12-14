@@ -9,6 +9,7 @@ import '../services/api_client.dart';
 import '../services/app_controller.dart';
 import '../widgets/common.dart';
 import 'order_detail_screen.dart';
+import 'report_versions_screen.dart';
 import 'sample_scanner_screen.dart';
 
 class _ScannerSlideRoute extends PageRouteBuilder<void> {
@@ -44,9 +45,17 @@ class _ScannerSlideRoute extends PageRouteBuilder<void> {
 }
 
 class OrdersScreen extends StatefulWidget {
-  const OrdersScreen({super.key, required this.controller, this.onOpenOrder});
+  const OrdersScreen({
+    super.key,
+    required this.controller,
+    this.onOpenOrder,
+    this.active = true,
+    this.history = false,
+  });
   final AppController controller;
   final ValueChanged<String>? onOpenOrder;
+  final bool active;
+  final bool history;
   @override
   State<OrdersScreen> createState() => _OrdersScreenState();
 }
@@ -67,8 +76,15 @@ class _OrdersScreenState extends State<OrdersScreen> {
   bool _scannerOpen = false;
   double? _scanDragDistance;
 
+  bool get _chemistQueue =>
+      !widget.history && !widget.controller.ownerAdministration;
+
+  bool get _canLoad =>
+      widget.controller.authenticated &&
+      !(_chemistQueue && widget.controller.checkingSession);
+
   bool get _canScan =>
-      !widget.controller.ownerAdministration &&
+      _chemistQueue &&
       widget.controller.authenticated &&
       !widget.controller.checkingSession &&
       widget.controller.activeTenantId != null;
@@ -95,6 +111,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
       _status = null;
       _page = 1;
       _load();
+    } else if (widget.active &&
+        !oldWidget.active &&
+        _chemistQueue &&
+        _canLoad) {
+      _load();
     }
   }
 
@@ -112,7 +133,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
     final next = widget.controller.activeTenantId;
     final account = widget.controller.user?.id;
     if (next == _tenant && account == _account) {
-      if (widget.controller.authenticated) {
+      if (_canLoad) {
         if (_suspended) {
           _suspended = false;
           _load();
@@ -140,9 +161,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
       _status = null;
       _page = 1;
       _error = null;
-      _loading = widget.controller.authenticated;
+      _loading = _canLoad;
     });
-    if (widget.controller.authenticated) _load();
+    if (_canLoad) _load();
   }
 
   Future<void> _load({int? page}) async {
@@ -150,7 +171,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
     final tenant = controller.activeTenantId;
     final request = ++_request;
     _debounce?.cancel();
-    if (!controller.authenticated || tenant == null) {
+    if (!_canLoad || tenant == null) {
       if (mounted) {
         setState(() {
           _result = null;
@@ -171,11 +192,16 @@ class _OrdersScreenState extends State<OrdersScreen> {
         page: _page,
         search: _search.text,
         status: _status,
+        pendingChemistWork: _chemistQueue,
       );
       if (!mounted ||
           request != _request ||
           controller.activeTenantId != tenant ||
-          !controller.authenticated) {
+          !_canLoad) {
+        return;
+      }
+      if (result.page > result.lastPage) {
+        await _load(page: result.lastPage);
         return;
       }
       if (_scroll.hasClients) _scroll.jumpTo(0);
@@ -187,7 +213,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
       if (!mounted ||
           request != _request ||
           controller.activeTenantId != tenant ||
-          !controller.authenticated) {
+          !_canLoad) {
         return;
       }
       setState(() {
@@ -217,6 +243,20 @@ class _OrdersScreenState extends State<OrdersScreen> {
     unawaited(_load(page: page));
   }
 
+  Future<void> _openOrder(String orderId) async {
+    if (widget.onOpenOrder case final open?) {
+      open(orderId);
+      return;
+    }
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) =>
+            OrderDetailScreen(controller: widget.controller, orderId: orderId),
+      ),
+    );
+    if (mounted && _chemistQueue && _canLoad) await _load();
+  }
+
   Future<void> _openScanner({bool fromSwipe = false}) async {
     if (!_canScan || _scannerOpen || ModalRoute.isCurrentOf(context) != true) {
       return;
@@ -241,6 +281,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
     } finally {
       _scannerOpen = false;
     }
+    if (mounted && _canLoad) await _load();
   }
 
   void _scanDragStart(DragStartDetails details) {
@@ -325,17 +366,18 @@ class _OrdersScreenState extends State<OrdersScreen> {
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
       child: Column(
         children: [
-          WorkspaceHeading(
-            title: 'Órdenes',
-            subtitle: widget.controller.user?.laboratory ?? '',
-            icon: Icons.science_outlined,
-            action: IconButton(
-              tooltip: 'Actualizar órdenes',
-              onPressed: _loading ? null : () => _load(page: 1),
-              icon: const Icon(Icons.refresh),
+          if (!widget.history)
+            WorkspaceHeading(
+              title: 'Órdenes',
+              subtitle: widget.controller.user?.laboratory ?? '',
+              icon: Icons.science_outlined,
+              action: IconButton(
+                tooltip: 'Actualizar órdenes',
+                onPressed: _loading ? null : () => _load(page: 1),
+                icon: const Icon(Icons.refresh),
+              ),
             ),
-          ),
-          if (!widget.controller.ownerAdministration) ...[
+          if (_chemistQueue) ...[
             const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,
@@ -365,12 +407,25 @@ class _OrdersScreenState extends State<OrdersScreen> {
             initialValue: _status ?? '',
             isExpanded: true,
             decoration: const InputDecoration(labelText: 'Estado'),
-            items: const [
-              DropdownMenuItem(value: '', child: Text('Todos los estados')),
-              DropdownMenuItem(value: 'pendiente', child: Text('Pendiente')),
-              DropdownMenuItem(value: 'parcial', child: Text('Parcial')),
-              DropdownMenuItem(value: 'completado', child: Text('Completado')),
-              DropdownMenuItem(value: 'cancelado', child: Text('Cancelado')),
+            items: [
+              DropdownMenuItem(
+                value: '',
+                child: Text(
+                  _chemistQueue ? 'Todos los pendientes' : 'Todos los estados',
+                ),
+              ),
+              const DropdownMenuItem(
+                value: 'pendiente',
+                child: Text('Pendiente'),
+              ),
+              const DropdownMenuItem(value: 'parcial', child: Text('Parcial')),
+              if (!_chemistQueue) ...const [
+                DropdownMenuItem(
+                  value: 'completado',
+                  child: Text('Completado'),
+                ),
+                DropdownMenuItem(value: 'cancelado', child: Text('Cancelado')),
+              ],
             ],
             onChanged: (value) {
               _status = value == '' ? null : value;
@@ -422,6 +477,45 @@ class _OrdersScreenState extends State<OrdersScreen> {
     return const SizedBox.shrink();
   }
 
+  Widget _orderBadge(OrderListEntry order) {
+    final badge = switch (order.pendingWork) {
+      final work? => Chip(label: Text(work)),
+      null => StatusChip(status: order.status),
+    };
+    final controller = widget.controller;
+    if (!widget.history ||
+        controller.ownerAdministration ||
+        !controller.authenticated ||
+        controller.checkingSession ||
+        controller.user?.role != 'QUIMICO' ||
+        controller.activeTenantId != order.laboratoryId) {
+      return badge;
+    }
+
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      children: [
+        badge,
+        IconButton(
+          key: ValueKey('history-report-${order.id}'),
+          tooltip: 'Ver estado y versiones del reporte',
+          icon: const Icon(Icons.picture_as_pdf_outlined),
+          onPressed: () => Navigator.of(context).push<void>(
+            MaterialPageRoute(
+              builder: (_) => ReportVersionsScreen(
+                controller: controller,
+                orderId: order.id,
+                orderFolio: order.folio,
+                patientName: order.patientName,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _orderRows(OrderPage result) => SliverPadding(
     padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
     sliver: SliverList.list(
@@ -440,23 +534,13 @@ class _OrdersScreenState extends State<OrdersScreen> {
               order.patientName,
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
-            subtitle:
-                '${order.folio}\n${order.createdAt.toLocal().toString().substring(0, 16)}',
-            badge: StatusChip(status: order.status),
-            onTap: () {
-              if (widget.onOpenOrder != null) {
-                widget.onOpenOrder!(order.id);
-              } else {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => OrderDetailScreen(
-                      controller: widget.controller,
-                      orderId: order.id,
-                    ),
-                  ),
-                );
-              }
-            },
+            subtitle: [
+              order.folio,
+              order.createdAt.toLocal().toString().substring(0, 16),
+              if (order.studyNames.isNotEmpty) order.studyNames.join(' · '),
+            ].join('\n'),
+            badge: _orderBadge(order),
+            onTap: () => _openOrder(order.id),
           ),
       ],
     ),

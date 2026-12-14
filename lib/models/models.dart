@@ -133,11 +133,3 @@ class NarrativeDraft {
   final Map<String, dynamic> interpretation;
   final String reviewToken;
 }
-
-class ResultsReview {
-  const ResultsReview({required this.results, required this.evaluations, required this.hasWarnings, required this.reviewToken});
-  final List<Map<String, dynamic>> results;
-  final List<Map<String, dynamic>> evaluations;
-  final bool hasWarnings;
-  final String reviewToken;
-}

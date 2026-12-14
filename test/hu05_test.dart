@@ -113,6 +113,17 @@ class Server implements HttpClientAdapter {
             ..remove('tipo_token');
       return json({'data': data});
     }
+    if (request.path == '/ordenes') {
+      return json({
+        'data': [],
+        'meta': {
+          'pagina': request.queryParameters['pagina'],
+          'por_pagina': request.queryParameters['por_pagina'],
+          'total': 0,
+          'pendientes_quimico': true,
+        },
+      });
+    }
     return json({
       'data': [],
       'meta': {'total': 0},

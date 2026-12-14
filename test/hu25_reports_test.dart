@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:labflow_mobile/models/report_catalog.dart';
 import 'package:labflow_mobile/screens/order_detail_screen.dart';
+import 'package:labflow_mobile/screens/orders_screen.dart';
 import 'package:labflow_mobile/screens/report_pdf_screen.dart';
 import 'package:labflow_mobile/screens/report_versions_screen.dart';
 import 'package:labflow_mobile/services/api_client.dart';
@@ -52,50 +53,64 @@ Map<String, dynamic> catalog({
 void main() {
   for (final denied in [false, true]) {
     testWidgets(
-      'HU-25.01 acceso desde detalle: acciones ${denied ? 'denegadas' : 'ausentes'}',
+      'HU-25.01 consulta desde el historial con acceso ${denied ? 'denegado' : 'vigente'}',
       (tester) async {
         final h = auth.Harness();
         await tester.runAsync(() => listing.ready(h));
         h.server.handler = (request) {
-          if (request.path == '/ordenes/order-a') {
-            final response = detail.detailResponse();
-            if (denied) {
-              response['meta']['acciones']['consultar'] = false;
-            } else {
-              response.remove('meta');
-            }
-            return Future.value(auth.json(response));
+          if (request.path == '/ordenes') {
+            return Future.value(auth.json(listing.page([listing.order()])));
           }
           if (request.path == '/ordenes/order-a/reportes') {
-            return Future.value(auth.json({'error': {}}, 403));
+            if (denied) return Future.value(auth.json({'error': {}}, 403));
+            final response = catalog();
+            response['data']['orden_clinica_id'] = 'order-a';
+            return Future.value(auth.json(response));
           }
           return detail.detailHandler(request);
         };
         await tester.pumpWidget(
           MaterialApp(
-            home: OrderDetailScreen(
-              controller: h.controller,
-              orderId: 'order-a',
+            home: Scaffold(
+              body: OrdersScreen(controller: h.controller, history: true),
             ),
           ),
         );
         await pumpNetwork(tester);
-        final entry = find.byKey(const Key('order-report-versions'));
+
+        await tester.tap(find.text('Paciente ficticio a'));
+        await pumpNetwork(tester);
+        expect(find.byType(OrderDetailScreen), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.text('Actualizar orden'),
+          260,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.byKey(const Key('order-capture')), findsOneWidget);
+        expect(find.byKey(const Key('order-release')), findsNothing);
+        expect(find.byKey(const Key('order-report-versions')), findsNothing);
+        await tester.pageBack();
+        await pumpNetwork(tester);
+
+        await tester.tap(find.byKey(const Key('history-report-order-a')));
+        await pumpNetwork(tester);
+        expect(find.byType(ReportVersionsScreen), findsOneWidget);
         if (denied) {
-          expect(entry, findsNothing);
-        } else {
-          await tester.scrollUntilVisible(entry, 300);
-          await tester.tap(entry);
-          await pumpNetwork(tester);
           expect(
             find.text('No tienes permiso para realizar esta operación.'),
             findsOneWidget,
           );
+        } else {
+          expect(find.text('Versión 1'), findsOneWidget);
           expect(
-            h.server.requests.where((r) => r.path.endsWith('/pdf')),
-            isEmpty,
+            find.textContaining('Firma autógrafa pendiente'),
+            findsOneWidget,
           );
         }
+        expect(
+          h.server.requests.where((r) => r.path.endsWith('/pdf')),
+          isEmpty,
+        );
       },
     );
   }

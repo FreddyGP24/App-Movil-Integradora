@@ -95,6 +95,46 @@ Future<ResponseBody>? detailHandler(RequestOptions request) {
 }
 
 void main() {
+  testWidgets('Órdenes recarga la bandeja al volver después de liberar', (
+    tester,
+  ) async {
+    final h = auth.Harness();
+    await tester.runAsync(() => listing.ready(h));
+    var released = false;
+    h.server.handler = (request) {
+      if (request.path == '/ordenes') {
+        return Future.value(
+          auth.json(
+            listing.page([
+              if (!released)
+                listing.order()..addAll({
+                  'pendiente_quimico': 'Pendiente de liberar',
+                  'estudios': [
+                    {'nombre': 'Glucosa conservada'},
+                  ],
+                }),
+              listing.order(id: 'order-next', folio: 'ORD-000002'),
+            ]),
+          ),
+        );
+      }
+      return detailHandler(request);
+    };
+    await listing.showOrders(tester, h);
+    expect(find.text('Pendiente de liberar'), findsOneWidget);
+    expect(find.textContaining('Glucosa conservada'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('order-order-a')));
+    await pumpNetwork(tester);
+    expect(find.text('Detalle de la orden'), findsOneWidget);
+
+    released = true;
+    await tester.pageBack();
+    await pumpNetwork(tester);
+    expect(find.byKey(const Key('order-order-a')), findsNothing);
+    expect(find.byKey(const Key('order-order-next')), findsOneWidget);
+    expect(h.server.requests.where((r) => r.path == '/ordenes'), hasLength(2));
+  });
+
   test(
     'HU-15.02 une las dos proyecciones reales sin inventar fecha de toma',
     () {

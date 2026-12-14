@@ -53,8 +53,8 @@ void main() {
         if (scenario == 'switch') {
           await tester.tap(find.text('Perfil'));
           await tester.pumpAndSettle();
-          await tester.ensureVisible(find.text('Cambiar laboratorio'));
-          await tester.tap(find.text('Cambiar laboratorio'));
+          expect(find.text('Cambiar laboratorio'), findsNothing);
+          controller.chooseLaboratory();
           await tester.pumpAndSettle();
           await tester.tap(find.text('Laboratorio ficticio B'));
           await until(() => controller.authenticated);

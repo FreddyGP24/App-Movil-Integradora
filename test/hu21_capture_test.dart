@@ -13,18 +13,18 @@ import 'hu05_test.dart' as auth;
 import 'hu15_test.dart' as listing;
 import 'hu18_draft_test.dart' as draft;
 
-Future<AiPhoto> fixturePhoto() async {
+Future<AiPhoto> fixturePhoto({int width = 200, int height = 200}) async {
   final recorder = ui.PictureRecorder();
   ui.Canvas(recorder).drawRect(
-    const ui.Rect.fromLTWH(0, 0, 200, 200),
+    ui.Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
     ui.Paint()..color = const ui.Color(0xffff0000),
   );
   final picture = recorder.endRecording();
-  final image = await picture.toImage(200, 200);
+  final image = await picture.toImage(width, height);
   final data = await image.toByteData(format: ui.ImageByteFormat.png);
   image.dispose();
   picture.dispose();
-  return AiPhoto(data!.buffer.asUint8List(), 200, 200);
+  return AiPhoto(data!.buffer.asUint8List(), width, height);
 }
 
 Map<String, dynamic> proposalResponse({
@@ -81,6 +81,8 @@ class AiServer {
   bool denyImage = false, brokenStatus = false;
   bool numberMissing = false, legacyUpload = false;
   Map<String, dynamic>? summary;
+  String? processLimit;
+  bool processIdentityExpired = false;
   Map<String, List<String>>? reject;
   Completer<void>? reading, release;
 
@@ -140,6 +142,20 @@ class AiServer {
         requestOptions: request,
         type: DioExceptionType.receiveTimeout,
       );
+    }
+    if (processLimit != null) {
+      return auth.json({
+        'error': {'codigo': processLimit},
+      }, 429);
+    }
+    if (processIdentityExpired) {
+      return auth.json({
+        'error': {
+          'campos': {
+            'identidad_token': ['La confirmación venció.'],
+          },
+        },
+      }, 422);
     }
     return auth.json(response, 202);
   }
@@ -245,6 +261,149 @@ void main() {
     await editor.refresh();
   }
 
+  Map<String, dynamic> highlightedSummary(List<String> parameters) => {
+    'equipo': {'tipo': 'panel', 'marca': null, 'modelo': null},
+    'avisos': ['FALTAN_RESULTADOS'],
+    'requeridos': parameters.length,
+    'requeridos_detectados': 0,
+    'lectura_destacada': {
+      'valor': '0.70',
+      'unidad': 'mg/dL',
+      'parametros': parameters,
+    },
+  };
+
+  test(
+    'La lectura destacada llena la revisión y conserva el borrador hasta confirmar',
+    () async {
+      server.numberMissing = true;
+      server.summary = highlightedSummary(['numero-1']);
+      server.drafts.revision = 1;
+      server.drafts.values['detail-1:numero-1'] = '0.95';
+      await editor.load();
+      await complete();
+
+      final row = editor.execution!.proposals.single;
+      expect(editor.values[row.id], '0.70');
+      expect(editor.canUseHighlighted(row), isFalse);
+      expect(server.confirmations, isEmpty);
+      expect(server.drafts.values['detail-1:numero-1'], '0.95');
+      editor.decide(row, 'aceptada');
+      await editor.confirm();
+      expect(server.confirmations, isEmpty);
+      editor.confirmIdentity(true);
+      await editor.confirm();
+      expect(server.confirmations, hasLength(1));
+      expect(server.drafts.values['detail-1:numero-1'], '0.70');
+      expect(server.drafts.revision, 2);
+    },
+  );
+
+  test(
+    'Con varios campos el Químico elige dónde colocar una sola lectura',
+    () async {
+      server.numberMissing = true;
+      server.summary = highlightedSummary(['numero-1', 'otro-1']);
+      final current = draft.draftResponse();
+      final parameters = current['data']['estudios'][0]['parametros'] as List;
+      parameters.add({
+        ...Map<String, dynamic>.from(parameters.first as Map),
+        'id': 'otro-1',
+        'nombre': 'Otro parámetro',
+      });
+      h.server.handler = (request) {
+        if (request.path.endsWith('/borrador')) {
+          return Future.value(auth.json(current));
+        }
+        if (request.path == '/ia/execution-1' && server.state == 'completado') {
+          final response = server.response;
+          final first = Map<String, dynamic>.from(
+            (response['data']['propuestas'] as List).single as Map,
+          );
+          response['data']['propuestas'] = [
+            first,
+            {...first, 'id': 'proposal-otro', 'parametro_id': 'otro-1'},
+          ];
+          return Future.value(auth.json(response));
+        }
+        return server.handle(request);
+      };
+      await editor.load();
+      await complete();
+
+      expect(editor.execution?.state, 'completado', reason: editor.error);
+      final proposals = editor.execution!.proposals;
+      expect(proposals, hasLength(2));
+      final [first, second] = proposals;
+      expect(editor.values.values, everyElement(isNull));
+      expect(editor.canUseHighlighted(second), isTrue);
+      editor.useHighlighted(second);
+      expect(editor.values[second.id], '0.70');
+      expect(editor.values[first.id], isNull);
+      expect(editor.canUseHighlighted(first), isFalse);
+      expect(editor.canConfirm, isFalse);
+      expect(server.confirmations, isEmpty);
+    },
+  );
+
+  test(
+    'Un panel puede proponer un valor y rellenar otro para revisión',
+    () async {
+      final current = draft.draftResponse();
+      final fields = current['data']['estudios'][0]['parametros'] as List;
+      fields.add({
+        ...Map<String, dynamic>.from(fields.first as Map),
+        'id': 'creatinina-1',
+        'nombre': 'Creatinina',
+      });
+      server.summary = {
+        'equipo': {'tipo': 'panel', 'marca': null, 'modelo': null},
+        'avisos': ['FALTAN_RESULTADOS'],
+        'requeridos': 2,
+        'requeridos_detectados': 1,
+        'lectura_pendiente': {
+          'valor': '0.70',
+          'unidad': null,
+          'parametros': ['creatinina-1'],
+          'contexto': 'marcador_c',
+        },
+      };
+      h.server.handler = (request) {
+        if (request.path.endsWith('/borrador')) {
+          return Future.value(auth.json(current));
+        }
+        if (request.path == '/ia/execution-1' && server.state == 'completado') {
+          final response = server.response;
+          final proposals = response['data']['propuestas'] as List;
+          response['data']['propuestas'] = [
+            proposals.single,
+            {
+              'id': 'proposal-creatinina',
+              'detalle_orden_id': 'detail-1',
+              'parametro_id': 'creatinina-1',
+              'texto_leido': 'CRE A=0.014 C=0.70',
+              'valor_propuesto': null,
+              'estado_extraccion': 'ambiguo',
+              'motivo_pendiente': 'PERFIL_REQUERIDO',
+              'decision': 'pendiente',
+            },
+          ];
+          return Future.value(auth.json(response));
+        }
+        return server.handle(request);
+      };
+      await editor.load();
+      await complete();
+      expect(editor.execution?.state, 'completado', reason: editor.error);
+      expect(editor.values, {
+        'proposal-numero': '80',
+        'proposal-creatinina': '0.70',
+      });
+      expect(editor.decisions, isEmpty);
+      expect(server.confirmations, isEmpty);
+    },
+  );
+
   test('HU-21.01 identidad y declaración explícitas antes de enviar', () async {
     editor.setPhoto(photo);
     await editor.send();
@@ -271,6 +430,55 @@ void main() {
     expect(server.uploads.single.headers['X-Tenant-Id'], 'a');
     expect(server.processes.single.data['ocultar'], isEmpty);
   });
+
+  test(
+    'Una captura estrecha y un recorte se preparan sin perder píxeles',
+    () async {
+      final image = await fixturePhoto(width: 100, height: 220);
+      final upload = await AiPhoto.decode(image.bytes);
+      expect((upload.width, upload.height), (150, 220));
+      final crop = await upload.prepare(
+        const ui.Rect.fromLTWH(25, 40, 100, 100),
+        [],
+      );
+      expect((crop.width, crop.height), (150, 150));
+      final codec = await ui.instantiateImageCodec(crop.bytes);
+      final frame = (await codec.getNextFrame()).image;
+      try {
+        final pixels = await frame.toByteData();
+        expect(pixels!.getUint32((75 * 150 + 75) * 4), 0xff0000ff);
+        expect(pixels.getUint32(0), 0x000000ff);
+      } finally {
+        frame.dispose();
+        codec.dispose();
+      }
+    },
+  );
+
+  test(
+    'El servidor indica el motivo del rechazo y permite elegir otra foto',
+    () async {
+      h.server.handler = (request) => request.path == '/ordenes/order-a/ia'
+          ? Future.value(
+              auth.json({
+                'error': {
+                  'codigo': 'VALIDACION',
+                  'campos': {
+                    'imagen': ['La foto está dañada.'],
+                  },
+                },
+              }, 422),
+            )
+          : server.handle(request);
+      await send();
+      expect(editor.errors['imagen'], ['La foto está dañada.']);
+      expect(editor.canPrepare, isTrue);
+      expect(editor.photo, isNull);
+      h.server.handler = server.handle;
+      await send();
+      expect(server.uploads, hasLength(1));
+    },
+  );
   test('Una API anterior no procesa la foto de un estudio mixto', () async {
     server.legacyUpload = true;
     await send();
@@ -293,7 +501,7 @@ void main() {
   test('HU-21.02 reintento de recepción conserva clave y contexto', () async {
     server.loseUpload = true;
     await send();
-    expect(editor.uploadUncertain, isTrue);
+    expect(editor.canRetrySend, isTrue);
     expect(editor.canPrepare, isFalse);
     await editor.send();
     expect(server.uploads, hasLength(2));
@@ -312,6 +520,63 @@ void main() {
       expect(server.uploads, hasLength(1));
       expect(server.processes, hasLength(2));
       expect(server.processes[0].data, server.processes[1].data);
+    },
+  );
+  test('HU-21.02 muestra el límite diario y conserva la foto', () async {
+    server.processLimit = 'LIMITE_DIARIO_IA';
+    await send();
+    expect(editor.execution?.state, 'recibida');
+    expect(editor.error, contains('límite diario'));
+    expect(editor.canRetrySend, isTrue);
+
+    server.state = 'recibida';
+    await editor.refresh(userRequested: true);
+    expect(editor.error, contains('límite diario'));
+
+    server.processLimit = null;
+    server.state = 'pendiente';
+    await editor.send();
+    expect(editor.execution?.state, 'pendiente');
+    expect(editor.canRetrySend, isFalse);
+    expect(editor.error, isNull);
+    expect(server.uploads, hasLength(1));
+    expect(server.processes, hasLength(2));
+    expect(server.processes[0].data, server.processes[1].data);
+  });
+
+  test('HU-21.02 recupera el progreso tras perder la respuesta', () async {
+    server.loseProcess = true;
+    await send();
+    expect(editor.canRetrySend, isTrue);
+
+    await editor.refresh(userRequested: true);
+    expect(editor.execution?.state, 'pendiente');
+    expect(editor.canRetrySend, isFalse);
+    expect(editor.error, isNull);
+    expect(server.processes, hasLength(1));
+  });
+
+  test(
+    'HU-21.02 permite volver a confirmar la identidad sin subir otra foto',
+    () async {
+      server.state = 'recibida';
+      server.processIdentityExpired = true;
+      await send();
+      expect(editor.conflict, isTrue);
+      expect(editor.canRetrySend, isFalse);
+
+      server.drafts.revision++;
+      final (current, received) = (await editor.compare())!;
+      editor.useCurrent(current, received);
+      expect(editor.canRetrySend, isTrue);
+
+      server.processIdentityExpired = false;
+      server.state = 'pendiente';
+      await editor.send();
+      expect(editor.execution?.state, 'pendiente');
+      expect(server.uploads, hasLength(1));
+      expect(server.processes.first.data['identidad_token'], 'identity-0');
+      expect(server.processes.last.data['identidad_token'], 'identity-1');
     },
   );
   test('HU-21.02 estados y falla no escriben borrador', () async {
@@ -558,11 +823,11 @@ void main() {
         throwsException,
       );
       await expectLater(
-        AiPhoto.decode(Uint8List(AiPhoto.maxBytes + 1)),
+        AiPhoto.decode(Uint8List(25 * 1024 * 1024 + 1)),
         throwsException,
       );
       await expectLater(
-        photo.prepare(const ui.Rect.fromLTWH(0, 0, 100, 100), []),
+        photo.prepare(const ui.Rect.fromLTWH(0, 0, 40, 40), []),
         throwsException,
       );
       final normalized = await AiPhoto.decode(photo.bytes);

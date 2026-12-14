@@ -101,7 +101,7 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
         setState(
           () => pickerMessage = failure is ApiException
               ? failure.message
-              : 'No se pudo leer la imagen. Elige otra foto JPEG o PNG.',
+              : 'No se pudo leer la imagen. Elige otra foto JPEG, PNG o WebP.',
         );
       }
     } finally {
@@ -117,7 +117,7 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
       );
       return;
     }
-    if (editor.hasWork && editor.contextValid) {
+    if (editor.hasWork && editor.contextValid && editor.message == null) {
       asking = true;
       final leave = await showDialog<bool>(
         context: context,
@@ -153,6 +153,7 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
     final result = await editor.compare();
     if (!mounted || result == null || !editor.ready) return;
     final (draft, execution) = result;
+    final received = execution.state == 'recibida' && draft.canEdit;
     final adopt = await showDialog<bool>(
       context: context,
       builder: (dialog) => ListenableBuilder(
@@ -182,8 +183,10 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
                           Text(
                             '${row.field.name}\nServidor: ${draft.values[row.field.key] ?? 'Pendiente'}\nTu revisión: ${editor.values[row.id] ?? 'Pendiente'}\nDecisión guardada: ${row.decision}\n',
                           ),
-                        const Text(
-                          'Al usar el estado actual se limpian tus decisiones. Revisa y confirma de nuevo.',
+                        Text(
+                          received
+                              ? 'Comprueba que la foto recibida corresponda al paciente, la orden y la muestra indicados.'
+                              : 'Al usar el estado actual se limpian tus decisiones. Revisa y confirma de nuevo.',
                         ),
                       ],
                     ),
@@ -196,7 +199,11 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
                   ),
                   FilledButton(
                     onPressed: () => Navigator.pop(dialog, true),
-                    child: const Text('Usar estado actual y revisar de nuevo'),
+                    child: Text(
+                      received
+                          ? 'Confirmar identidad de la foto'
+                          : 'Usar estado actual y revisar de nuevo',
+                    ),
                   ),
                 ],
               ),
@@ -250,6 +257,17 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
     final editable = editor.canDecide && row.decision == 'pendiente';
     final chosen = editor.decisions[row.id];
     final initial = editor.values[row.id];
+    final saved = editor.draft!.values[field.key];
+    final summary = editor.execution?.summary;
+    final highlighted = summary?.highlighted;
+    final suggested =
+        summary?.partialLabels[field.id] ??
+        (highlighted != null &&
+                (editor.usesHighlighted(row) ||
+                    (highlighted.parameterIds.length == 1 &&
+                        highlighted.parameterIds.contains(field.id)))
+            ? highlighted
+            : null);
     return Card(
       key: ValueKey('ai-row-${row.id}'),
       child: Padding(
@@ -258,17 +276,29 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SectionHeading(field.name),
-            Text(
-              'Lectura: ${row.text.isEmpty ? 'Sin texto legible' : row.text}',
-            ),
-            Text(
-              'Propuesta: ${row.value ?? 'Pendiente'} · Unidad leída: ${row.unit ?? 'Ausente'}',
-            ),
+            if (suggested != null) ...[
+              Text(
+                'Lectura destacada: ${suggested.value} · Unidad leída: ${suggested.unit ?? 'Ausente'}',
+              ),
+              if (suggested.reviewUnit case final unit?)
+                Text(
+                  'Conversión para revisión: ${suggested.reviewValue} $unit',
+                ),
+            ] else ...[
+              Text(
+                'Lectura: ${row.text.isEmpty ? 'Sin texto legible' : row.text}',
+              ),
+              Text(
+                'Propuesta: ${row.value ?? 'Pendiente'} · Unidad leída: ${row.unit ?? 'Ausente'}',
+              ),
+            ],
             Text('Unidad del estudio: ${field.unit ?? 'Sin unidad'}'),
-            Text(
-              'Borrador actual: ${editor.draft!.values[field.key] ?? 'Pendiente'}',
-            ),
-            if (row.reason != null) Text(_reason(row.reason!)),
+            if (editor.execution?.summary?.conversions[field.id]
+                case final conversion?)
+              Text('Conversión: $conversion'),
+            Text('Borrador actual: ${saved ?? 'Pendiente'}'),
+            if (row.reason != null && suggested == null)
+              Text(_reason(row.reason!)),
             for (final reference in field.references)
               Text('Referencia: $reference'),
             if (row.decision != 'pendiente')
@@ -277,6 +307,20 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
               )
             else ...[
               const SizedBox(height: 8),
+              if (editor.usesHighlighted(row))
+                const Text('Lectura destacada por verificar en la foto.'),
+              if (suggested?.visibleLabel case final label?)
+                Text(
+                  'Etiqueta parcial «$label». Confirma el analito antes de aceptar.',
+                ),
+              if (suggested != null && suggested.unit == null)
+                const Text('Verifica la unidad en el equipo antes de aceptar.'),
+              if (saved != null &&
+                  field.normalize(initial) != null &&
+                  field.normalize(initial) != field.normalize(saved))
+                const Text(
+                  'Al aceptar y guardar este valor, se actualizará el borrador.',
+                ),
               if (field.type == 'seleccion')
                 DropdownButtonFormField<String>(
                   key: ValueKey('ai-value-${editor.formEpoch}-${row.id}'),
@@ -319,6 +363,11 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
                   ),
                   onChanged: (value) => editor.change(row, value),
                 ),
+              if (editor.canUseHighlighted(row))
+                OutlinedButton(
+                  onPressed: () => editor.useHighlighted(row),
+                  child: const Text('Usar lectura destacada'),
+                ),
               Wrap(
                 spacing: 8,
                 children: [
@@ -359,7 +408,7 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
     'UNIDAD_AUSENTE' =>
       'No se leyó la unidad. Verifica la foto antes de confirmar.',
     'UNIDAD_NO_COINCIDE' =>
-      'La unidad no coincide. No se realiza conversión automática.',
+      'La unidad de la foto no tiene una conversión verificada para este campo.',
     'ANALITO_NO_COINCIDE' =>
       'La etiqueta de la foto no coincide con este campo.',
     'PERFIL_REQUERIDO' =>
@@ -377,7 +426,24 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
     AiExtractionSummary summary,
   ) {
     final required = execution.proposals.where((row) => row.field.required);
-    final missing = required.where((row) => row.value == null).toList();
+    final reading = summary.highlighted;
+    final suggestedField = reading?.parameterIds.singleOrNull;
+    final needsVerification = required
+        .where(
+          (row) =>
+              row.decision == 'pendiente' &&
+              (row.field.id == suggestedField ||
+                  summary.partialLabels.containsKey(row.field.id)),
+        )
+        .toList();
+    final missing = required
+        .where(
+          (row) =>
+              row.value == null &&
+              row.decision != 'aceptada' &&
+              !needsVerification.contains(row),
+        )
+        .toList();
     final message = switch (summary.notices) {
       final codes when codes.contains('NO_CORRESPONDE') =>
         'Los resultados de la imagen no corresponden al estudio seleccionado. Revisa el estudio o toma otra foto.',
@@ -393,10 +459,26 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
       children: [
         Text('Equipo detectado: ${summary.device}'),
         if (message != null) WorkspaceNotice(message: message),
+        if (reading != null)
+          WorkspaceNotice(
+            message:
+                'Lectura destacada: ${reading.value}${reading.unit == null ? ' (sin unidad visible)' : ' ${reading.unit}'}'
+                '${reading.reviewUnit == null ? '' : ' → ${reading.reviewValue} ${reading.reviewUnit}'}. '
+                '${switch (reading.context) {
+                  'memoria' => 'El equipo muestra un dato de memoria. Verifica que corresponda a esta muestra.',
+                  'marcador_c' => 'Verifica que C sea el resultado de esta muestra y confirma la unidad.',
+                  _ => 'Verifica el analito y la unidad antes de guardar.',
+                }}',
+          ),
+        if (needsVerification.isNotEmpty)
+          WorkspaceNotice(
+            message:
+                'Por verificar: ${needsVerification.map((row) => row.field.name).join(', ')}.',
+          ),
         if (missing.isNotEmpty)
           WorkspaceNotice(
             message:
-                'Se encontraron ${required.length - missing.length} de ${required.length} resultados requeridos. '
+                '${needsVerification.isEmpty ? 'Se encontraron ${required.length - missing.length} de ${required.length} resultados requeridos. ' : ''}'
                 'Faltan: ${missing.map((row) => row.field.name).join(', ')}.',
           ),
       ],
@@ -512,7 +594,7 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
           const Text(
             'Aplica o deshaz los cambios de imagen antes de enviarla.',
           ),
-        if (editor.uploadUncertain)
+        if (editor.canRetrySend)
           FilledButton(
             onPressed: editor.busy ? null : editor.send,
             child: const Text('Reintentar el mismo envío'),
@@ -529,6 +611,12 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
                 'El servicio de IA no tiene cuota disponible. Puedes seguir con captura manual.',
               'PRESUPUESTO_IA_AGOTADO' =>
                 'Se alcanzó el límite de IA del laboratorio. Puedes seguir con captura manual.',
+              'CONFIGURACION_IA' || 'ACCESO_IA' =>
+                'El servidor no pudo acceder al servicio de IA. Puedes continuar con la captura manual.',
+              'SOLICITUD_IA_RECHAZADA' || 'MODELO_NO_PERMITIDO' =>
+                'El proveedor rechazó la solicitud de lectura. Puedes continuar con la captura manual.',
+              'RESPUESTA_IA_INCOMPLETA' || 'ESQUEMA_IA_INVALIDO' =>
+                'La lectura llegó incompleta o con un formato inválido. Intenta con una foto que muestre sólo el área de resultados.',
               'CONTEXTO_CAMBIADO' =>
                 'La muestra o la orden cambió. Esta propuesta ya no se puede aplicar.',
               _ =>

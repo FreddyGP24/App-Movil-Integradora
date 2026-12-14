@@ -184,9 +184,10 @@ class AppController extends ChangeNotifier {
       ),
     );
     final token = data['token'];
+    late final _SessionContext next;
     try {
       _checkVersion(version);
-      final next = _parse(data);
+      next = _parse(data);
       if (!next.expiresAt.isAfter(_now())) throw _expired();
       await _save(next, version);
       _checkVersion(version);
@@ -197,10 +198,16 @@ class AppController extends ChangeNotifier {
       sessionMessage = null;
       clearOrderNotifications();
       _activate(next);
-      _notify();
     } catch (_) {
       if (token is String) await apiClient.revoke(token);
       rethrow;
+    }
+    if (!ownerAdministration &&
+        next.tenantId == null &&
+        next.laboratories.length == 1) {
+      await selectLaboratory(next.laboratories.single.id);
+    } else {
+      _notify();
     }
   }
 

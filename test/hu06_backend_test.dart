@@ -236,17 +236,15 @@ void main() {
         GoogleIdToken(identities['valid'] as String),
       );
       expect(controller.signedIn, isTrue);
-      expect(controller.authenticated, isFalse);
+      expect(controller.authenticated, isTrue);
+      expect(controller.activeTenantId, fixture['tenant_a']);
       expect(store.token?.length, 64);
-      expect(
-        controller.laboratories.every((lab) => lab.role == 'QUIMICO'),
-        isTrue,
-      );
+      expect(controller.laboratories.single.role, 'QUIMICO');
       await expectLater(
         controller.selectLaboratory(fixture['tenant_b'] as String),
         throwsA(isA<ApiException>().having((e) => e.statusCode, 'HTTP', 403)),
       );
-      await controller.selectLaboratory(fixture['tenant_a'] as String);
+      expect(controller.activeTenantId, fixture['tenant_a']);
       expect(controller.authenticated, isTrue);
       expect(controller.user!.role, 'QUIMICO');
       await controller.logout();

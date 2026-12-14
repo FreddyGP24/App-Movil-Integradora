@@ -105,7 +105,8 @@ void main() {
       await tester.tap(find.text('Perfil'));
       await tester.pumpAndSettle();
       if (control.$1 == 'A') {
-        await tester.tap(find.text('Cambiar laboratorio'));
+        expect(find.text('Cambiar laboratorio'), findsNothing);
+        controller.chooseLaboratory();
         await tester.pumpAndSettle();
       }
     }
