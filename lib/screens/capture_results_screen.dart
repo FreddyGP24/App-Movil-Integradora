@@ -10,6 +10,7 @@ import '../services/app_controller.dart';
 import '../services/result_draft_editor.dart';
 import '../widgets/workspace.dart';
 import 'ai_capture_screen.dart';
+import 'release_results_screen.dart';
 
 class CaptureResultsScreen extends StatefulWidget {
   const CaptureResultsScreen({
@@ -410,6 +411,32 @@ class _CaptureResultsScreenState extends State<CaptureResultsScreen>
     );
   }
 
+  Future<void> _reviewRelease() async {
+    FocusScope.of(context).unfocus();
+    final version = await Navigator.of(context).push<int>(
+      MaterialPageRoute(
+        builder: (_) => ReleaseResultsScreen(
+          controller: widget.controller,
+          orderId: widget.target.orderId,
+          patientId: widget.target.patientId,
+        ),
+      ),
+    );
+    if (!mounted || !editor.contextValid) return;
+    if (version == null) {
+      await editor.load();
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Versión $version liberada. Recepción puede consultar el reporte.',
+        ),
+      ),
+    );
+    Navigator.of(context).pop();
+  }
+
   Widget _body() {
     if (!editor.ready) {
       return Center(
@@ -592,6 +619,21 @@ class _CaptureResultsScreenState extends State<CaptureResultsScreen>
             label: const Text('Revisar captura'),
           ),
         ],
+        if (draft.canEdit &&
+            draft.revision > 0 &&
+            widget.controller.user?.role == 'QUIMICO')
+          OutlinedButton.icon(
+            key: const Key('draft-release'),
+            onPressed:
+                editor.canChange &&
+                    !editor.hasUnsaved &&
+                    !editor.reviewing &&
+                    _dictatingField == null
+                ? _reviewRelease
+                : null,
+            icon: const Icon(Icons.draw_outlined),
+            label: const Text('Revisar y firmar'),
+          ),
         if (editor.conflict || editor.uncertain)
           OutlinedButton(
             key: const Key('draft-compare'),

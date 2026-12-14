@@ -9,6 +9,7 @@ import '../services/api_client.dart';
 import '../services/app_controller.dart';
 import '../widgets/common.dart';
 import 'order_detail_screen.dart';
+import 'report_versions_screen.dart';
 import 'sample_scanner_screen.dart';
 
 class _ScannerSlideRoute extends PageRouteBuilder<void> {
@@ -476,6 +477,45 @@ class _OrdersScreenState extends State<OrdersScreen> {
     return const SizedBox.shrink();
   }
 
+  Widget _orderBadge(OrderListEntry order) {
+    final badge = switch (order.pendingWork) {
+      final work? => Chip(label: Text(work)),
+      null => StatusChip(status: order.status),
+    };
+    final controller = widget.controller;
+    if (!widget.history ||
+        controller.ownerAdministration ||
+        !controller.authenticated ||
+        controller.checkingSession ||
+        controller.user?.role != 'QUIMICO' ||
+        controller.activeTenantId != order.laboratoryId) {
+      return badge;
+    }
+
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      children: [
+        badge,
+        IconButton(
+          key: ValueKey('history-report-${order.id}'),
+          tooltip: 'Ver estado y versiones del reporte',
+          icon: const Icon(Icons.picture_as_pdf_outlined),
+          onPressed: () => Navigator.of(context).push<void>(
+            MaterialPageRoute(
+              builder: (_) => ReportVersionsScreen(
+                controller: controller,
+                orderId: order.id,
+                orderFolio: order.folio,
+                patientName: order.patientName,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _orderRows(OrderPage result) => SliverPadding(
     padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
     sliver: SliverList.list(
@@ -499,10 +539,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
               order.createdAt.toLocal().toString().substring(0, 16),
               if (order.studyNames.isNotEmpty) order.studyNames.join(' · '),
             ].join('\n'),
-            badge: switch (order.pendingWork) {
-              final work? => Chip(label: Text(work)),
-              null => StatusChip(status: order.status),
-            },
+            badge: _orderBadge(order),
             onTap: () => _openOrder(order.id),
           ),
       ],

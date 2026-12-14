@@ -11,6 +11,7 @@ import '../models/report_catalog.dart';
 import '../models/report_sharing.dart';
 import '../models/sample_resolution.dart';
 import '../models/result_draft.dart';
+import '../models/result_release.dart';
 import 'api_client.dart';
 
 class LabApi {
@@ -578,41 +579,54 @@ class LabApi {
     );
   }
 
-  Future<ResultsReview> reviewResults(
-    String orderId,
-    List<Map<String, dynamic>> results,
-  ) async {
-    final json = await _client.post(
-      '/orders/$orderId/validate-results',
-      data: {'results': results},
+  Future<ResultReleaseReview> reviewSavedResults({
+    required String orderId,
+    required String laboratoryId,
+    required String patientId,
+  }) async {
+    final response = await _client.get(
+      '/ordenes/${Uri.encodeComponent(orderId)}/liberacion',
     );
-    return ResultsReview(
-      results: (json['normalized_results'] as List<dynamic>)
-          .map((item) => Map<String, dynamic>.from(item as Map))
-          .toList(),
-      evaluations: (json['evaluations'] as List<dynamic>)
-          .map((item) => Map<String, dynamic>.from(item as Map))
-          .toList(),
-      hasWarnings: json['has_warnings'] == true,
-      reviewToken: json['review_token'] as String,
-    );
+    try {
+      return ResultReleaseReview.fromResponse(
+        response,
+        orderId: orderId,
+        laboratoryId: laboratoryId,
+        patientId: patientId,
+      );
+    } on FormatException {
+      throw ApiException(
+        'La revisión no corresponde al paciente o a la orden.',
+      );
+    } on TypeError {
+      throw ApiException('El servidor no devolvió una revisión válida.');
+    }
   }
 
-  Future<Map<String, dynamic>> releaseResults({
-    required String orderId,
-    required ResultsReview review,
-    required String signatureMode,
+  Future<int> releaseResults(
+    ResultReleaseReview review, {
     required bool confirmWarnings,
-  }) {
-    return _client.post(
-      '/orders/$orderId/release',
+  }) async {
+    final token = review.token;
+    if (token == null || (review.hasWarnings && !confirmWarnings)) {
+      throw ApiException('Confirma los datos de la revisión antes de firmar.');
+    }
+    final response = await _client.post(
+      '/ordenes/${Uri.encodeComponent(review.orderId)}/liberacion',
       data: {
-        'results': review.results,
-        'review_token': review.reviewToken,
-        'signature_mode': signatureMode,
-        'confirm_warnings': confirmWarnings,
+        'identidad_token': token,
+        'confirmar_identidad': true,
+        if (confirmWarnings) 'confirmar_advertencias': true,
       },
     );
+    final data = response['data'];
+    if (data is Map &&
+        data['orden_clinica_id'] == review.orderId &&
+        data['tenant_id'] == review.laboratoryId) {
+      final version = data['version'];
+      if (version is int && version > 0) return version;
+    }
+    throw ApiException('No se pudo confirmar la versión liberada.');
   }
 
   Future<void> emailReport(String orderId, String email) async {
