@@ -278,6 +278,7 @@ void main() {
     () async {
       server.numberMissing = true;
       server.summary = highlightedSummary(['numero-1']);
+      server.proposalRevision = 1;
       server.drafts.revision = 1;
       server.drafts.values['detail-1:numero-1'] = '0.95';
       await editor.load();

@@ -160,14 +160,14 @@ class AiExtractionSummary {
     this.notices,
     this.highlighted,
     this.conversions,
-    this.partialLabels,
+    this.fieldSuggestions,
   );
 
   final String device;
   final Set<String> notices;
   final AiHighlightedReading? highlighted;
   final Map<String, String> conversions;
-  final Map<String, AiHighlightedReading> partialLabels;
+  final Map<String, AiHighlightedReading> fieldSuggestions;
 
   static AiExtractionSummary parse(Object? raw, List<AiProposal> proposals) {
     if (raw is! Map || raw['equipo'] is! Map || raw['avisos'] is! List) {
@@ -239,8 +239,13 @@ class AiExtractionSummary {
             '${info['valor_original']} ${row.unit} → ${row.value} ${row.field.unit}';
       }
     }
-    final partialLabels = <String, AiHighlightedReading>{};
-    if (raw['sugerencias_por_etiqueta'] case final suggestions?) {
+    final fieldSuggestions = <String, AiHighlightedReading>{};
+    for (final key in [
+      'sugerencias_por_etiqueta',
+      'sugerencias_para_revision',
+    ]) {
+      final suggestions = raw[key];
+      if (suggestions == null) continue;
       if (suggestions is! Map || imageWarnings.isNotEmpty) {
         throw const FormatException();
       }
@@ -251,10 +256,14 @@ class AiExtractionSummary {
         }
         final suggestion = AiHighlightedReading.parse(entry.value, proposals);
         if (suggestion.parameterIds.singleOrNull != id ||
-            suggestion.visibleLabel == null) {
+            (key == 'sugerencias_por_etiqueta' &&
+                suggestion.visibleLabel == null) ||
+            (key == 'sugerencias_para_revision' &&
+                suggestion.visibleLabel != null) ||
+            fieldSuggestions.containsKey(id)) {
           throw const FormatException();
         }
-        partialLabels[id] = suggestion;
+        fieldSuggestions[id] = suggestion;
       }
     }
     return AiExtractionSummary._(
@@ -262,7 +271,7 @@ class AiExtractionSummary {
       Set.unmodifiable(notices),
       reading == null ? null : AiHighlightedReading.parse(reading, proposals),
       Map.unmodifiable(conversions),
-      Map.unmodifiable(partialLabels),
+      Map.unmodifiable(fieldSuggestions),
     );
   }
 }

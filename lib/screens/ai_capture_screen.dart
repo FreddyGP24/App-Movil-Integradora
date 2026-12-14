@@ -261,7 +261,7 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
     final summary = editor.execution?.summary;
     final highlighted = summary?.highlighted;
     final suggested =
-        summary?.partialLabels[field.id] ??
+        summary?.fieldSuggestions[field.id] ??
         (highlighted != null &&
                 (editor.usesHighlighted(row) ||
                     (highlighted.parameterIds.length == 1 &&
@@ -307,7 +307,8 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
               )
             else ...[
               const SizedBox(height: 8),
-              if (editor.usesHighlighted(row))
+              if (editor.usesHighlighted(row) ||
+                  summary?.fieldSuggestions.containsKey(field.id) == true)
                 const Text('Lectura destacada por verificar en la foto.'),
               if (suggested?.visibleLabel case final label?)
                 Text(
@@ -433,7 +434,7 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
           (row) =>
               row.decision == 'pendiente' &&
               (row.field.id == suggestedField ||
-                  summary.partialLabels.containsKey(row.field.id)),
+                  summary.fieldSuggestions.containsKey(row.field.id)),
         )
         .toList();
     final missing = required

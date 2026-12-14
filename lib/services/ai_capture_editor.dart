@@ -223,7 +223,7 @@ class AiCaptureEditor extends ChangeNotifier {
       values[row.id] =
           row.value ??
           (row.decision == 'pendiente'
-              ? result.summary?.partialLabels[row.field.id]?.reviewValue
+              ? result.summary?.fieldSuggestions[row.field.id]?.reviewValue
               : null);
     }
     final row = result.proposals
@@ -235,12 +235,13 @@ class AiCaptureEditor extends ChangeNotifier {
   }
 
   bool _canFillHighlighted(AiExecution result, AiProposal row) =>
-      result.revision == 0 &&
+      (result.revision == 0 ||
+          result.summary?.highlighted?.parameterIds.length == 1) &&
       result.summary?.highlighted?.parameterIds.contains(row.field.id) ==
           true &&
       row.decision == 'pendiente' &&
       row.value == null &&
-      result.summary?.partialLabels.containsKey(row.field.id) != true;
+      result.summary?.fieldSuggestions.containsKey(row.field.id) != true;
 
   bool usesHighlighted(AiProposal row) => _highlightedRowId == row.id;
 

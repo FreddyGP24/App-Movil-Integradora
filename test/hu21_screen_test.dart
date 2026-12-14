@@ -183,7 +183,7 @@ void main() {
     },
   );
   testWidgets(
-    'Una lectura destacada rellena el campo sin guardar por sí sola',
+    'Una lectura asociada por la API rellena el campo sin guardar por sí sola',
     (tester) async {
       server.numberMissing = true;
       server.drafts.revision = 1;
@@ -193,11 +193,13 @@ void main() {
         'avisos': ['FALTAN_RESULTADOS'],
         'requeridos': 1,
         'requeridos_detectados': 0,
-        'lectura_destacada': {
-          'valor': '0.70',
-          'unidad': null,
-          'parametros': ['numero-1'],
-          'contexto': 'marcador_c',
+        'sugerencias_para_revision': {
+          'numero-1': {
+            'valor': '0.70',
+            'unidad': null,
+            'parametros': ['numero-1'],
+            'contexto': 'marcador_c',
+          },
         },
       };
       await show(tester);
