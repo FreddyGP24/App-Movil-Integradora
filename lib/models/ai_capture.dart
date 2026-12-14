@@ -180,6 +180,13 @@ class AiExecution {
   }
 }
 
+typedef AiUnitConversion = ({
+  String originalValue,
+  String originalUnit,
+  String studyValue,
+  String studyUnit,
+});
+
 class AiExtractionSummary {
   const AiExtractionSummary._(
     this.device,
@@ -193,7 +200,7 @@ class AiExtractionSummary {
   final String device;
   final Set<String> notices;
   final AiHighlightedReading? highlighted;
-  final Map<String, String> conversions;
+  final Map<String, AiUnitConversion> conversions;
   final Map<String, AiHighlightedReading> fieldSuggestions;
   final Map<String, String> visibleValues;
 
@@ -246,7 +253,7 @@ class AiExtractionSummary {
       throw const FormatException();
     }
     final reading = highlighted ?? pendingReading;
-    final conversions = <String, String>{};
+    final conversions = <String, AiUnitConversion>{};
     if (raw['conversiones'] case final entries?) {
       if (entries is! Map) throw const FormatException();
       for (final entry in entries.entries) {
@@ -263,8 +270,18 @@ class AiExtractionSummary {
             info['unidad_destino'] != row.field.unit) {
           throw const FormatException();
         }
-        conversions[row.field.id] =
-            '${info['valor_original']} ${row.unit} → ${row.value} ${row.field.unit}';
+        final original = (info['valor_original'] as String).trim();
+        if (original.length > 255 ||
+            double.tryParse(original.replaceAll(',', '.'))?.isFinite != true ||
+            double.tryParse(row.value!)?.isFinite != true) {
+          throw const FormatException();
+        }
+        conversions[row.field.id] = (
+          originalValue: original,
+          originalUnit: row.unit!,
+          studyValue: row.value!,
+          studyUnit: row.field.unit!,
+        );
       }
     }
     final fieldSuggestions = <String, AiHighlightedReading>{};
@@ -294,6 +311,26 @@ class AiExtractionSummary {
         fieldSuggestions[id] = suggestion;
       }
     }
+    final highlightedReading = reading == null
+        ? null
+        : AiHighlightedReading.parse(reading, proposals);
+    for (final suggestion in [
+      ...fieldSuggestions.values,
+      if (highlightedReading != null &&
+          !fieldSuggestions.containsKey(
+            highlightedReading.parameterIds.singleOrNull,
+          ))
+        highlightedReading,
+    ]) {
+      if (suggestion.reviewUnit case final unit?) {
+        conversions[suggestion.parameterIds.single] = (
+          originalValue: suggestion.value,
+          originalUnit: suggestion.unit!,
+          studyValue: suggestion.reviewValue,
+          studyUnit: unit,
+        );
+      }
+    }
     final visibleValues = <String, String>{};
     if (raw['valores_visibles'] case final values?) {
       if (values is! Map) throw const FormatException();
@@ -306,7 +343,6 @@ class AiExtractionSummary {
             row.field.type != 'numero' ||
             reviewValue == null ||
             conversions.containsKey(row.field.id) ||
-            suggestion?.reviewUnit != null ||
             value is! String ||
             value.length > 255 ||
             row.field.normalize(value) != reviewValue) {
@@ -318,7 +354,7 @@ class AiExtractionSummary {
     return AiExtractionSummary._(
       identity.isEmpty ? kind : '${identity.join(' ')} · $kind',
       Set.unmodifiable(notices),
-      reading == null ? null : AiHighlightedReading.parse(reading, proposals),
+      highlightedReading,
       Map.unmodifiable(conversions),
       Map.unmodifiable(fieldSuggestions),
       Map.unmodifiable(visibleValues),

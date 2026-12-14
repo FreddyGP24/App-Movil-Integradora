@@ -35,6 +35,7 @@ Map<String, dynamic> proposalResponse({
   bool numberMissing = false,
   Map<String, dynamic>? summary,
   String? unitlessReading,
+  Map<String, String>? numericReading,
 }) => {
   'data': {
     'id': 'execution-1',
@@ -66,6 +67,7 @@ Map<String, dynamic> proposalResponse({
                 'unidad_leida': numberMissing ? null : 'mg/dL',
                 'estado_extraccion': numberMissing ? 'ausente' : 'legible',
                 'motivo_pendiente': numberMissing ? 'DATO_AUSENTE' : null,
+                ...?numericReading,
               },
               'decision': decisions['proposal-numero'] ?? 'pendiente',
               'valor_confirmado': values['detail-1:numero-1'],
@@ -90,6 +92,7 @@ class AiServer {
   bool denyImage = false, brokenStatus = false;
   bool numberMissing = false, legacyUpload = false;
   String? unitlessReading;
+  Map<String, String>? numericReading;
   Map<String, dynamic>? summary;
   String? processLimit;
   bool processIdentityExpired = false;
@@ -103,6 +106,7 @@ class AiServer {
     values: drafts.values,
     numberMissing: numberMissing,
     unitlessReading: unitlessReading,
+    numericReading: numericReading,
     summary: summary,
   );
   Future<ResponseBody>? handle(RequestOptions request) {
@@ -283,6 +287,48 @@ void main() {
       'parametros': parameters,
     },
   };
+
+  test(
+    'La corrección de una lectura convertida se guarda en la unidad del estudio',
+    () async {
+      server.numberMissing = true;
+      server.summary = {
+        'equipo': {'tipo': 'medidor_individual'},
+        'avisos': ['FALTAN_RESULTADOS'],
+        'requeridos': 1,
+        'requeridos_detectados': 0,
+        'lectura_destacada': {
+          'valor': '105',
+          'unidad': 'µmol/L',
+          'parametros': ['numero-1'],
+          'valor_revision': '1.1877828',
+          'unidad_revision': 'mg/dL',
+        },
+      };
+      await complete();
+      final row = editor.execution!.proposals.single;
+      final conversion = editor.execution!.summary!.conversions[row.field.id]!;
+      expect(conversion.originalValue, '105');
+      expect(conversion.originalUnit, 'µmol/L');
+      editor.change(row, '105');
+      expect(editor.values[row.id], '1.1877828');
+      editor.decide(row, 'aceptada');
+      editor.confirmIdentity(true);
+      editor.toggleConversionCorrection(row);
+      expect(editor.canConfirm, isFalse);
+      expect(editor.decisions, isEmpty);
+      editor.change(row, '0,93');
+      await editor.refresh(userRequested: true);
+      final refreshed = editor.execution!.proposals.single;
+      expect(editor.correctingConversion(refreshed), isTrue);
+      expect(editor.values[refreshed.id], '0,93');
+      editor.decide(refreshed, 'aceptada');
+      editor.confirmIdentity(true);
+      await editor.confirm();
+      expect(server.drafts.values['detail-1:numero-1'], '0.93');
+      expect(editor.correctingConversion(refreshed), isFalse);
+    },
+  );
 
   test(
     'Una lectura sin unidad conserva la coma y respeta cambios manuales al consultar',
