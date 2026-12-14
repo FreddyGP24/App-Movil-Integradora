@@ -225,7 +225,8 @@ class AiCaptureEditor extends ChangeNotifier {
           row.value ??
           (row.decision == 'pendiente'
               ? result.summary?.fieldSuggestions[row.field.id]?.reviewValue
-              : null);
+              : null) ??
+          result.unitlessLiteral(row);
     }
     final row = result.proposals
         .where((row) => _canFillHighlighted(result, row))

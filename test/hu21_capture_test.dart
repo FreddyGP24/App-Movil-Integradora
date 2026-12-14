@@ -34,6 +34,7 @@ Map<String, dynamic> proposalResponse({
   Map<String, String?> values = const {},
   bool numberMissing = false,
   Map<String, dynamic>? summary,
+  String? unitlessReading,
 }) => {
   'data': {
     'id': 'execution-1',
@@ -53,11 +54,19 @@ Map<String, dynamic> proposalResponse({
               'id': 'proposal-numero',
               'detalle_orden_id': 'detail-1',
               'parametro_id': 'numero-1',
-              'texto_leido': numberMissing ? null : '80 mg/dL',
-              'valor_propuesto': numberMissing ? null : '80',
-              'unidad_leida': numberMissing ? null : 'mg/dL',
-              'estado_extraccion': numberMissing ? 'ausente' : 'legible',
-              'motivo_pendiente': numberMissing ? 'DATO_AUSENTE' : null,
+              if (unitlessReading != null) ...{
+                'texto_leido': unitlessReading,
+                'valor_propuesto': null,
+                'unidad_leida': null,
+                'estado_extraccion': 'ambiguo',
+                'motivo_pendiente': 'UNIDAD_AUSENTE',
+              } else ...{
+                'texto_leido': numberMissing ? null : '80 mg/dL',
+                'valor_propuesto': numberMissing ? null : '80',
+                'unidad_leida': numberMissing ? null : 'mg/dL',
+                'estado_extraccion': numberMissing ? 'ausente' : 'legible',
+                'motivo_pendiente': numberMissing ? 'DATO_AUSENTE' : null,
+              },
               'decision': decisions['proposal-numero'] ?? 'pendiente',
               'valor_confirmado': values['detail-1:numero-1'],
             },
@@ -80,6 +89,7 @@ class AiServer {
   bool loseUpload = false, loseProcess = false, loseConfirm = false;
   bool denyImage = false, brokenStatus = false;
   bool numberMissing = false, legacyUpload = false;
+  String? unitlessReading;
   Map<String, dynamic>? summary;
   String? processLimit;
   bool processIdentityExpired = false;
@@ -92,6 +102,7 @@ class AiServer {
     decisions: decisions,
     values: drafts.values,
     numberMissing: numberMissing,
+    unitlessReading: unitlessReading,
     summary: summary,
   );
   Future<ResponseBody>? handle(RequestOptions request) {
@@ -274,6 +285,88 @@ void main() {
   };
 
   test(
+    'Una lectura sin unidad conserva la coma y respeta cambios manuales al consultar',
+    () async {
+      server.unitlessReading = ' C = 0,700 ';
+      await complete();
+      final row = editor.execution!.proposals.single;
+      expect(editor.values[row.id], '0,700');
+      expect(row.value, isNull);
+      expect(editor.decisions, isEmpty);
+      editor.change(row, '0,65');
+      await editor.refresh(userRequested: true);
+      expect(editor.values[row.id], '0,65');
+      editor.change(editor.execution!.proposals.single, '');
+      await editor.refresh(userRequested: true);
+      expect(editor.values[row.id], '');
+      expect(server.confirmations, isEmpty);
+    },
+  );
+
+  test('No extrae cifras sueltas de una lectura dudosa o de otra muestra', () {
+    String? literal(String text, {String? reason, String? warning}) {
+      final response = proposalResponse(
+        unitlessReading: text,
+        summary: {
+          'equipo': {'tipo': 'medidor_individual'},
+          'avisos': ['FALTAN_RESULTADOS', ?warning],
+          'requeridos': 1,
+          'requeridos_detectados': 0,
+        },
+      );
+      if (reason != null) {
+        response['data']['propuestas'][0]['motivo_pendiente'] = reason;
+      }
+      final result = AiExecution.parse(response, editor.draft!, 'detail-1');
+      return result.unitlessLiteral(result.proposals.single);
+    }
+
+    expect(literal('Resultado: 12.30'), '12.30');
+    expect(literal('228'), '228');
+    for (final text in [
+      'C=0.70 C=0.80',
+      'A=0.014 C=0.70',
+      'Índice: 2',
+      'C=<0.70',
+      'C=0.70 mg/dL',
+      '0.60 - 1.10',
+      'GLU=90',
+      'C=0,7.1',
+    ]) {
+      expect(literal(text), isNull, reason: text);
+    }
+    for (final reason in [
+      'DATO_AMBIGUO',
+      'UNIDAD_NO_COINCIDE',
+      'ANALITO_NO_COINCIDE',
+      'PERFIL_REQUERIDO',
+    ]) {
+      expect(literal('C=0.70', reason: reason), isNull);
+    }
+    for (final warning in [
+      'NO_CORRESPONDE',
+      'MUESTRA_AMBIGUA',
+      'IMAGEN_ILEGIBLE',
+    ]) {
+      expect(literal('C=0.70', warning: warning), isNull);
+    }
+  });
+
+  test(
+    'Una sugerencia explícita tiene prioridad sobre el texto sin unidad',
+    () async {
+      server.unitlessReading = 'C=1.00';
+      server.summary = highlightedSummary(['numero-1']);
+      await complete();
+      expect(editor.values['proposal-numero'], '0.70');
+      expect(
+        editor.usesHighlighted(editor.execution!.proposals.single),
+        isTrue,
+      );
+    },
+  );
+
+  test(
     'La lectura destacada llena la revisión y conserva el borrador hasta confirmar',
     () async {
       server.numberMissing = true;
@@ -344,6 +437,15 @@ void main() {
       expect(editor.canUseHighlighted(first), isFalse);
       expect(editor.canConfirm, isFalse);
       expect(server.confirmations, isEmpty);
+
+      // Without a field-specific suggestion the same text cannot pick a row.
+      server.summary = null;
+      server.unitlessReading = 'C=0.70';
+      server.proposalRevision++;
+      await editor.refresh(userRequested: true);
+      expect(editor.execution!.proposals, hasLength(2));
+      expect(editor.execution!.proposals.first.text, 'C=0.70');
+      expect(editor.values.values, everyElement(isNull));
     },
   );
 

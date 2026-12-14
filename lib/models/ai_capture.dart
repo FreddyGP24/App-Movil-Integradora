@@ -43,6 +43,32 @@ class AiExecution {
   final String? errorCode;
   final AiExtractionSummary? summary;
   final List<AiProposal> proposals;
+
+  // Some responses retain only the displayed reading in texto_leido.
+  // C is a display marker, never an analyte or a unit.
+  static final _singleReading = RegExp(
+    r'^(?:(?:C\s*=|(?:resultado|result|lectura)\s*[:=])\s*)?'
+    r'([+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+))$',
+    caseSensitive: false,
+  );
+
+  String? unitlessLiteral(AiProposal row) {
+    if (proposals.singleOrNull != row ||
+        row.field.type != 'numero' ||
+        row.decision != 'pendiente' ||
+        row.reason != 'UNIDAD_AUSENTE' ||
+        row.reading == 'ausente' ||
+        row.value != null ||
+        row.unit != null ||
+        summary?.highlighted != null ||
+        summary?.fieldSuggestions.isNotEmpty == true ||
+        summary?.notices.any((n) => n != 'FALTAN_RESULTADOS') == true) {
+      return null;
+    }
+    final literal = _singleReading.firstMatch(row.text.trim())?.group(1);
+    return literal != null && literal.length <= 40 ? literal : null;
+  }
+
   bool get processing => {'pendiente', 'en_proceso'}.contains(state);
   String get label => switch (state) {
     'recibida' => 'Imagen recibida',
