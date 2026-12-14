@@ -84,6 +84,55 @@ void main() {
   );
 
   test(
+    'HU-16 resuelve el código compacto conservando el código original',
+    () async {
+      final h = auth.Harness();
+      await ready(h);
+      const compact = '827304619524';
+      final result = await h.controller.labApi.resolveSample(
+        compact,
+        laboratoryId: 'a',
+      );
+
+      final lookup = h.server.requests.singleWhere(
+        (request) => request.path == '/muestras/resolver',
+      );
+      expect(lookup.queryParameters, {'codigo': compact});
+      expect(result.target.sampleId, 'sample-1');
+      expect(result.target.sampleCode, 'M-RECIPIENTE-1');
+      expect(result.target.patientId, 'patient-a');
+      expect(result.target.detailIds, ['detail-1']);
+    },
+  );
+
+  test(
+    'HU-16 confirma el código original en el detalle tras leer la etiqueta compacta',
+    () async {
+      final h = auth.Harness();
+      await ready(h);
+      h.server.handler = (request) {
+        if (request.path == '/ordenes/order-a/muestras') {
+          final response = detail.samplesResponse();
+          response['data']['muestras'][0]['codigo'] = 'M-DIFERENTE';
+          return Future.value(auth.json(response));
+        }
+        return lookupHandler(request);
+      };
+
+      await expectLater(
+        h.controller.labApi.resolveSample('827304619524', laboratoryId: 'a'),
+        throwsA(
+          isA<ApiException>().having(
+            (error) => error.code,
+            'code',
+            'RESPUESTA_INVALIDA',
+          ),
+        ),
+      );
+    },
+  );
+
+  test(
     'HU-16.05 código inválido no envía peticiones ni corrige el identificador',
     () async {
       final h = auth.Harness();

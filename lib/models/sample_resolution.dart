@@ -8,7 +8,14 @@ class SampleResolution {
     sampleId = _text(data, 'id');
     code = _text(data, 'codigo');
     status = _text(data, 'estado');
-    if (code != requestedCode || data['vigente'] is! bool) {
+    // The resolver maps a compact label to the original code used in the
+    // order and draft. Match that original code when checking the sample.
+    final compactLabel =
+        requestedCode.length == 12 &&
+        RegExp(r'^[0-9]+$').hasMatch(requestedCode);
+    if (!validCode(code) ||
+        (code != requestedCode && !compactLabel) ||
+        data['vigente'] is! bool) {
       throw const FormatException();
     }
     current = data['vigente'] as bool;

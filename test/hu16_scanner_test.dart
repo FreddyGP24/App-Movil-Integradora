@@ -325,9 +325,16 @@ void main() {
     await tester.pumpAndSettle();
     await tap(tester, find.text('Usar cámara'));
     await tester.pumpAndSettle();
-    camera.read('M-RECIPIENTE-1');
+    const compactLabel = '827304619524';
+    camera.read(compactLabel);
     await pumpNetwork(tester);
     expect(find.byKey(const Key('sample-identity')), findsOneWidget);
+    expect(
+      h.server.requests
+          .lastWhere((request) => request.path == '/muestras/resolver')
+          .queryParameters['codigo'],
+      compactLabel,
+    );
   });
 
   testWidgets('HU-16.01 pausa en segundo plano y al cubrir la ruta', (
