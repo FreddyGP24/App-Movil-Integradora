@@ -182,6 +182,206 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  for (final readings in const [
+    {'Glucosa': '92.4', 'Urea': '34.2', 'Creatinina': '0.95'},
+    {
+      'Glucosa': '96.2',
+      'Urea': '31.4',
+      'Creatinina': '0.88',
+      'Ácido úrico': '5.1',
+      'Colesterol total': '184.0',
+      'Triglicéridos': '138.5',
+    },
+  ]) {
+    final count = readings.length;
+    testWidgets('Panel de $count resultados con parámetros en otro orden', (
+      tester,
+    ) async {
+      final form = draft.draftResponse();
+      final study = form['data']['estudios'][0];
+      final template = study['parametros'][0] as Map;
+      final names = readings.keys.toList();
+      study['parametros'] = [
+        for (var i = count - 1; i >= 0; i--)
+          {
+            ...template,
+            'id': 'field-$i',
+            'nombre': names[i],
+            'referencias': [],
+          },
+      ];
+      server.summary = {
+        'equipo': {'tipo': 'panel'},
+        'avisos': [],
+        'requeridos': count,
+        'requeridos_detectados': count,
+      };
+      h.server.handler = (request) {
+        if (request.path.endsWith('/borrador')) {
+          return Future.value(auth.json(form));
+        }
+        if (request.path == '/ia/execution-1' && server.state == 'completado') {
+          final response = server.response;
+          final proposal = response['data']['propuestas'][0] as Map;
+          response['data']['propuestas'] = [
+            for (var i = 0; i < count; i++)
+              {
+                ...proposal,
+                'id': 'result-$i',
+                'parametro_id': 'field-$i',
+                'texto_leido': '${names[i]} ${readings[names[i]]} mg/dL',
+                'valor_propuesto': readings[names[i]],
+              },
+          ];
+          return Future.value(auth.json(response));
+        }
+        return server.handle(request);
+      };
+      await show(tester);
+      await tap(tester, find.byKey(const Key('ai-gallery')));
+      await tap(tester, find.byKey(const Key('ai-fictitious')));
+      await tap(tester, find.byKey(const Key('ai-upload-identity')));
+      await tap(tester, find.byKey(const Key('ai-send')));
+      server.state = 'completado';
+      await tap(tester, find.text('Consultar progreso'));
+      await tap(
+        tester,
+        find.text('Se encontraron $count de $count resultados requeridos.'),
+      );
+      for (var i = 0; i < count; i++) {
+        final card = find.byKey(ValueKey('ai-row-result-$i'));
+        await tester.scrollUntilVisible(
+          card,
+          215,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(
+          find.descendant(of: card, matching: find.text(names[i])),
+          findsOneWidget,
+        );
+        final input = tester.widget<TextField>(
+          find.descendant(of: card, matching: find.byType(TextField)),
+        );
+        expect(input.controller!.text, readings[names[i]]);
+        expect(input.decoration!.suffixText, 'mg/dL');
+      }
+      expect(server.confirmations, isEmpty);
+    });
+  }
+
+  testWidgets(
+    'Valor revisado muestra 105 µmol/L y el borrador recibe la conversión en mg/dL',
+    (tester) async {
+      server.numericReading = {
+        'texto_leido': 'Creat 105 µmol/L',
+        'valor_propuesto': '1.1877828',
+        'unidad_leida': 'µmol/L',
+      };
+      server.summary = {
+        'equipo': {'tipo': 'medidor_individual'},
+        'avisos': [],
+        'requeridos': 1,
+        'requeridos_detectados': 1,
+        'conversiones': {
+          'numero-1': {
+            'valor_original': '105',
+            'unidad_original': 'µmol/L',
+            'unidad_destino': 'mg/dL',
+          },
+        },
+      };
+      await show(tester);
+      await tap(tester, find.byKey(const Key('ai-gallery')));
+      await tap(tester, find.byKey(const Key('ai-fictitious')));
+      await tap(tester, find.byKey(const Key('ai-upload-identity')));
+      await tap(tester, find.byKey(const Key('ai-send')));
+      server.state = 'completado';
+      await tap(tester, find.text('Consultar progreso'));
+      final row = find.byKey(const ValueKey('ai-row-proposal-numero'));
+      await tap(tester, row);
+      final input = find.descendant(of: row, matching: find.byType(TextField));
+      TextField field() => tester.widget<TextField>(input);
+      expect(field().controller!.text, '105');
+      expect(field().decoration!.labelText, 'Valor revisado');
+      expect(field().decoration!.suffixText, 'µmol/L');
+      expect(
+        find.text('Si aceptas la lectura, se guardará 1.1877828 mg/dL.'),
+        findsOneWidget,
+      );
+      expect(server.confirmations, isEmpty);
+      await snapshot(tester, 'HU-21-lectura-conversion');
+
+      await tap(tester, find.text('Aceptar valor'));
+      await tap(tester, find.text('Corregir en mg/dL'));
+      expect(field().decoration!.suffixText, 'mg/dL');
+      expect(field().controller!.text, '1.1877828');
+      expect(
+        tester
+            .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Pendiente'))
+            .selected,
+        isTrue,
+      );
+      await tester.enterText(input, '0,93');
+      await tester.pump();
+      await tap(tester, find.text('Usar lectura de la foto'));
+      expect(field().controller!.text, '105');
+      expect(field().decoration!.suffixText, 'µmol/L');
+      await tap(tester, find.text('Aceptar valor'));
+      await tap(tester, find.byKey(const Key('ai-confirm-identity')));
+      await tap(tester, find.byKey(const Key('ai-save')));
+      expect(server.confirmations, hasLength(1));
+      expect(server.drafts.values['detail-1:numero-1'], '1.1877828');
+    },
+  );
+
+  testWidgets(
+    'CRE con A y C sin propuesta conserva C pendiente y pide verificar la unidad',
+    (tester) async {
+      final form = draft.draftResponse();
+      form['data']['estudios'][0]['parametros'][0]['nombre'] =
+          'Creatinina en Sangre';
+      h.server.handler = (request) => request.path.endsWith('/borrador')
+          ? Future.value(auth.json(form))
+          : server.handle(request);
+      server.unitlessReading = 'CRE A=0.014 C=0.70';
+      server.summary = {
+        'equipo': {'tipo': 'medidor_individual'},
+        'avisos': ['FALTAN_RESULTADOS'],
+        'requeridos': 1,
+        'requeridos_detectados': 0,
+      };
+      await show(tester);
+      await tap(tester, find.byKey(const Key('ai-gallery')));
+      await tap(tester, find.byKey(const Key('ai-fictitious')));
+      await tap(tester, find.byKey(const Key('ai-upload-identity')));
+      await tap(tester, find.byKey(const Key('ai-send')));
+      server.state = 'completado';
+      await tap(tester, find.text('Consultar progreso'));
+      await tap(tester, find.byKey(const Key('ai-extraction-summary')));
+      expect(find.text('Por verificar: Creatinina en Sangre.'), findsOneWidget);
+      final row = find.byKey(const ValueKey('ai-row-proposal-numero'));
+      await tap(tester, row);
+      final input = find.descendant(
+        of: row,
+        matching: find.byType(EditableText),
+      );
+      expect(tester.widget<EditableText>(input).controller.text, '0.70');
+      expect(find.text('Lectura: CRE A=0.014 C=0.70'), findsOneWidget);
+      expect(find.textContaining('Verifica que C'), findsOneWidget);
+      expect(
+        tester
+            .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Pendiente'))
+            .selected,
+        isTrue,
+      );
+      await tap(tester, find.text('Aceptar valor'));
+      await tap(tester, find.byKey(const Key('ai-confirm-identity')));
+      expect(find.textContaining('verifiqué el marcador C'), findsOneWidget);
+      expect(server.confirmations, isEmpty);
+      expect(server.drafts.values['detail-1:numero-1'], isNull);
+    },
+  );
+
   testWidgets(
     'C=0.70 sin unidad ni sugerencia rellena Valor revisado sin aceptar',
     (tester) async {

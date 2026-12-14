@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:labflow_mobile/models/ai_capture.dart';
+import 'package:labflow_mobile/models/result_draft.dart';
 import 'package:labflow_mobile/services/ai_capture_editor.dart';
 import 'package:labflow_mobile/services/ai_photo.dart';
 
@@ -35,6 +36,7 @@ Map<String, dynamic> proposalResponse({
   bool numberMissing = false,
   Map<String, dynamic>? summary,
   String? unitlessReading,
+  Map<String, String>? numericReading,
 }) => {
   'data': {
     'id': 'execution-1',
@@ -66,6 +68,7 @@ Map<String, dynamic> proposalResponse({
                 'unidad_leida': numberMissing ? null : 'mg/dL',
                 'estado_extraccion': numberMissing ? 'ausente' : 'legible',
                 'motivo_pendiente': numberMissing ? 'DATO_AUSENTE' : null,
+                ...?numericReading,
               },
               'decision': decisions['proposal-numero'] ?? 'pendiente',
               'valor_confirmado': values['detail-1:numero-1'],
@@ -90,6 +93,7 @@ class AiServer {
   bool denyImage = false, brokenStatus = false;
   bool numberMissing = false, legacyUpload = false;
   String? unitlessReading;
+  Map<String, String>? numericReading;
   Map<String, dynamic>? summary;
   String? processLimit;
   bool processIdentityExpired = false;
@@ -103,6 +107,7 @@ class AiServer {
     values: drafts.values,
     numberMissing: numberMissing,
     unitlessReading: unitlessReading,
+    numericReading: numericReading,
     summary: summary,
   );
   Future<ResponseBody>? handle(RequestOptions request) {
@@ -285,6 +290,48 @@ void main() {
   };
 
   test(
+    'La corrección de una lectura convertida se guarda en la unidad del estudio',
+    () async {
+      server.numberMissing = true;
+      server.summary = {
+        'equipo': {'tipo': 'medidor_individual'},
+        'avisos': ['FALTAN_RESULTADOS'],
+        'requeridos': 1,
+        'requeridos_detectados': 0,
+        'lectura_destacada': {
+          'valor': '105',
+          'unidad': 'µmol/L',
+          'parametros': ['numero-1'],
+          'valor_revision': '1.1877828',
+          'unidad_revision': 'mg/dL',
+        },
+      };
+      await complete();
+      final row = editor.execution!.proposals.single;
+      final conversion = editor.execution!.summary!.conversions[row.field.id]!;
+      expect(conversion.originalValue, '105');
+      expect(conversion.originalUnit, 'µmol/L');
+      editor.change(row, '105');
+      expect(editor.values[row.id], '1.1877828');
+      editor.decide(row, 'aceptada');
+      editor.confirmIdentity(true);
+      editor.toggleConversionCorrection(row);
+      expect(editor.canConfirm, isFalse);
+      expect(editor.decisions, isEmpty);
+      editor.change(row, '0,93');
+      await editor.refresh(userRequested: true);
+      final refreshed = editor.execution!.proposals.single;
+      expect(editor.correctingConversion(refreshed), isTrue);
+      expect(editor.values[refreshed.id], '0,93');
+      editor.decide(refreshed, 'aceptada');
+      editor.confirmIdentity(true);
+      await editor.confirm();
+      expect(server.drafts.values['detail-1:numero-1'], '0.93');
+      expect(editor.correctingConversion(refreshed), isFalse);
+    },
+  );
+
+  test(
     'Una lectura sin unidad conserva la coma y respeta cambios manuales al consultar',
     () async {
       server.unitlessReading = ' C = 0,700 ';
@@ -300,6 +347,67 @@ void main() {
       await editor.refresh(userRequested: true);
       expect(editor.values[row.id], '');
       expect(server.confirmations, isEmpty);
+    },
+  );
+
+  test(
+    'Una inicial o un par A/C sólo sugieren una cifra del parámetro visible',
+    () {
+      String? read(
+        String name,
+        String text, {
+        String reason = 'UNIDAD_AUSENTE',
+        String? warning,
+      }) {
+        final form = draft.draftResponse();
+        form['data']['estudios'][0]['parametros'][0]['nombre'] = name;
+        final response = proposalResponse(
+          unitlessReading: text,
+          summary: {
+            'equipo': {'tipo': 'otro'},
+            'avisos': ['FALTAN_RESULTADOS', ?warning],
+            'requeridos': 1,
+            'requeridos_detectados': 0,
+          },
+        );
+        response['data']['propuestas'][0]['motivo_pendiente'] = reason;
+        final result = AiExecution.parse(
+          response,
+          ResultDraft.fromResponse(form, draft.target),
+          'detail-1',
+        );
+        return result.unitlessLiteral(result.proposals.single);
+      }
+
+      const line = 'CRE A=0.014 C=0.70';
+      expect(read('Creatinina en Sangre', line), '0.70');
+      expect(
+        read('Creatinina', 'Prueba: CRE\nResult: A=0,014 C=0,700'),
+        '0,700',
+      );
+      expect(
+        read('Urea', 'UREA A=0.112 C=55.3459', reason: 'PERFIL_REQUERIDO'),
+        '55.3459',
+      );
+      expect(read('Glucosa', 'G=92,00'), '92,00');
+      expect(read('Glucosa', 'g. 92'), '92');
+      expect(read('Triglicéridos', 'T: 138.5'), '138.5');
+      expect(read('Colesterol total', line), isNull);
+      expect(read('Creatina', line), isNull);
+      expect(read('Glucosa', 'U 92'), isNull);
+      expect(read('Albúmina', 'A=0.014'), isNull);
+      expect(read('Creatinina', line, reason: 'DATO_AMBIGUO'), isNull);
+      expect(read('Creatinina', line, warning: 'MUESTRA_AMBIGUA'), isNull);
+      for (final text in [
+        'A=0.014 C=0.70',
+        'CRE A=0.014 C=<0.70',
+        '$line C=0.80',
+        '$line mg/L',
+        'CRE A=0.014',
+        'CRE A=0.014 C=0.70-1.10',
+      ]) {
+        expect(read('Creatinina', text), isNull, reason: text);
+      }
     },
   );
 

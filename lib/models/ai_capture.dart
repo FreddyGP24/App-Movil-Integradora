@@ -46,17 +46,58 @@ class AiExecution {
 
   // Some responses retain only the displayed reading in texto_leido.
   // C is a display marker, never an analyte or a unit.
+  static const _decimal = r'[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)';
   static final _singleReading = RegExp(
     r'^(?:(?:C\s*=|(?:resultado|result|lectura)\s*[:=])\s*)?'
-    r'([+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+))$',
+    '($_decimal)\$',
     caseSensitive: false,
   );
+  static final _pairedReading = RegExp(
+    r'^(?:(?:prueba|test)\s*:\s*)?([\p{L}][\p{L} .-]{0,79}?)\s+'
+    r'(?:(?:result|resultado)\s*:\s*)?A\s*=\s*'
+    '$_decimal\\s+C\\s*=\\s*($_decimal)\$',
+    caseSensitive: false,
+    unicode: true,
+  );
+  static final _initialReading = RegExp(
+    r'^(\p{L})\.?(?:\s*([:=|])\s*|\s+)'
+    '($_decimal)\$',
+    unicode: true,
+  );
+
+  // Older responses lack a structured suggestion. Only match a single
+  // numeric field, and never infer a match from the C marker itself.
+  static bool _matchesHeader(String label, String name) {
+    final header = label.trim().toLowerCase();
+    final field = name.trim().toLowerCase();
+    if (header.length < 2) return false;
+    if (header == field) return true;
+    return switch (header) {
+      'cre' || 'crea' || 'creat' || 'creatinina' || 'creatinine' => const {
+        'creatinina',
+        'creatinina en sangre',
+        'creatinina en suero',
+        'creatinina sérica',
+        'creatinina plasmática',
+        'creatinine',
+      }.contains(field),
+      'glu' || 'glucosa' || 'glucose' => const {
+        'glucosa',
+        'glucosa en sangre',
+        'glucosa en suero',
+        'glucosa sérica',
+        'glucosa plasmática',
+        'glucose',
+      }.contains(field),
+      _ => false,
+    };
+  }
 
   String? unitlessLiteral(AiProposal row) {
     if (proposals.singleOrNull != row ||
         row.field.type != 'numero' ||
         row.decision != 'pendiente' ||
-        row.reason != 'UNIDAD_AUSENTE' ||
+        (row.reason != 'UNIDAD_AUSENTE' && row.reason != 'PERFIL_REQUERIDO') ||
         row.reading == 'ausente' ||
         row.value != null ||
         row.unit != null ||
@@ -65,8 +106,37 @@ class AiExecution {
         summary?.notices.any((n) => n != 'FALTAN_RESULTADOS') == true) {
       return null;
     }
-    final literal = _singleReading.firstMatch(row.text.trim())?.group(1);
+    final text = row.text.trim();
+    final pair = _pairedReading.firstMatch(text);
+    if (pair != null && _matchesHeader(pair[1]!, row.field.name)) {
+      final value = pair[2]!;
+      return value.length <= 40 ? value : null;
+    }
+    if (row.reason != 'UNIDAD_AUSENTE') return null;
+    final initial = _initialReading.firstMatch(text);
+    if (initial != null) {
+      final letter = initial[1]!.toLowerCase();
+      if (initial[2] != '=' || (letter != 'a' && letter != 'c')) {
+        return row.field.name.trim().toLowerCase().startsWith(letter) &&
+                initial[3]!.length <= 40
+            ? initial[3]
+            : null;
+      }
+    }
+    final literal = _singleReading.firstMatch(text)?.group(1);
     return literal != null && literal.length <= 40 ? literal : null;
+  }
+
+  bool needsMarkerCheck(AiProposal row) {
+    final highlighted = summary?.highlighted;
+    final suggestion =
+        summary?.fieldSuggestions[row.field.id] ??
+        (highlighted?.parameterIds.singleOrNull == row.field.id
+            ? highlighted
+            : null);
+    return suggestion?.context == 'marcador_c' ||
+        (unitlessLiteral(row) != null &&
+            _pairedReading.hasMatch(row.text.trim()));
   }
 
   bool get processing => {'pendiente', 'en_proceso'}.contains(state);
@@ -180,6 +250,13 @@ class AiExecution {
   }
 }
 
+typedef AiUnitConversion = ({
+  String originalValue,
+  String originalUnit,
+  String studyValue,
+  String studyUnit,
+});
+
 class AiExtractionSummary {
   const AiExtractionSummary._(
     this.device,
@@ -193,7 +270,7 @@ class AiExtractionSummary {
   final String device;
   final Set<String> notices;
   final AiHighlightedReading? highlighted;
-  final Map<String, String> conversions;
+  final Map<String, AiUnitConversion> conversions;
   final Map<String, AiHighlightedReading> fieldSuggestions;
   final Map<String, String> visibleValues;
 
@@ -246,7 +323,7 @@ class AiExtractionSummary {
       throw const FormatException();
     }
     final reading = highlighted ?? pendingReading;
-    final conversions = <String, String>{};
+    final conversions = <String, AiUnitConversion>{};
     if (raw['conversiones'] case final entries?) {
       if (entries is! Map) throw const FormatException();
       for (final entry in entries.entries) {
@@ -263,8 +340,18 @@ class AiExtractionSummary {
             info['unidad_destino'] != row.field.unit) {
           throw const FormatException();
         }
-        conversions[row.field.id] =
-            '${info['valor_original']} ${row.unit} → ${row.value} ${row.field.unit}';
+        final original = (info['valor_original'] as String).trim();
+        if (original.length > 255 ||
+            double.tryParse(original.replaceAll(',', '.'))?.isFinite != true ||
+            double.tryParse(row.value!)?.isFinite != true) {
+          throw const FormatException();
+        }
+        conversions[row.field.id] = (
+          originalValue: original,
+          originalUnit: row.unit!,
+          studyValue: row.value!,
+          studyUnit: row.field.unit!,
+        );
       }
     }
     final fieldSuggestions = <String, AiHighlightedReading>{};
@@ -294,6 +381,26 @@ class AiExtractionSummary {
         fieldSuggestions[id] = suggestion;
       }
     }
+    final highlightedReading = reading == null
+        ? null
+        : AiHighlightedReading.parse(reading, proposals);
+    for (final suggestion in [
+      ...fieldSuggestions.values,
+      if (highlightedReading != null &&
+          !fieldSuggestions.containsKey(
+            highlightedReading.parameterIds.singleOrNull,
+          ))
+        highlightedReading,
+    ]) {
+      if (suggestion.reviewUnit case final unit?) {
+        conversions[suggestion.parameterIds.single] = (
+          originalValue: suggestion.value,
+          originalUnit: suggestion.unit!,
+          studyValue: suggestion.reviewValue,
+          studyUnit: unit,
+        );
+      }
+    }
     final visibleValues = <String, String>{};
     if (raw['valores_visibles'] case final values?) {
       if (values is! Map) throw const FormatException();
@@ -306,7 +413,6 @@ class AiExtractionSummary {
             row.field.type != 'numero' ||
             reviewValue == null ||
             conversions.containsKey(row.field.id) ||
-            suggestion?.reviewUnit != null ||
             value is! String ||
             value.length > 255 ||
             row.field.normalize(value) != reviewValue) {
@@ -318,7 +424,7 @@ class AiExtractionSummary {
     return AiExtractionSummary._(
       identity.isEmpty ? kind : '${identity.join(' ')} · $kind',
       Set.unmodifiable(notices),
-      reading == null ? null : AiHighlightedReading.parse(reading, proposals),
+      highlightedReading,
       Map.unmodifiable(conversions),
       Map.unmodifiable(fieldSuggestions),
       Map.unmodifiable(visibleValues),

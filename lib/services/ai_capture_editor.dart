@@ -41,7 +41,9 @@ class AiCaptureEditor extends ChangeNotifier {
   String? _sendRetryMessage;
   String? _highlightedRowId;
   AiReviewAttempt? pending;
+  // Keep the draft in study units even while the input shows the photo.
   final values = <String, String?>{};
+  final _manualCorrections = <String>{};
   final decisions = <String, String>{};
   Map<String, List<String>> errors = {};
 
@@ -107,6 +109,7 @@ class AiCaptureEditor extends ChangeNotifier {
     _highlightedRowId = null;
     detailId = null;
     values.clear();
+    _manualCorrections.clear();
     decisions.clear();
     errors = {};
     identityConfirmed = false;
@@ -207,7 +210,11 @@ class AiCaptureEditor extends ChangeNotifier {
 
   void _acceptExecution(AiExecution result) {
     if (execution?.revision != result.revision ||
-        execution?.state != result.state) {
+        execution?.state != result.state ||
+        !mapEquals(
+          execution?.summary?.conversions,
+          result.summary?.conversions,
+        )) {
       decisions.clear();
       identityConfirmed = false;
       formEpoch++;
@@ -218,6 +225,7 @@ class AiCaptureEditor extends ChangeNotifier {
 
   void _loadReviewValues(AiExecution result) {
     values.clear();
+    _manualCorrections.clear();
     _highlightedRowId = null;
     for (final row in result.proposals) {
       values[row.id] =
@@ -247,8 +255,30 @@ class AiCaptureEditor extends ChangeNotifier {
 
   bool usesHighlighted(AiProposal row) => _highlightedRowId == row.id;
 
+  bool _canEditRow(AiProposal row) =>
+      canDecide &&
+      row.decision == 'pendiente' &&
+      execution!.proposals.contains(row);
+
+  bool correctingConversion(AiProposal row) =>
+      _manualCorrections.contains(row.id);
+
+  void toggleConversionCorrection(AiProposal row) {
+    if (!_canEditRow(row)) return;
+    final conversion = execution!.summary?.conversions[row.field.id];
+    if (conversion == null) return;
+    if (_manualCorrections.remove(row.id)) {
+      values[row.id] = conversion.studyValue;
+      if (_canFillHighlighted(execution!, row)) _highlightedRowId = row.id;
+    } else {
+      _manualCorrections.add(row.id);
+    }
+    _valueChanged(row);
+  }
+
   bool canUseHighlighted(AiProposal row) =>
       canDecide &&
+      !correctingConversion(row) &&
       _highlightedRowId == null &&
       row.field.normalize(values[row.id]) == null &&
       _canFillHighlighted(execution!, row);
@@ -371,6 +401,7 @@ class AiCaptureEditor extends ChangeNotifier {
         photo = null;
         decisions.clear();
         values.clear();
+        _manualCorrections.clear();
         _highlightedRowId = null;
         conflict = true;
       } else if (result.state == 'completado' && serverImage == null) {
@@ -393,9 +424,9 @@ class AiCaptureEditor extends ChangeNotifier {
   }
 
   void change(AiProposal row, String? value) {
-    if (!canDecide ||
-        row.decision != 'pendiente' ||
-        !execution!.proposals.contains(row)) {
+    if (!_canEditRow(row) ||
+        (execution!.summary?.conversions.containsKey(row.field.id) == true &&
+            !correctingConversion(row))) {
       return;
     }
     if (usesHighlighted(row) &&
@@ -417,11 +448,7 @@ class AiCaptureEditor extends ChangeNotifier {
   }
 
   void decide(AiProposal row, String? decision) {
-    if (!canDecide ||
-        row.decision != 'pendiente' ||
-        !execution!.proposals.contains(row)) {
-      return;
-    }
+    if (!_canEditRow(row)) return;
     if (decision == null) {
       decisions.remove(row.id);
     } else if ({'aceptada', 'rechazada'}.contains(decision)) {

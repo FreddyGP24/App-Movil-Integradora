@@ -259,7 +259,12 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
     final initial = editor.values[row.id];
     final saved = editor.draft!.values[field.key];
     final summary = editor.execution?.summary;
+    final conversion = summary?.conversions[field.id];
+    final showOriginal =
+        conversion != null && !editor.correctingConversion(row);
+    final studySuffix = conversion == null ? '' : ' ${conversion.studyUnit}';
     final unitless = editor.execution?.unitlessLiteral(row) != null;
+    final checkMarker = editor.execution!.needsMarkerCheck(row);
     final highlighted = summary?.highlighted;
     final suggested =
         summary?.fieldSuggestions[field.id] ??
@@ -269,6 +274,11 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
                         highlighted.parameterIds.contains(field.id)))
             ? highlighted
             : null);
+    final missingUnit =
+        unitless || (suggested != null && suggested.unit == null);
+    final inputUnit = showOriginal
+        ? conversion.originalUnit
+        : (missingUnit ? null : field.unit);
     return Card(
       key: ValueKey('ai-row-${row.id}'),
       child: Padding(
@@ -277,15 +287,25 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SectionHeading(field.name),
-            if (suggested != null) ...[
+            if (checkMarker) ...[
+              if (row.text.isNotEmpty)
+                Text('Lectura: ${row.text}')
+              else if (suggested != null)
+                Text('Lectura del marcador C: ${suggested.value}'),
+              const Text(
+                'Verifica que C sea el resultado de esta muestra en el equipo.',
+              ),
+              if (missingUnit)
+                const Text(
+                  'La foto no muestra la unidad. Confírmala antes de aceptar.',
+                )
+              else
+                Text('Unidad leída: ${suggested?.unit}'),
+            ] else if (suggested != null)
               Text(
                 'Lectura destacada: ${suggested.value} · Unidad leída: ${suggested.unit ?? 'Ausente'}',
-              ),
-              if (suggested.reviewUnit case final unit?)
-                Text(
-                  'Conversión para revisión: ${suggested.reviewValue} $unit',
-                ),
-            ] else ...[
+              )
+            else ...[
               Text(
                 'Lectura: ${row.text.isEmpty ? 'Sin texto legible' : row.text}',
               ),
@@ -293,23 +313,27 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
                 const Text(
                   'Lectura sin unidad. Verifica el parámetro y la unidad en el equipo antes de aceptar.',
                 )
-              else
+              else if (conversion == null)
                 Text(
                   'Propuesta: ${row.value ?? 'Pendiente'} · Unidad leída: ${row.unit ?? 'Ausente'}',
                 ),
             ],
             Text('Unidad del estudio: ${field.unit ?? 'Sin unidad'}'),
-            if (editor.execution?.summary?.conversions[field.id]
-                case final conversion?)
-              Text('Conversión: $conversion'),
-            Text('Borrador actual: ${saved ?? 'Pendiente'}'),
+            if (conversion != null &&
+                (!showOriginal || row.decision != 'pendiente'))
+              Text(
+                'Conversión de la foto: ${conversion.studyValue} ${conversion.studyUnit}',
+              ),
+            Text(
+              'Borrador actual: ${saved == null ? 'Pendiente' : '$saved$studySuffix'}',
+            ),
             if (row.reason != null && suggested == null && !unitless)
               Text(_reason(row.reason!)),
             for (final reference in field.references)
-              Text('Referencia: $reference'),
+              Text('Referencia$studySuffix: $reference'),
             if (row.decision != 'pendiente')
               Text(
-                'Revisión guardada: ${row.decision} · ${row.confirmedValue ?? 'Sin valor aplicado'}',
+                'Revisión guardada: ${row.decision} · ${row.confirmedValue == null ? 'Sin valor aplicado' : '${row.confirmedValue}$studySuffix'}',
               )
             else ...[
               const SizedBox(height: 8),
@@ -320,7 +344,7 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
                 Text(
                   'Etiqueta parcial «$label». Confirma el analito antes de aceptar.',
                 ),
-              if (suggested != null && suggested.unit == null)
+              if (!checkMarker && suggested != null && suggested.unit == null)
                 const Text('Verifica la unidad en el equipo antes de aceptar.'),
               if (saved != null &&
                   field.normalize(initial) != null &&
@@ -352,10 +376,15 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
                 )
               else
                 TextFormField(
-                  key: ValueKey('ai-value-${editor.formEpoch}-${row.id}'),
-                  initialValue: initial,
+                  key: ValueKey(
+                    'ai-value-${editor.formEpoch}-${row.id}-$showOriginal',
+                  ),
+                  initialValue: showOriginal
+                      ? conversion.originalValue
+                      : initial,
                   enabled: editable,
-                  maxLength: 255,
+                  readOnly: showOriginal,
+                  maxLength: showOriginal ? null : 255,
                   keyboardType: field.type == 'numero'
                       ? const TextInputType.numberWithOptions(
                           decimal: true,
@@ -364,12 +393,39 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
                       : TextInputType.text,
                   decoration: InputDecoration(
                     labelText: 'Valor revisado',
+                    suffixText: inputUnit,
                     errorText: chosen == 'aceptada'
                         ? editor.valueError(row)
                         : null,
                   ),
-                  onChanged: (value) => editor.change(row, value),
+                  onChanged: showOriginal
+                      ? null
+                      : (value) => editor.change(row, value),
                 ),
+              if (conversion != null) ...[
+                if (showOriginal && chosen != 'rechazada')
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      'Si aceptas la lectura, se guardará ${conversion.studyValue} ${conversion.studyUnit}.',
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                  ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: editable
+                        ? () => editor.toggleConversionCorrection(row)
+                        : null,
+                    icon: Icon(showOriginal ? Icons.edit_outlined : Icons.undo),
+                    label: Text(
+                      showOriginal
+                          ? 'Corregir en ${conversion.studyUnit}'
+                          : 'Usar lectura de la foto',
+                    ),
+                  ),
+                ),
+              ],
               if (editor.canUseHighlighted(row))
                 OutlinedButton(
                   onPressed: () => editor.useHighlighted(row),
@@ -452,6 +508,7 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
               !needsVerification.contains(row),
         )
         .toList();
+    final detected = required.where((row) => row.value != null).length;
     final message = switch (summary.notices) {
       final codes when codes.contains('NO_CORRESPONDE') =>
         'Los resultados de la imagen no corresponden al estudio seleccionado. Revisa el estudio o toma otra foto.',
@@ -467,6 +524,11 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
       children: [
         Text('Equipo detectado: ${summary.device}'),
         if (message != null) WorkspaceNotice(message: message),
+        if (required.length > 1 && detected == required.length)
+          WorkspaceNotice(
+            message:
+                'Se encontraron $detected de ${required.length} resultados requeridos.',
+          ),
         if (reading != null)
           WorkspaceNotice(
             message:
@@ -658,8 +720,14 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
             CheckboxListTile(
               key: const Key('ai-confirm-identity'),
               contentPadding: EdgeInsets.zero,
-              title: const Text(
-                'Confirmo paciente, orden, muestra y las decisiones elegidas.',
+              title: Text(
+                execution.proposals.any(
+                      (row) =>
+                          editor.decisions[row.id] == 'aceptada' &&
+                          execution.needsMarkerCheck(row),
+                    )
+                    ? 'Confirmo paciente, orden, muestra y decisiones. También verifiqué el marcador C y la unidad en el equipo.'
+                    : 'Confirmo paciente, orden, muestra y las decisiones elegidas.',
               ),
               value: editor.identityConfirmed,
               onChanged: editor.canDecide
