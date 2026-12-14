@@ -259,9 +259,10 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
     final initial = editor.values[row.id];
     final saved = editor.draft!.values[field.key];
     final summary = editor.execution?.summary;
+    final unitless = editor.execution?.unitlessLiteral(row) != null;
     final highlighted = summary?.highlighted;
     final suggested =
-        summary?.partialLabels[field.id] ??
+        summary?.fieldSuggestions[field.id] ??
         (highlighted != null &&
                 (editor.usesHighlighted(row) ||
                     (highlighted.parameterIds.length == 1 &&
@@ -288,16 +289,21 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
               Text(
                 'Lectura: ${row.text.isEmpty ? 'Sin texto legible' : row.text}',
               ),
-              Text(
-                'Propuesta: ${row.value ?? 'Pendiente'} · Unidad leída: ${row.unit ?? 'Ausente'}',
-              ),
+              if (unitless)
+                const Text(
+                  'Lectura sin unidad. Verifica el parámetro y la unidad en el equipo antes de aceptar.',
+                )
+              else
+                Text(
+                  'Propuesta: ${row.value ?? 'Pendiente'} · Unidad leída: ${row.unit ?? 'Ausente'}',
+                ),
             ],
             Text('Unidad del estudio: ${field.unit ?? 'Sin unidad'}'),
             if (editor.execution?.summary?.conversions[field.id]
                 case final conversion?)
               Text('Conversión: $conversion'),
             Text('Borrador actual: ${saved ?? 'Pendiente'}'),
-            if (row.reason != null && suggested == null)
+            if (row.reason != null && suggested == null && !unitless)
               Text(_reason(row.reason!)),
             for (final reference in field.references)
               Text('Referencia: $reference'),
@@ -307,7 +313,8 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
               )
             else ...[
               const SizedBox(height: 8),
-              if (editor.usesHighlighted(row))
+              if (editor.usesHighlighted(row) ||
+                  summary?.fieldSuggestions.containsKey(field.id) == true)
                 const Text('Lectura destacada por verificar en la foto.'),
               if (suggested?.visibleLabel case final label?)
                 Text(
@@ -433,7 +440,8 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
           (row) =>
               row.decision == 'pendiente' &&
               (row.field.id == suggestedField ||
-                  summary.partialLabels.containsKey(row.field.id)),
+                  summary.fieldSuggestions.containsKey(row.field.id) ||
+                  execution.unitlessLiteral(row) != null),
         )
         .toList();
     final missing = required

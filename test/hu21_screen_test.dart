@@ -183,7 +183,59 @@ void main() {
     },
   );
   testWidgets(
-    'Una lectura destacada rellena el campo sin guardar por sí sola',
+    'C=0.70 sin unidad ni sugerencia rellena Valor revisado sin aceptar',
+    (tester) async {
+      server.unitlessReading = 'C=0.70';
+      server.summary = {
+        'equipo': {'tipo': 'medidor_individual', 'marca': null, 'modelo': null},
+        'avisos': ['FALTAN_RESULTADOS'],
+        'requeridos': 1,
+        'requeridos_detectados': 0,
+      };
+      await show(tester);
+      await tap(tester, find.byKey(const Key('ai-gallery')));
+      await tap(tester, find.byKey(const Key('ai-fictitious')));
+      await tap(tester, find.byKey(const Key('ai-upload-identity')));
+      await tap(tester, find.byKey(const Key('ai-send')));
+      server.state = 'completado';
+      await tap(tester, find.text('Consultar progreso'));
+      await tap(tester, find.byKey(const Key('ai-extraction-summary')));
+      expect(find.text('Por verificar: Parámetro numero 1.'), findsOneWidget);
+      expect(find.textContaining('Se encontraron 0 de 1'), findsNothing);
+      final row = find.byKey(const ValueKey('ai-row-proposal-numero'));
+      await tap(tester, row);
+      final input = find.descendant(
+        of: row,
+        matching: find.byType(EditableText),
+      );
+      expect(tester.widget<EditableText>(input).controller.text, '0.70');
+      expect(find.text('Lectura: C=0.70'), findsOneWidget);
+      expect(
+        find.textContaining('Verifica el parámetro y la unidad'),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Pendiente'))
+            .selected,
+        isTrue,
+      );
+      expect(server.confirmations, isEmpty);
+      expect(server.drafts.values['detail-1:numero-1'], isNull);
+      await snapshot(tester, 'HU-21-lectura-sin-unidad');
+      await tap(
+        tester,
+        find.descendant(of: row, matching: find.text('Aceptar valor')),
+      );
+      expect(server.confirmations, isEmpty);
+      await tap(tester, find.byKey(const Key('ai-confirm-identity')));
+      await tap(tester, find.byKey(const Key('ai-save')));
+      expect(server.confirmations, hasLength(1));
+      expect(server.drafts.values['detail-1:numero-1'], '0.70');
+    },
+  );
+  testWidgets(
+    'El campo conserva la coma decimal y el borrador cambia al guardar',
     (tester) async {
       server.numberMissing = true;
       server.drafts.revision = 1;
@@ -193,11 +245,14 @@ void main() {
         'avisos': ['FALTAN_RESULTADOS'],
         'requeridos': 1,
         'requeridos_detectados': 0,
-        'lectura_destacada': {
-          'valor': '0.70',
-          'unidad': null,
-          'parametros': ['numero-1'],
-          'contexto': 'marcador_c',
+        'valores_visibles': {'numero-1': '0,70'},
+        'sugerencias_para_revision': {
+          'numero-1': {
+            'valor': '0.70',
+            'unidad': null,
+            'parametros': ['numero-1'],
+            'contexto': 'marcador_c',
+          },
         },
       };
       await show(tester);
@@ -214,7 +269,7 @@ void main() {
         of: row,
         matching: find.byType(EditableText),
       );
-      expect(tester.widget<EditableText>(field).controller.text, '0.70');
+      expect(tester.widget<EditableText>(field).controller.text, '0,70');
       expect(
         find.text('Lectura destacada por verificar en la foto.'),
         findsOneWidget,

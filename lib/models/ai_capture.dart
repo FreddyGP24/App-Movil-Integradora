@@ -43,6 +43,32 @@ class AiExecution {
   final String? errorCode;
   final AiExtractionSummary? summary;
   final List<AiProposal> proposals;
+
+  // Some responses retain only the displayed reading in texto_leido.
+  // C is a display marker, never an analyte or a unit.
+  static final _singleReading = RegExp(
+    r'^(?:(?:C\s*=|(?:resultado|result|lectura)\s*[:=])\s*)?'
+    r'([+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+))$',
+    caseSensitive: false,
+  );
+
+  String? unitlessLiteral(AiProposal row) {
+    if (proposals.singleOrNull != row ||
+        row.field.type != 'numero' ||
+        row.decision != 'pendiente' ||
+        row.reason != 'UNIDAD_AUSENTE' ||
+        row.reading == 'ausente' ||
+        row.value != null ||
+        row.unit != null ||
+        summary?.highlighted != null ||
+        summary?.fieldSuggestions.isNotEmpty == true ||
+        summary?.notices.any((n) => n != 'FALTAN_RESULTADOS') == true) {
+      return null;
+    }
+    final literal = _singleReading.firstMatch(row.text.trim())?.group(1);
+    return literal != null && literal.length <= 40 ? literal : null;
+  }
+
   bool get processing => {'pendiente', 'en_proceso'}.contains(state);
   String get label => switch (state) {
     'recibida' => 'Imagen recibida',
@@ -160,14 +186,16 @@ class AiExtractionSummary {
     this.notices,
     this.highlighted,
     this.conversions,
-    this.partialLabels,
+    this.fieldSuggestions,
+    this.visibleValues,
   );
 
   final String device;
   final Set<String> notices;
   final AiHighlightedReading? highlighted;
   final Map<String, String> conversions;
-  final Map<String, AiHighlightedReading> partialLabels;
+  final Map<String, AiHighlightedReading> fieldSuggestions;
+  final Map<String, String> visibleValues;
 
   static AiExtractionSummary parse(Object? raw, List<AiProposal> proposals) {
     if (raw is! Map || raw['equipo'] is! Map || raw['avisos'] is! List) {
@@ -239,8 +267,13 @@ class AiExtractionSummary {
             '${info['valor_original']} ${row.unit} → ${row.value} ${row.field.unit}';
       }
     }
-    final partialLabels = <String, AiHighlightedReading>{};
-    if (raw['sugerencias_por_etiqueta'] case final suggestions?) {
+    final fieldSuggestions = <String, AiHighlightedReading>{};
+    for (final key in [
+      'sugerencias_por_etiqueta',
+      'sugerencias_para_revision',
+    ]) {
+      final suggestions = raw[key];
+      if (suggestions == null) continue;
       if (suggestions is! Map || imageWarnings.isNotEmpty) {
         throw const FormatException();
       }
@@ -251,10 +284,35 @@ class AiExtractionSummary {
         }
         final suggestion = AiHighlightedReading.parse(entry.value, proposals);
         if (suggestion.parameterIds.singleOrNull != id ||
-            suggestion.visibleLabel == null) {
+            (key == 'sugerencias_por_etiqueta' &&
+                suggestion.visibleLabel == null) ||
+            (key == 'sugerencias_para_revision' &&
+                suggestion.visibleLabel != null) ||
+            fieldSuggestions.containsKey(id)) {
           throw const FormatException();
         }
-        partialLabels[id] = suggestion;
+        fieldSuggestions[id] = suggestion;
+      }
+    }
+    final visibleValues = <String, String>{};
+    if (raw['valores_visibles'] case final values?) {
+      if (values is! Map) throw const FormatException();
+      for (final entry in values.entries) {
+        final row = proposals.where((p) => p.field.id == entry.key).firstOrNull;
+        final value = entry.value;
+        final suggestion = fieldSuggestions[entry.key];
+        final reviewValue = row?.value ?? suggestion?.reviewValue;
+        if (row == null ||
+            row.field.type != 'numero' ||
+            reviewValue == null ||
+            conversions.containsKey(row.field.id) ||
+            suggestion?.reviewUnit != null ||
+            value is! String ||
+            value.length > 255 ||
+            row.field.normalize(value) != reviewValue) {
+          throw const FormatException();
+        }
+        visibleValues[row.field.id] = value;
       }
     }
     return AiExtractionSummary._(
@@ -262,7 +320,8 @@ class AiExtractionSummary {
       Set.unmodifiable(notices),
       reading == null ? null : AiHighlightedReading.parse(reading, proposals),
       Map.unmodifiable(conversions),
-      Map.unmodifiable(partialLabels),
+      Map.unmodifiable(fieldSuggestions),
+      Map.unmodifiable(visibleValues),
     );
   }
 }

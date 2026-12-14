@@ -221,10 +221,12 @@ class AiCaptureEditor extends ChangeNotifier {
     _highlightedRowId = null;
     for (final row in result.proposals) {
       values[row.id] =
+          result.summary?.visibleValues[row.field.id] ??
           row.value ??
           (row.decision == 'pendiente'
-              ? result.summary?.partialLabels[row.field.id]?.reviewValue
-              : null);
+              ? result.summary?.fieldSuggestions[row.field.id]?.reviewValue
+              : null) ??
+          result.unitlessLiteral(row);
     }
     final row = result.proposals
         .where((row) => _canFillHighlighted(result, row))
@@ -235,12 +237,13 @@ class AiCaptureEditor extends ChangeNotifier {
   }
 
   bool _canFillHighlighted(AiExecution result, AiProposal row) =>
-      result.revision == 0 &&
+      (result.revision == 0 ||
+          result.summary?.highlighted?.parameterIds.length == 1) &&
       result.summary?.highlighted?.parameterIds.contains(row.field.id) ==
           true &&
       row.decision == 'pendiente' &&
       row.value == null &&
-      result.summary?.partialLabels.containsKey(row.field.id) != true;
+      result.summary?.fieldSuggestions.containsKey(row.field.id) != true;
 
   bool usesHighlighted(AiProposal row) => _highlightedRowId == row.id;
 
