@@ -34,10 +34,11 @@ class AiCaptureEditor extends ChangeNotifier {
   AiPhoto? photo;
   Uint8List? serverImage;
   String? detailId, error, message;
-  bool busy = false, uploadUncertain = false, conflict = false;
+  bool busy = false, conflict = false;
   bool identityConfirmed = false, fictitiousConfirmed = false;
   bool warningsNeeded = false, warningsConfirmed = false;
   String? _uploadKey;
+  String? _sendRetryMessage;
   String? _highlightedRowId;
   AiReviewAttempt? pending;
   final values = <String, String?>{};
@@ -65,6 +66,12 @@ class AiCaptureEditor extends ChangeNotifier {
       detailId != null &&
       identityConfirmed &&
       fictitiousConfirmed;
+  bool get canRetrySend =>
+      !conflict &&
+      (_sendRetryMessage != null ||
+          (execution?.state == 'recibida' &&
+              photo != null &&
+              identityConfirmed));
   bool get canDecide =>
       ready &&
       !busy &&
@@ -106,7 +113,7 @@ class AiCaptureEditor extends ChangeNotifier {
     fictitiousConfirmed = false;
     warningsConfirmed = false;
     warningsNeeded = false;
-    uploadUncertain = false;
+    _sendRetryMessage = null;
     conflict = false;
     busy = false;
     message = null;
@@ -256,14 +263,14 @@ class AiCaptureEditor extends ChangeNotifier {
   }
 
   Future<void> send() async {
-    if (!canSend && !(ready && !busy && uploadUncertain && !conflict)) return;
+    if (!canSend && !(ready && !busy && canRetrySend)) return;
     final base = draft!, image = photo!, detail = detailId!;
     _uploadKey ??= aiRequestId();
     final request = ++_request;
     busy = true;
     error = null;
     errors = {};
-    uploadUncertain = false;
+    _sendRetryMessage = null;
     _timer?.cancel();
     _emit();
     try {
@@ -281,11 +288,15 @@ class AiCaptureEditor extends ChangeNotifier {
       identityConfirmed = false;
     } catch (failure) {
       if (contextValid && request == _request) {
-        if (failure is ApiException &&
+        if (failure is ApiException && failure.statusCode == 429) {
+          _sendRetryMessage = failure.code == 'LIMITE_DIARIO_IA'
+              ? 'El laboratorio alcanzó el límite diario de lecturas con IA. Puedes reintentar esta foto cuando se renueve el cupo o volver a captura manual.'
+              : 'Se alcanzó un límite de envíos de IA. Espera antes de reintentar esta foto o vuelve a captura manual.';
+          error = _sendRetryMessage;
+        } else if (failure is ApiException &&
             failure.statusCode != null &&
             failure.statusCode! >= 400 &&
-            failure.statusCode! < 500 &&
-            failure.statusCode != 429) {
+            failure.statusCode! < 500) {
           _failure(failure);
           errors = failure.errors;
           if (execution == null &&
@@ -302,9 +313,9 @@ class AiCaptureEditor extends ChangeNotifier {
             conflict = true;
           }
         } else {
-          uploadUncertain = true;
-          error =
+          _sendRetryMessage =
               'No se pudo confirmar el envío. Reintenta la misma solicitud; no se iniciará otra extracción.';
+          error = _sendRetryMessage;
         }
       }
     } finally {
@@ -322,7 +333,6 @@ class AiCaptureEditor extends ChangeNotifier {
         !ready ||
         busy ||
         conflict ||
-        uploadUncertain ||
         !(execution?.processing == true ||
             (execution?.state == 'completado' && serverImage == null)) ||
         _polls >= 40) {
@@ -348,6 +358,11 @@ class AiCaptureEditor extends ChangeNotifier {
       final result = await api.status(draft!, execution!);
       if (!contextValid || request != _request) return;
       _acceptExecution(result);
+      if (result.state == 'recibida') {
+        error = _sendRetryMessage;
+      } else {
+        _sendRetryMessage = null;
+      }
       if (result.errorCode == 'CONTEXTO_CAMBIADO') {
         serverImage = null;
         photo = null;
@@ -544,6 +559,7 @@ class AiCaptureEditor extends ChangeNotifier {
     errors = {};
     error = null;
     message = null;
+    _sendRetryMessage = null;
     formEpoch++;
     if (result.errorCode == 'CONTEXTO_CAMBIADO' || !current.canEdit) {
       serverImage = null;
@@ -551,6 +567,8 @@ class AiCaptureEditor extends ChangeNotifier {
       conflict = true;
       error =
           'La muestra o la orden ya no permite esta revisión. Vuelve a la captura manual.';
+    } else if (result.state == 'recibida' && photo != null) {
+      identityConfirmed = true;
     }
     _emit();
     _schedule();

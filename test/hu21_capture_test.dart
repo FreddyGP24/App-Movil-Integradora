@@ -81,6 +81,8 @@ class AiServer {
   bool denyImage = false, brokenStatus = false;
   bool numberMissing = false, legacyUpload = false;
   Map<String, dynamic>? summary;
+  String? processLimit;
+  bool processIdentityExpired = false;
   Map<String, List<String>>? reject;
   Completer<void>? reading, release;
 
@@ -140,6 +142,20 @@ class AiServer {
         requestOptions: request,
         type: DioExceptionType.receiveTimeout,
       );
+    }
+    if (processLimit != null) {
+      return auth.json({
+        'error': {'codigo': processLimit},
+      }, 429);
+    }
+    if (processIdentityExpired) {
+      return auth.json({
+        'error': {
+          'campos': {
+            'identidad_token': ['La confirmación venció.'],
+          },
+        },
+      }, 422);
     }
     return auth.json(response, 202);
   }
@@ -485,7 +501,7 @@ void main() {
   test('HU-21.02 reintento de recepción conserva clave y contexto', () async {
     server.loseUpload = true;
     await send();
-    expect(editor.uploadUncertain, isTrue);
+    expect(editor.canRetrySend, isTrue);
     expect(editor.canPrepare, isFalse);
     await editor.send();
     expect(server.uploads, hasLength(2));
@@ -504,6 +520,63 @@ void main() {
       expect(server.uploads, hasLength(1));
       expect(server.processes, hasLength(2));
       expect(server.processes[0].data, server.processes[1].data);
+    },
+  );
+  test('HU-21.02 muestra el límite diario y conserva la foto', () async {
+    server.processLimit = 'LIMITE_DIARIO_IA';
+    await send();
+    expect(editor.execution?.state, 'recibida');
+    expect(editor.error, contains('límite diario'));
+    expect(editor.canRetrySend, isTrue);
+
+    server.state = 'recibida';
+    await editor.refresh(userRequested: true);
+    expect(editor.error, contains('límite diario'));
+
+    server.processLimit = null;
+    server.state = 'pendiente';
+    await editor.send();
+    expect(editor.execution?.state, 'pendiente');
+    expect(editor.canRetrySend, isFalse);
+    expect(editor.error, isNull);
+    expect(server.uploads, hasLength(1));
+    expect(server.processes, hasLength(2));
+    expect(server.processes[0].data, server.processes[1].data);
+  });
+
+  test('HU-21.02 recupera el progreso tras perder la respuesta', () async {
+    server.loseProcess = true;
+    await send();
+    expect(editor.canRetrySend, isTrue);
+
+    await editor.refresh(userRequested: true);
+    expect(editor.execution?.state, 'pendiente');
+    expect(editor.canRetrySend, isFalse);
+    expect(editor.error, isNull);
+    expect(server.processes, hasLength(1));
+  });
+
+  test(
+    'HU-21.02 permite volver a confirmar la identidad sin subir otra foto',
+    () async {
+      server.state = 'recibida';
+      server.processIdentityExpired = true;
+      await send();
+      expect(editor.conflict, isTrue);
+      expect(editor.canRetrySend, isFalse);
+
+      server.drafts.revision++;
+      final (current, received) = (await editor.compare())!;
+      editor.useCurrent(current, received);
+      expect(editor.canRetrySend, isTrue);
+
+      server.processIdentityExpired = false;
+      server.state = 'pendiente';
+      await editor.send();
+      expect(editor.execution?.state, 'pendiente');
+      expect(server.uploads, hasLength(1));
+      expect(server.processes.first.data['identidad_token'], 'identity-0');
+      expect(server.processes.last.data['identidad_token'], 'identity-1');
     },
   );
   test('HU-21.02 estados y falla no escriben borrador', () async {

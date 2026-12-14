@@ -153,6 +153,7 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
     final result = await editor.compare();
     if (!mounted || result == null || !editor.ready) return;
     final (draft, execution) = result;
+    final received = execution.state == 'recibida' && draft.canEdit;
     final adopt = await showDialog<bool>(
       context: context,
       builder: (dialog) => ListenableBuilder(
@@ -182,8 +183,10 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
                           Text(
                             '${row.field.name}\nServidor: ${draft.values[row.field.key] ?? 'Pendiente'}\nTu revisión: ${editor.values[row.id] ?? 'Pendiente'}\nDecisión guardada: ${row.decision}\n',
                           ),
-                        const Text(
-                          'Al usar el estado actual se limpian tus decisiones. Revisa y confirma de nuevo.',
+                        Text(
+                          received
+                              ? 'Comprueba que la foto recibida corresponda al paciente, la orden y la muestra indicados.'
+                              : 'Al usar el estado actual se limpian tus decisiones. Revisa y confirma de nuevo.',
                         ),
                       ],
                     ),
@@ -196,7 +199,11 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
                   ),
                   FilledButton(
                     onPressed: () => Navigator.pop(dialog, true),
-                    child: const Text('Usar estado actual y revisar de nuevo'),
+                    child: Text(
+                      received
+                          ? 'Confirmar identidad de la foto'
+                          : 'Usar estado actual y revisar de nuevo',
+                    ),
                   ),
                 ],
               ),
@@ -587,7 +594,7 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
           const Text(
             'Aplica o deshaz los cambios de imagen antes de enviarla.',
           ),
-        if (editor.uploadUncertain)
+        if (editor.canRetrySend)
           FilledButton(
             onPressed: editor.busy ? null : editor.send,
             child: const Text('Reintentar el mismo envío'),
