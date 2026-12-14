@@ -250,6 +250,17 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
     final editable = editor.canDecide && row.decision == 'pendiente';
     final chosen = editor.decisions[row.id];
     final initial = editor.values[row.id];
+    final saved = editor.draft!.values[field.key];
+    final summary = editor.execution?.summary;
+    final highlighted = summary?.highlighted;
+    final suggested =
+        summary?.partialLabels[field.id] ??
+        (highlighted != null &&
+                (editor.usesHighlighted(row) ||
+                    (highlighted.parameterIds.length == 1 &&
+                        highlighted.parameterIds.contains(field.id)))
+            ? highlighted
+            : null);
     return Card(
       key: ValueKey('ai-row-${row.id}'),
       child: Padding(
@@ -258,20 +269,29 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SectionHeading(field.name),
-            Text(
-              'Lectura: ${row.text.isEmpty ? 'Sin texto legible' : row.text}',
-            ),
-            Text(
-              'Propuesta: ${row.value ?? 'Pendiente'} · Unidad leída: ${row.unit ?? 'Ausente'}',
-            ),
+            if (suggested != null) ...[
+              Text(
+                'Lectura destacada: ${suggested.value} · Unidad leída: ${suggested.unit ?? 'Ausente'}',
+              ),
+              if (suggested.reviewUnit case final unit?)
+                Text(
+                  'Conversión para revisión: ${suggested.reviewValue} $unit',
+                ),
+            ] else ...[
+              Text(
+                'Lectura: ${row.text.isEmpty ? 'Sin texto legible' : row.text}',
+              ),
+              Text(
+                'Propuesta: ${row.value ?? 'Pendiente'} · Unidad leída: ${row.unit ?? 'Ausente'}',
+              ),
+            ],
             Text('Unidad del estudio: ${field.unit ?? 'Sin unidad'}'),
             if (editor.execution?.summary?.conversions[field.id]
                 case final conversion?)
               Text('Conversión: $conversion'),
-            Text(
-              'Borrador actual: ${editor.draft!.values[field.key] ?? 'Pendiente'}',
-            ),
-            if (row.reason != null) Text(_reason(row.reason!)),
+            Text('Borrador actual: ${saved ?? 'Pendiente'}'),
+            if (row.reason != null && suggested == null)
+              Text(_reason(row.reason!)),
             for (final reference in field.references)
               Text('Referencia: $reference'),
             if (row.decision != 'pendiente')
@@ -282,6 +302,18 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
               const SizedBox(height: 8),
               if (editor.usesHighlighted(row))
                 const Text('Lectura destacada por verificar en la foto.'),
+              if (suggested?.visibleLabel case final label?)
+                Text(
+                  'Etiqueta parcial «$label». Confirma el analito antes de aceptar.',
+                ),
+              if (suggested != null && suggested.unit == null)
+                const Text('Verifica la unidad en el equipo antes de aceptar.'),
+              if (saved != null &&
+                  field.normalize(initial) != null &&
+                  field.normalize(initial) != field.normalize(saved))
+                const Text(
+                  'Al aceptar y guardar este valor, se actualizará el borrador.',
+                ),
               if (field.type == 'seleccion')
                 DropdownButtonFormField<String>(
                   key: ValueKey('ai-value-${editor.formEpoch}-${row.id}'),
@@ -387,7 +419,24 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
     AiExtractionSummary summary,
   ) {
     final required = execution.proposals.where((row) => row.field.required);
-    final missing = required.where((row) => row.value == null).toList();
+    final reading = summary.highlighted;
+    final suggestedField = reading?.parameterIds.singleOrNull;
+    final needsVerification = required
+        .where(
+          (row) =>
+              row.decision == 'pendiente' &&
+              (row.field.id == suggestedField ||
+                  summary.partialLabels.containsKey(row.field.id)),
+        )
+        .toList();
+    final missing = required
+        .where(
+          (row) =>
+              row.value == null &&
+              row.decision != 'aceptada' &&
+              !needsVerification.contains(row),
+        )
+        .toList();
     final message = switch (summary.notices) {
       final codes when codes.contains('NO_CORRESPONDE') =>
         'Los resultados de la imagen no corresponden al estudio seleccionado. Revisa el estudio o toma otra foto.',
@@ -403,21 +452,26 @@ class _AiCaptureScreenState extends State<AiCaptureScreen>
       children: [
         Text('Equipo detectado: ${summary.device}'),
         if (message != null) WorkspaceNotice(message: message),
-        if (summary.highlighted case final reading?)
+        if (reading != null)
           WorkspaceNotice(
             message:
                 'Lectura destacada: ${reading.value}${reading.unit == null ? ' (sin unidad visible)' : ' ${reading.unit}'}'
                 '${reading.reviewUnit == null ? '' : ' → ${reading.reviewValue} ${reading.reviewUnit}'}. '
                 '${switch (reading.context) {
                   'memoria' => 'El equipo muestra un dato de memoria. Verifica que corresponda a esta muestra.',
-                  'marcador_c' => 'Verifica qué representa C en el equipo y confirma la unidad.',
+                  'marcador_c' => 'Verifica que C sea el resultado de esta muestra y confirma la unidad.',
                   _ => 'Verifica el analito y la unidad antes de guardar.',
                 }}',
+          ),
+        if (needsVerification.isNotEmpty)
+          WorkspaceNotice(
+            message:
+                'Por verificar: ${needsVerification.map((row) => row.field.name).join(', ')}.',
           ),
         if (missing.isNotEmpty)
           WorkspaceNotice(
             message:
-                'Se encontraron ${required.length - missing.length} de ${required.length} resultados requeridos. '
+                '${needsVerification.isEmpty ? 'Se encontraron ${required.length - missing.length} de ${required.length} resultados requeridos. ' : ''}'
                 'Faltan: ${missing.map((row) => row.field.name).join(', ')}.',
           ),
       ],

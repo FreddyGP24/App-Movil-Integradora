@@ -213,7 +213,11 @@ class AiCaptureEditor extends ChangeNotifier {
     values.clear();
     _highlightedRowId = null;
     for (final row in result.proposals) {
-      values[row.id] = row.value;
+      values[row.id] =
+          row.value ??
+          (row.decision == 'pendiente'
+              ? result.summary?.partialLabels[row.field.id]?.reviewValue
+              : null);
     }
     final row = result.proposals
         .where((row) => _canFillHighlighted(result, row))
@@ -229,7 +233,7 @@ class AiCaptureEditor extends ChangeNotifier {
           true &&
       row.decision == 'pendiente' &&
       row.value == null &&
-      row.field.normalize(draft?.values[row.field.key]) == null;
+      result.summary?.partialLabels.containsKey(row.field.id) != true;
 
   bool usesHighlighted(AiProposal row) => _highlightedRowId == row.id;
 

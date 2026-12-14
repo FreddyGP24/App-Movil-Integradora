@@ -160,12 +160,14 @@ class AiExtractionSummary {
     this.notices,
     this.highlighted,
     this.conversions,
+    this.partialLabels,
   );
 
   final String device;
   final Set<String> notices;
   final AiHighlightedReading? highlighted;
   final Map<String, String> conversions;
+  final Map<String, AiHighlightedReading> partialLabels;
 
   static AiExtractionSummary parse(Object? raw, List<AiProposal> proposals) {
     if (raw is! Map || raw['equipo'] is! Map || raw['avisos'] is! List) {
@@ -206,11 +208,16 @@ class AiExtractionSummary {
       throw const FormatException();
     }
     final highlighted = raw['lectura_destacada'];
+    final pendingReading = raw['lectura_pendiente'];
+    final hasProposals = proposals.any((row) => row.value != null);
     if (highlighted != null &&
-        (imageWarnings.isNotEmpty ||
-            proposals.any((row) => row.value != null))) {
+        (imageWarnings.isNotEmpty || hasProposals || pendingReading != null)) {
       throw const FormatException();
     }
+    if (pendingReading != null && (!hasProposals || imageWarnings.isNotEmpty)) {
+      throw const FormatException();
+    }
+    final reading = highlighted ?? pendingReading;
     final conversions = <String, String>{};
     if (raw['conversiones'] case final entries?) {
       if (entries is! Map) throw const FormatException();
@@ -232,13 +239,30 @@ class AiExtractionSummary {
             '${info['valor_original']} ${row.unit} → ${row.value} ${row.field.unit}';
       }
     }
+    final partialLabels = <String, AiHighlightedReading>{};
+    if (raw['sugerencias_por_etiqueta'] case final suggestions?) {
+      if (suggestions is! Map || imageWarnings.isNotEmpty) {
+        throw const FormatException();
+      }
+      for (final entry in suggestions.entries) {
+        final id = entry.key;
+        if (id is! String || entry.value == null) {
+          throw const FormatException();
+        }
+        final suggestion = AiHighlightedReading.parse(entry.value, proposals);
+        if (suggestion.parameterIds.singleOrNull != id ||
+            suggestion.visibleLabel == null) {
+          throw const FormatException();
+        }
+        partialLabels[id] = suggestion;
+      }
+    }
     return AiExtractionSummary._(
       identity.isEmpty ? kind : '${identity.join(' ')} · $kind',
       Set.unmodifiable(notices),
-      highlighted == null
-          ? null
-          : AiHighlightedReading.parse(highlighted, proposals),
+      reading == null ? null : AiHighlightedReading.parse(reading, proposals),
       Map.unmodifiable(conversions),
+      Map.unmodifiable(partialLabels),
     );
   }
 }
@@ -251,6 +275,7 @@ class AiHighlightedReading {
     this.reviewValue,
     this.reviewUnit,
     this.context,
+    this.visibleLabel,
   );
 
   final String value;
@@ -258,6 +283,7 @@ class AiHighlightedReading {
   final Set<String> parameterIds;
   final String reviewValue;
   final String? reviewUnit, context;
+  final String? visibleLabel;
 
   static AiHighlightedReading parse(Object raw, List<AiProposal> proposals) {
     if (raw is! Map) throw const FormatException();
@@ -272,17 +298,18 @@ class AiHighlightedReading {
       throw const FormatException();
     }
     final parameters = ids.whereType<String>().toSet();
-    final numericIds = {
+    final pendingNumericIds = {
       for (final row in proposals)
-        if (row.field.type == 'numero') row.field.id,
+        if (row.field.type == 'numero' && row.value == null) row.field.id,
     };
     if (parameters.length != ids.length ||
-        !numericIds.containsAll(parameters)) {
+        !pendingNumericIds.containsAll(parameters)) {
       throw const FormatException();
     }
     final reviewValue = raw['valor_revision'];
     final reviewUnit = raw['unidad_revision'];
     final context = raw['contexto'];
+    final label = raw['etiqueta'];
     if ((reviewValue != null || reviewUnit != null) &&
         (parameters.length != 1 ||
             unit == null ||
@@ -301,6 +328,10 @@ class AiHighlightedReading {
     if (context != null && context != 'memoria' && context != 'marcador_c') {
       throw const FormatException();
     }
+    if (label != null &&
+        (label is! String || label.trim().isEmpty || label.length > 24)) {
+      throw const FormatException();
+    }
     return AiHighlightedReading._(
       value,
       unit as String?,
@@ -308,6 +339,7 @@ class AiHighlightedReading {
       reviewValue as String? ?? value,
       reviewUnit as String?,
       context as String?,
+      label as String?,
     );
   }
 }

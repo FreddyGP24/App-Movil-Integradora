@@ -258,19 +258,28 @@ void main() {
   };
 
   test(
-    'La lectura destacada respeta valores ya escritos en el borrador',
+    'La lectura destacada llena la revisión y conserva el borrador hasta confirmar',
     () async {
       server.numberMissing = true;
       server.summary = highlightedSummary(['numero-1']);
-      server.drafts.values['detail-1:numero-1'] = '85';
+      server.drafts.revision = 1;
+      server.drafts.values['detail-1:numero-1'] = '0.95';
       await editor.load();
       await complete();
 
       final row = editor.execution!.proposals.single;
-      expect(editor.values[row.id], isNull);
+      expect(editor.values[row.id], '0.70');
       expect(editor.canUseHighlighted(row), isFalse);
       expect(server.confirmations, isEmpty);
-      expect(server.drafts.values['detail-1:numero-1'], '85');
+      expect(server.drafts.values['detail-1:numero-1'], '0.95');
+      editor.decide(row, 'aceptada');
+      await editor.confirm();
+      expect(server.confirmations, isEmpty);
+      editor.confirmIdentity(true);
+      await editor.confirm();
+      expect(server.confirmations, hasLength(1));
+      expect(server.drafts.values['detail-1:numero-1'], '0.70');
+      expect(server.drafts.revision, 2);
     },
   );
 
@@ -317,6 +326,64 @@ void main() {
       expect(editor.values[first.id], isNull);
       expect(editor.canUseHighlighted(first), isFalse);
       expect(editor.canConfirm, isFalse);
+      expect(server.confirmations, isEmpty);
+    },
+  );
+
+  test(
+    'Un panel puede proponer un valor y rellenar otro para revisión',
+    () async {
+      final current = draft.draftResponse();
+      final fields = current['data']['estudios'][0]['parametros'] as List;
+      fields.add({
+        ...Map<String, dynamic>.from(fields.first as Map),
+        'id': 'creatinina-1',
+        'nombre': 'Creatinina',
+      });
+      server.summary = {
+        'equipo': {'tipo': 'panel', 'marca': null, 'modelo': null},
+        'avisos': ['FALTAN_RESULTADOS'],
+        'requeridos': 2,
+        'requeridos_detectados': 1,
+        'lectura_pendiente': {
+          'valor': '0.70',
+          'unidad': null,
+          'parametros': ['creatinina-1'],
+          'contexto': 'marcador_c',
+        },
+      };
+      h.server.handler = (request) {
+        if (request.path.endsWith('/borrador')) {
+          return Future.value(auth.json(current));
+        }
+        if (request.path == '/ia/execution-1' && server.state == 'completado') {
+          final response = server.response;
+          final proposals = response['data']['propuestas'] as List;
+          response['data']['propuestas'] = [
+            proposals.single,
+            {
+              'id': 'proposal-creatinina',
+              'detalle_orden_id': 'detail-1',
+              'parametro_id': 'creatinina-1',
+              'texto_leido': 'CRE A=0.014 C=0.70',
+              'valor_propuesto': null,
+              'estado_extraccion': 'ambiguo',
+              'motivo_pendiente': 'PERFIL_REQUERIDO',
+              'decision': 'pendiente',
+            },
+          ];
+          return Future.value(auth.json(response));
+        }
+        return server.handle(request);
+      };
+      await editor.load();
+      await complete();
+      expect(editor.execution?.state, 'completado', reason: editor.error);
+      expect(editor.values, {
+        'proposal-numero': '80',
+        'proposal-creatinina': '0.70',
+      });
+      expect(editor.decisions, isEmpty);
       expect(server.confirmations, isEmpty);
     },
   );
